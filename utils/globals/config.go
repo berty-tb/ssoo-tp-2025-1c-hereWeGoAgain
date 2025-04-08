@@ -1,0 +1,44 @@
+package config
+
+type Kernel struct {
+	IpMemory           string `json:"ip_memory"`
+	PortMemory         int    `json:"port_memory"`
+	PortKernel         int    `json:"port_kernel"`
+	SchedulerAlgorithm string `json:"scheduler_algorithm"`
+	SuspensionTime     int    `json:"suspension_time"`
+	LogLevel           string `json:"log_level"`
+}
+
+type IO struct {
+	IpKernel   string `json:"ip_kernel"`
+	PortKernel int    `json:"port_kernel"`
+	PortIO     int    `json:"port_io"`
+	LogLevel   string `json:"log_level"`
+}
+
+type CPU struct {
+	Port_CPU         int    `json:"port_cpu"`
+	IpMemory         string `json:"ip_memory"`
+	PortMemory       int    `json:"port_memory"`
+	IpKernel         string `json:"ip_kernel"`
+	PortKernel       int    `json:"port_kernel"`
+	TlbEntries       int    `json:"tlb_entries"`
+	TlbReplacement   string `json:"tlb_replacement"`
+	CacheEntries     int    `json:"cache_entries"`
+	CacheReplacement string `json:"cache_replacement"`
+	CacheDelay       int    `json:"cache_delay"`
+	LogLevel         string `json:"log_level"`
+}
+
+type Memory struct {
+	PortMemory     int    `json:"port_memory"`
+	MemorySize     int    `json:"memory_size"`
+	PageSize       int    `json:"page_size"`
+	EntriesPerPage int    `json:"entries_per_page"`
+	NumberOfLevels int    `json:"number_of_levels"`
+	MemoryDelay    int    `json:"memory_delay"`
+	SwapfilePath   string `json:"swapfile_path"`
+	SwapDelay      int    `json:"swap_delay"`
+	LogLevel       string `json:"log_level"`
+	DumpPath       string `json:"dump_path"`
+}
