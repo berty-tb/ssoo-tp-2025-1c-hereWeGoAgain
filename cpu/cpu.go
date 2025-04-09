@@ -26,4 +26,7 @@ func main() {
 		variables.CPUConfig.TlbReplacement,
 		variables.CPUConfig.TlbEntries,
 	)
+
+	globals.EnviarMensaje(variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory, "Hola desde CPU")
+	globals.EnviarMensaje(variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, "Hola desde CPU")
 }

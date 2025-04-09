@@ -29,6 +29,9 @@ func main() {
 	)
 
 	mux := http.NewServeMux()
+
+	mux.HandleFunc("/message", globals.RecibirMensaje)
+
 	log.Println("Memoria iniciada en el puerto", variables.MemoryConfig.PortMemory)
 
 	err := globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)

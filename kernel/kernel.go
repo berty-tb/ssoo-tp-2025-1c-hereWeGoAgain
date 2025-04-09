@@ -25,16 +25,18 @@ func main() {
 
 	mux := http.NewServeMux()
 
+	//===============Rutas del Kernel================//
 	//Recibir mensajes
 	mux.HandleFunc("/message", globals.RecibirMensaje)
 
 	//iniciar servidor
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
 
+	globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
+
 	err := globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar el Kernel: %v", err)
 		return // o log.Fatal(err) o panic(err), según el caso
 	}
-
 }
