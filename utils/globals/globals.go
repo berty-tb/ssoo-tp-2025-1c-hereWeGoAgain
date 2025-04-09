@@ -49,12 +49,6 @@ type Memory struct {
 	DumpPath       string `json:"dump_path"`
 }
 
-type Config struct {
-	Ip      string `json:"ip"`
-	Puerto  int    `json:"puerto"`
-	Mensaje string `json:"mensaje"`
-}
-
 /*============Configs.json============*/
 func DecoderConfig(filePath string, configJson interface{}) error {
 	configFile, err := os.Open(filePath)
@@ -82,7 +76,5 @@ func IniciarConfig(filePath string, configJson interface{}) {
 	}
 }
 
-var kernelConfig *Kernel
-var ioConfig *IO
-var cpuConfig *CPU
-var memoryConfig *Memory
+/*============Levantar servidor============*/
+//func IniciarServidor

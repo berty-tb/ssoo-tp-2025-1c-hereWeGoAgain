@@ -1,18 +1,20 @@
 package main
 
 import (
-	"fmt"
+	"log"
 
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"github.com/sisoputnfrba/tp-golang/utils/logs"
 )
 
 func main() {
+	logs.ConfigurarLogger("memoria.log")
 	// Iniciar configuración
 	globals.IniciarConfig("config/memoriaConfig.json", &variables.MemoryConfig)
 
 	// Imprimir configuración
-	fmt.Printf("Memoria Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
+	log.Printf("Memoria Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
 		variables.MemoryConfig.PortMemory,
 		variables.MemoryConfig.MemorySize,
 		variables.MemoryConfig.PageSize,
