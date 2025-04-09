@@ -1,4 +1,10 @@
-package config
+package globals
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+)
 
 type Kernel struct {
 	IpMemory           string `json:"ip_memory"`
@@ -42,3 +48,41 @@ type Memory struct {
 	LogLevel       string `json:"log_level"`
 	DumpPath       string `json:"dump_path"`
 }
+
+type Config struct {
+	Ip      string `json:"ip"`
+	Puerto  int    `json:"puerto"`
+	Mensaje string `json:"mensaje"`
+}
+
+/*============Configs.json============*/
+func DecoderConfig(filePath string, configJson interface{}) error {
+	configFile, err := os.Open(filePath)
+	if err != nil {
+		return err
+	}
+	defer configFile.Close()
+
+	jsonParser := json.NewDecoder(configFile)
+
+	err = jsonParser.Decode(&configJson)
+
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func IniciarConfig(filePath string, configJson interface{}) {
+	err := DecoderConfig(filePath, configJson)
+
+	if err != nil {
+		fmt.Println("Error al decodificar el archivo de configuración:", err)
+	}
+}
+
+var kernelConfig *Kernel
+var ioConfig *IO
+var cpuConfig *CPU
+var memoryConfig *Memory
