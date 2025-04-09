@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
@@ -22,4 +23,13 @@ func main() {
 		variables.KernelConfig.SuspensionTime,
 	)
 
+	//iniciar servidor
+	mux := http.NewServeMux()
+	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
+
+	err := globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
+	if err != nil {
+		log.Fatalf("Error al iniciar el Kernel: %v", err)
+		return // o log.Fatal(err) o panic(err), según el caso
+	}
 }

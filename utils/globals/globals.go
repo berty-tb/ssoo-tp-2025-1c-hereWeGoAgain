@@ -3,7 +3,9 @@ package globals
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
+	"strconv"
 )
 
 type Kernel struct {
@@ -77,4 +79,16 @@ func IniciarConfig(filePath string, configJson interface{}) {
 }
 
 /*============Levantar servidor============*/
-//func IniciarServidor
+//Pasamos puerto y mux -> Se debe crear el mux cuando se llame a la funcion
+// mux es el enrutador que maneja las solicitudes HTTP
+// mux := http.NewServeMux() // Crear un nuevo ServeMux
+func IniciarServidor(puerto int, mux *http.ServeMux) error {
+	port := ":" + strconv.Itoa(puerto)
+
+	err := http.ListenAndServe(port, mux)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
