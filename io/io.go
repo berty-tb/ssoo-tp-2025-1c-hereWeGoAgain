@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 
 	"github.com/sisoputnfrba/tp-golang/io/variables"
@@ -21,4 +22,7 @@ func main() {
 		variables.IOConfig.LogLevel,
 	)
 
+	fmt.Println(variables.IOConfig.IpKernel)
+	fmt.Println(variables.IOConfig.PortKernel)
+	globals.EnviarMensaje(variables.IOConfig.IpKernel, variables.IOConfig.PortKernel, "Hola desde IO")
 }

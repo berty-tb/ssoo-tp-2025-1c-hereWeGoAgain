@@ -1,8 +1,10 @@
 package globals
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -51,6 +53,10 @@ type Memory struct {
 	DumpPath       string `json:"dump_path"`
 }
 
+type Message struct {
+	Mensaje string `json:"mensaje"`
+}
+
 /*============Configs.json============*/
 func DecoderConfig(filePath string, configJson interface{}) error {
 	configFile, err := os.Open(filePath)
@@ -91,4 +97,43 @@ func IniciarServidor(puerto int, mux *http.ServeMux) error {
 	}
 
 	return nil
+}
+
+/*============Enviar mensaje al servidor============*/
+func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
+	mensaje := Message{Mensaje: mensajeTxt}
+	body, err := json.Marshal(mensaje) //Convertir una estructura de Go en una secuencia de bytes JSON
+	if err != nil {
+		log.Printf("error codificando mensaje: %s", err.Error())
+	}
+
+	url := fmt.Sprintf("http://%s:%d/message", ip, puerto)
+
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
+	if err != nil {
+		log.Printf("error enviando mensaje a ip:%s puerto:%d", ip, puerto)
+	}
+
+	log.Printf("respuesta del servidor: %s", resp.Status)
+}
+
+/*============Recibir mensaje de cliente============*/
+func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
+	decoder := json.NewDecoder(r.Body)
+
+	var mensaje Message
+
+	err := decoder.Decode(&mensaje)
+	if err != nil {
+		log.Printf("Error al decodificar mensaje: %s\n", err.Error())
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("Error al decodificar mensaje"))
+		return
+	}
+
+	log.Println("Me llego un mensaje de un cliente")
+	log.Printf("%+v\n", mensaje)
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("ok"))
 }

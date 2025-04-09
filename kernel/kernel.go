@@ -23,8 +23,12 @@ func main() {
 		variables.KernelConfig.SuspensionTime,
 	)
 
-	//iniciar servidor
 	mux := http.NewServeMux()
+
+	//Recibir mensajes
+	mux.HandleFunc("/message", globals.RecibirMensaje)
+
+	//iniciar servidor
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
 
 	err := globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
@@ -32,4 +36,5 @@ func main() {
 		log.Fatalf("Error al iniciar el Kernel: %v", err)
 		return // o log.Fatal(err) o panic(err), según el caso
 	}
+
 }
