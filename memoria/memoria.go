@@ -31,18 +31,17 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	instrucciones := make(map[int][]string)
+	instrucciones := make(map[uint][]string)
 
 	mux.HandleFunc("/message", globals.RecibirMensaje)
+	mux.HandleFunc("/instrucciones", funciones.HandleInstructionRequest(instrucciones))
+	mux.HandleFunc("/newProcess", funciones.HandlerIniciarProceso(instrucciones))
 
 	log.Println("Memoria iniciada en el puerto", variables.MemoryConfig.PortMemory)
-
-	mux.HandleFunc("/instrucciones", funciones.HandleInstructionRequest(instrucciones))
 
 	err := globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar la Memoria: %v", err)
 		return // o log.Fatal(err) o panic(err), según el caso
 	}
-
 }
