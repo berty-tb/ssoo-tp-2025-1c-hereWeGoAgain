@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
@@ -30,13 +31,18 @@ func main() {
 
 	mux := http.NewServeMux()
 
+	instrucciones := make(map[int][]string)
+
 	mux.HandleFunc("/message", globals.RecibirMensaje)
 
 	log.Println("Memoria iniciada en el puerto", variables.MemoryConfig.PortMemory)
+
+	mux.HandleFunc("/instrucciones", funciones.HandleInstructionRequest(instrucciones))
 
 	err := globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar la Memoria: %v", err)
 		return // o log.Fatal(err) o panic(err), según el caso
 	}
+
 }
