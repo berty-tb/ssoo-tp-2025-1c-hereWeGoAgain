@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
@@ -30,7 +31,7 @@ func main() {
 	mux.HandleFunc("/message", globals.RecibirMensaje)
 
 	//Recibir información de IO
-	mux.HandleFunc("/io", globals.RecibirInfoIO)
+	mux.HandleFunc("/io", funciones.RecibirInfoIO)
 
 	//iniciar servidor
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
