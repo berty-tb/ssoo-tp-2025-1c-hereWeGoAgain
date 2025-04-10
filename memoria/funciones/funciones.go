@@ -41,6 +41,7 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 			return
 		}
 
+		// TODO:
 		//QUIERO CAMBIAR ESTO PARA UTILIZAR LA FUNCION RESPONDER CON JSON
 		//jsonR.RespondWithJSON(w, http.StatusOK, answer) -> Hay que crear una funcion que cambie el formato json!!!!!
 		w.WriteHeader(http.StatusOK)
@@ -66,7 +67,7 @@ func LeerPseudocodigo(pid uint, memoria map[uint][]string) error {
 	defer file.Close()
 
 	var instrucciones []string
-	scanner := bufio.NewScanner(file)
+	scanner := bufio.NewScanner(file) // devuelve las lineas del file hasta cada salto de linea
 	for scanner.Scan() {
 		instrucciones = append(instrucciones, scanner.Text())
 	}
@@ -131,5 +132,7 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 
 		w.WriteHeader(http.StatusOK)
 		w.Write(instAnswers)
+		// TODO: responder así
+		// jsonR.RespondWithJSON(w, 200, answer)
 	}
 }
