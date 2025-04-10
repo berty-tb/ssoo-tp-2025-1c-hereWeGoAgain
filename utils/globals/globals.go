@@ -1,6 +1,7 @@
 package globals
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -138,3 +139,122 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
 }
+
+/*============Leer nombre de Interfaz============*/
+func LeerNombreInterfaz() string {
+	reader := bufio.NewReader(os.Stdin)
+	for {
+		fmt.Print("Esperando nombre de Interfaz ")
+		nombre, _ := reader.ReadString('\n')
+		nombre = nombre[:len(nombre)-1] // Elimina el salto de línea
+
+		// Valida [nombre]
+		// len(nombre) > 2 porque [] no es válido
+		if len(nombre) > 2 && nombre[0] == '[' && nombre[len(nombre)-1] == ']' {
+			// Devuelve el nombre desde el segundo hasta el anteúltimo carácter
+			return nombre[1 : len(nombre)-1]
+		}
+		log.Println("El nombre debe estar en el formato [nombre_interfaz]") // Log?
+	}
+}
+
+/*============Enviar la información de IO a Kernel============*/
+func EnviarInfoIO(io_info IO) {
+	body, err := json.Marshal(io_info) // Convierte io_info a formato JSON
+	if err != nil {
+		log.Printf("Error codificando información de IO: %s", err.Error())
+		return
+	}
+
+	url := fmt.Sprintf("http://%s:%d/io", io_info.IpKernel, io_info.PortKernel) // creación de url
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))      // solicitud POST a Kernel
+	if err != nil {
+		log.Printf("Error enviando información de IO a Kernel. Ip: %s, Puerto: %d", io_info.IpKernel, io_info.PortKernel)
+		return
+	}
+
+	log.Printf("Respuesta de Kernel: %s", resp.Status)
+
+}
+
+/*============Generar y enviar la información de IO a Kernel============*/
+func GenerarYEnviarInfoIO() {
+	// Leer el nombre de la Interfaz
+	nombre_interfaz := LeerNombreInterfaz()
+
+	io_info := IO{
+		IpKernel:   "127.0.0.1",
+		PortKernel: 8001,
+		PortIO:     8003,
+		LogLevel:   "INFO",
+		NombreIO:   nombre_interfaz,
+	} // Creo que va otra estructura con nombre, puerto, ip y no toda junta
+
+	EnviarInfoIO(io_info)
+}
+
+/*============Recibir información de IO============*/
+func RecibirInfoIO(w http.ResponseWriter, r *http.Request) {
+	// Se verifica que el método sea POST (datos en el body)
+	if r.Method != http.MethodPost {
+		http.Error(w, "Método no permitido", http.StatusMethodNotAllowed) // Error 405
+		return
+	}
+
+	var infoIO IO
+	err := json.NewDecoder(r.Body).Decode(&infoIO) // Convierte el JSON en una estructura de Go
+	if err != nil {
+		http.Error(w, "Error al decodificar la información de IO", http.StatusBadRequest)
+		log.Printf("Error al decodificar información de IO: %s", err.Error())
+		return
+	}
+	// Se loguea la información recibida
+	log.Printf("Información desde IO recibida: %+v", infoIO)
+
+	// Responde con OK
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Nombre, puerto y ip de IO recibidos"))
+}
+
+// Pongo las demás funciones por las dudas
+/* func LeerConsola() {
+	// Leer de la consola
+	reader := bufio.NewReader(os.Stdin)
+	log.Println("Ingrese los mensajes")
+	text, _ := reader.ReadString('\n')
+	log.Print(text)
+}
+
+func GenerarYEnviarPaquete() {
+	paquete := Paquete{}
+	// Leemos y cargamos el paquete
+	log.Println("Ingrese el mensaje a enviar y presione ENTER:")
+	var mensaje string
+	fmt.Scanln(&mensaje)
+
+	// Agregamos el mensaje al paquete
+	paquete.Valores = append(paquete.Valores, mensaje)
+
+	// Log para verificar el contenido del paquete
+	log.Printf("paquete a enviar: %+v", paquete)
+
+	// Enviamos el paquete
+	EnviarPaquete(globals.ClientConfig.Ip, globals.ClientConfig.Puerto, paquete)
+	log.Printf("paquete enviado!")
+
+}
+
+func EnviarPaquete(ip string, puerto int, paquete Paquete) {
+	body, err := json.Marshal(paquete)
+	if err != nil {
+		log.Printf("error codificando mensajes: %s", err.Error())
+	}
+
+	url := fmt.Sprintf("http://%s:%d/paquetes", ip, puerto)
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
+	if err != nil {
+		log.Printf("error enviando mensajes a ip:%s puerto:%d", ip, puerto)
+	}
+
+	log.Printf("respuesta del servidor: %s", resp.Status)
+} */

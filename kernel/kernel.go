@@ -29,10 +29,14 @@ func main() {
 	//Recibir mensajes
 	mux.HandleFunc("/message", globals.RecibirMensaje)
 
+	//Recibir información de IO
+	mux.HandleFunc("/io", globals.RecibirInfoIO)
+
 	//iniciar servidor
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
 
-	globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
+	// !! Comento EnviarMensaje() para probar
+	//globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
 
 	err := globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
 	if err != nil {
