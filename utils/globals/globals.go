@@ -24,6 +24,7 @@ type IO struct {
 	PortKernel int    `json:"port_kernel"`
 	PortIO     int    `json:"port_io"`
 	LogLevel   string `json:"log_level"`
+	NombreIO   string `json:"nombre_io"` // Agrego NombreIO
 }
 
 type CPU struct {
