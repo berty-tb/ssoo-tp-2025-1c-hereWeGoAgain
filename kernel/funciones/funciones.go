@@ -2,6 +2,7 @@ package funciones
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 
@@ -11,23 +12,22 @@ import (
 
 /*============Recibir información de IO desde Kernel============*/
 func RecibirInfoIO(w http.ResponseWriter, r *http.Request) {
-	// Se verifica que el método sea POST (datos en el body)
-	if r.Method != http.MethodPost {
-		http.Error(w, "Método no permitido", http.StatusMethodNotAllowed) // Error 405
+	var interfazConectada globals.InterfazIO
+
+	err := json.NewDecoder(r.Body).Decode(&interfazConectada) // Convierte el JSON en una estructura de Go
+	if err != nil {
+		//jsonR.respondWithError(w, http.StatusBadRequest, "Error al decodificar la información de IO")
+		http.Error(w, "Error al decodificar la información de IO", http.StatusBadRequest)
+		log.Printf("Error al decodificar información de IO: %s", err.Error()) //Cuando hagamos merch, sacar esto y poner respondWithError
 		return
 	}
 
-	var infoIO globals.IO
-	err := json.NewDecoder(r.Body).Decode(&infoIO) // Convierte el JSON en una estructura de Go
-	if err != nil {
-		http.Error(w, "Error al decodificar la información de IO", http.StatusBadRequest)
-		log.Printf("Error al decodificar información de IO: %s", err.Error())
-		return
-	}
 	// Registrar el módulo IO
-	variables.IOmodules[infoIO.NombreIO] = infoIO
-	log.Printf("Módulo IO registrado: %+v", infoIO)
+	variables.IOmodules[interfazConectada.Name] = interfazConectada
+	log.Printf("Nombre: %s, IP: %s, Puerto: %d\n", interfazConectada.Name, interfazConectada.IP, interfazConectada.Puerto)
+
+	fmt.Println("Map de interfaces conectadas: ", variables.IOmodules)
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Módulo IO registrado correctamente"))
+	w.Write([]byte("Modulo IO " + interfazConectada.Name + " registrado correctamente")) // Respuesta al cliente
 }

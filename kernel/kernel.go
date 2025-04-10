@@ -26,12 +26,10 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	//===============Rutas del Kernel================//
+	//===============ENDPOINTS del Kernel================//
 	//Recibir mensajes
 	mux.HandleFunc("/message", globals.RecibirMensaje)
-
-	//Recibir información de IO
-	mux.HandleFunc("/io", funciones.RecibirInfoIO)
+	mux.HandleFunc("POST /conectarInterfaz", funciones.RecibirInfoIO)
 
 	//iniciar servidor
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)

@@ -22,9 +22,9 @@ type Kernel struct {
 type IO struct {
 	IpKernel   string `json:"ip_kernel"`
 	PortKernel int    `json:"port_kernel"`
+	IpIO       string `json:"ip_io"`
 	PortIO     int    `json:"port_io"`
 	LogLevel   string `json:"log_level"`
-	NombreIO   string `json:"nombre_io"` // Agrego NombreIO
 }
 
 type CPU struct {
@@ -56,6 +56,12 @@ type Memory struct {
 
 type Message struct {
 	Mensaje string `json:"mensaje"`
+}
+
+type InterfazIO struct {
+	Name   string `json:"Name"`
+	IP     string `json:"Ip"`
+	Puerto int    `json:"Port"`
 }
 
 /*============Configs.json============*/

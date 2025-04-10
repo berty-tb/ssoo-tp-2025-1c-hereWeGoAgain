@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/sisoputnfrba/tp-golang/io/funciones"
 	"github.com/sisoputnfrba/tp-golang/io/variables"
@@ -16,14 +17,16 @@ func main() {
 	// Iniciar configuración
 	globals.IniciarConfig("config/ioConfig.json", &variables.IOConfig)
 
-	mux := http.NewServeMux()
+	//Toma el nombre de la interfaz pasado por argumento
+	name := os.Args[1]
+	nameOK := funciones.AsignarNombreInterfaz(name)
 
-	// !! Comento EnviarMensaje() para probar
-	// globals.EnviarMensaje(variables.IOConfig.IpKernel, variables.IOConfig.PortKernel, "Hola desde IO")
+	mux := http.NewServeMux()
 
 	// Se espera que se ingrese nombre para la Interfaz IO
 	// Se conecta a Kernel -> le envía nombre, ip y puerto
-	funciones.GenerarYEnviarInfoIO()
+	funciones.ConectarKernel(nameOK)
+	// funciones.GenerarYEnviarInfoIO()
 
 	// Servidor para que el Kernel se conecte y envíe peticiones de IO
 	log.Println("IO iniciado para recibir peticiones", variables.IOConfig.PortIO)
@@ -37,5 +40,4 @@ func main() {
 	// funciones.EsperarPeticiones()
 	// en esta funcion se espera que el kernel indique el tiempo en milisegundos que
 	// va a estar la IO en unsleep()
-
 }
