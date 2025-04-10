@@ -29,5 +29,5 @@ func RecibirInfoIO(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("Map de interfaces conectadas: ", variables.IOmodules)
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Modulo IO " + interfazConectada.Name + " registrado correctamente")) // Respuesta al cliente
+	w.Write([]byte("Interfaz IO " + interfazConectada.Name + " registrado correctamente")) // Respuesta al cliente
 }
