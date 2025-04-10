@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
@@ -23,10 +24,10 @@ func RecibirInfoIO(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Error al decodificar información de IO: %s", err.Error())
 		return
 	}
-	// Se loguea la información recibida
-	log.Printf("Información desde IO recibida: %+v", infoIO)
+	// Registrar el módulo IO
+	variables.IOmodules[infoIO.NombreIO] = infoIO
+	log.Printf("Módulo IO registrado: %+v", infoIO)
 
-	// Responde con OK
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Nombre, puerto y ip de IO recibidos"))
+	w.Write([]byte("Módulo IO registrado correctamente"))
 }
