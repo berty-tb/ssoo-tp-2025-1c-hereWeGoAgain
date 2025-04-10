@@ -29,3 +29,5 @@ func pop(colaProcesos *Cola) models.PCB { //también existe la posibilidad de de
 	colaProcesos.items = colaProcesos.items[1:] // Elimina el primer elemento
 	return item
 }
+
+func PlanificadorFIFO() {} // TODO

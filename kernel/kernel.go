@@ -1,8 +1,11 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
+	"os"
+	"strconv"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -11,13 +14,22 @@ import (
 )
 
 func main() {
-	// Arrancamos el logger
+	//===============Arrancamos el logger================//
 	logs.ConfigurarLogger("kernel.log")
 
-	// Verificamos que el módulo efectivamente pueda iniciarse
+	//===============Verificamos que el módulo pueda iniciarse================//
 	funciones.VerificarEIniciar()
 
-	// Iniciamos la configuración
+	var archivoPseudocodigo string = os.Args[1]
+	tamanioProceso, err := strconv.Atoi(os.Args[2])
+	if err != nil {
+		log.Fatalf("Error: El tamaño del proceso debe ser un número entero válido. %v", err)
+	}
+
+	fmt.Printf("El archivo de pseudocódigo es: %s\n", archivoPseudocodigo)
+	fmt.Printf("El tamaño del proceso es: %d\n", tamanioProceso)
+
+	//===============Iniciamos la configuración================//
 	globals.IniciarConfig("config/kernelConfig.json", &variables.KernelConfig)
 
 	log.Printf("Kernel Config: %v, %v, %v, %v, %v, %v\n",
@@ -29,6 +41,12 @@ func main() {
 		variables.KernelConfig.SuspensionTime,
 	)
 
+	//===============Planifico el archivo pasado por parámetro================//
+	funciones.PlanificarArchivoDeProcesos(archivoPseudocodigo, tamanioProceso, variables.KernelConfig.SchedulerAlgorithm)
+
+	//===============Envío de mensajes y peticiones================//
+	globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
+
 	//===============Rutas del Kernel================//
 	mux := http.NewServeMux()
 
@@ -38,11 +56,8 @@ func main() {
 	//===============Iniciar servidor================//
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
 
-	globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
-
-	err := globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
+	err = globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar el Kernel: %v", err)
-		return
 	}
 }

@@ -12,10 +12,9 @@ func VerificarEIniciar() {
 		fmt.Println("Debe pasar 2 argumentos para el inicio de este módulo. Uso: ./programa <argumento1> <argumento2>")
 		log.Fatal("Faltan argumentos")
 	}
-	// Verificar si el primer argumento es un archivo
-	archivoPseudocodigo := os.Args[1]
-	tamanioProceso := os.Args[2]
-	fmt.Printf("El archivo de pseudocódigo es: %s\n", archivoPseudocodigo)
-	fmt.Printf("El tamaño del proceso es: %s\n", tamanioProceso)
+}
 
+func PlanificarArchivoDeProcesos(archivoPseudocodigo string, tamanioProceso int, schedulerAlgorithm string) {
+	fmt.Printf("Planificando el archivo de procesos: %s con tamaño %d usando el algoritmo %s\n", archivoPseudocodigo, tamanioProceso, schedulerAlgorithm)
+	// TODO
 }
