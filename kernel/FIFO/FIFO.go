@@ -1,5 +1,7 @@
 package FIFO
 
+import "log"
+
 // voy a implementar una cola primero como un slice
 // esto es como una primer idea
 // quizás lo ideal sería usar una lista o alguna otra estructura
@@ -12,4 +14,18 @@ type Cola struct {
 	items []models.PCB // Esto se arregla al mergear
 }
 
-func a() int { return 0 }
+func push(colaProcesos *Cola, pcb models.PCB) {
+	colaProcesos.items = append(colaProcesos.items, pcb)
+}
+
+func pop(colaProcesos *Cola) models.PCB { //también existe la posibilidad de devolver true si se pudo hacer el pop y false si no pudo hacerse
+	if len(colaProcesos.items) == 0 {
+		log.Println("Cola vacía")
+		return models.PCB{}
+		// Retorna un PCB vacío si la cola está vacía
+		// O debería lanzar un error?
+	}
+	item := colaProcesos.items[0]
+	colaProcesos.items = colaProcesos.items[1:] // Elimina el primer elemento
+	return item
+}
