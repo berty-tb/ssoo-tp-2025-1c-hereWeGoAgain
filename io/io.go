@@ -25,12 +25,12 @@ func main() {
 
 	funciones.ConectarKernel(nameOK)
 
-	// Servidor para que el Kernel se conecte y envíe peticiones de IO
-	log.Println("IO iniciado para recibir peticiones", variables.IOConfig.PortIO)
+	//---------ENDPOINTS---------//
+	mux.HandleFunc("POST /peticionIO", funciones.HandleKernelRequests)
 
 	err := globals.IniciarServidor(variables.IOConfig.PortIO, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar servidor para peticiones: %v", err)
-		return // o log.Fatal(err) o panic(err), según el caso
+		return
 	}
 }

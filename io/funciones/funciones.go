@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/sisoputnfrba/tp-golang/io/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
@@ -50,4 +51,24 @@ func EnviarInterfaz(body []byte) error {
 
 	log.Printf("Respuesta de Kernel: %s", resp.Status)
 	return nil
+}
+
+func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
+	var peticionIO globals.PeticionIO
+	err := json.NewDecoder(r.Body).Decode(&peticionIO)
+	if err != nil {
+		http.Error(w, "Error al decodificar la petición", http.StatusBadRequest)
+		log.Printf("Error: %s", err.Error())
+		return
+	}
+
+	log.Printf("## PID: <%d> - Inicio de IO - Tiempo: <%d>", peticionIO.PID, peticionIO.Time)
+
+	// Simula el timpo de IO
+	time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
+
+	log.Printf("## PID: <%d> - Fin de IO", peticionIO.PID)
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Petición registrada correctamente"))
 }
