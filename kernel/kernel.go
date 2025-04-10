@@ -4,14 +4,20 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
 )
 
 func main() {
+	// Arrancamos el logger
 	logs.ConfigurarLogger("kernel.log")
-	// Iniciar configuración
+
+	// Verificamos que el módulo efectivamente pueda iniciarse
+	funciones.VerificarEIniciar()
+
+	// Iniciamos la configuración
 	globals.IniciarConfig("config/kernelConfig.json", &variables.KernelConfig)
 
 	log.Printf("Kernel Config: %v, %v, %v, %v, %v, %v\n",
@@ -23,13 +29,13 @@ func main() {
 		variables.KernelConfig.SuspensionTime,
 	)
 
+	//===============Rutas del Kernel================//
 	mux := http.NewServeMux()
 
-	//===============Rutas del Kernel================//
-	//Recibir mensajes
+	//===============Endpoints================//
 	mux.HandleFunc("/message", globals.RecibirMensaje)
 
-	//iniciar servidor
+	//===============Iniciar servidor================//
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
 
 	globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
@@ -37,6 +43,6 @@ func main() {
 	err := globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar el Kernel: %v", err)
-		return // o log.Fatal(err) o panic(err), según el caso
+		return
 	}
 }
