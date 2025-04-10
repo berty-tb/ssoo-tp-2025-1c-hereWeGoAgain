@@ -41,6 +41,9 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 			return
 		}
 
+		//QUIERO CAMBIAR ESTO PARA UTILIZAR LA FUNCION RESPONDER CON JSON
+		//jsonR.RespondWithJSON(w, http.StatusOK, answer) -> Hay que crear una funcion que cambie el formato json!!!!!
+		w.WriteHeader(http.StatusOK)
 		w.Write(answer)
 	}
 }
@@ -57,6 +60,7 @@ func LeerPseudocodigo(pid uint, memoria map[uint][]string) error {
 
 	file, err := os.Open(fileName)
 	if err != nil {
+		fmt.Printf("[ERROR] PID: %d - Error al abrir el archivo %s: %s\n", pid, fileName, err.Error())
 		return err
 	}
 	defer file.Close()
@@ -71,12 +75,14 @@ func LeerPseudocodigo(pid uint, memoria map[uint][]string) error {
 		return err
 	}
 
+	fmt.Printf("[DEBUG] PID: %d - Instrucciones cargadas (%d): %v\n", pid, len(instrucciones), instrucciones)
+
 	memoria[pid] = instrucciones // ✅ Cargamos el slice en el map
 	return nil
 }
 
 /*Manejar pedido de instruccion de la CPU*/
-func HandleInstructionRequest(memoria map[uint][]string) http.HandlerFunc {
+func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 
@@ -87,29 +93,43 @@ func HandleInstructionRequest(memoria map[uint][]string) http.HandlerFunc {
 		pc, err2 := strconv.Atoi(pcStr)
 
 		if err1 != nil || err2 != nil {
-			jsonR.RespondWithJSON(w, http.StatusBadRequest, map[string]string{"error": "Parámetros inválidos"})
+			jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar el mensaje")
 			return
 		}
 
-		instrucciones, existe := memoria[uint(pid)]
-		if !existe {
-			jsonR.RespondWithJSON(w, http.StatusNotFound, map[string]string{"error": fmt.Sprintf("PID %d no encontrado", pid)})
+		instrucciones, error := memoria[uint(pid)]
+		if !error {
+			jsonR.RespondWithError(w, http.StatusNotFound, fmt.Sprintf("No se encontró el PID %d", pid))
 			return
 		}
 
 		if pc < 0 || pc >= len(instrucciones) {
-			jsonR.RespondWithJSON(w, http.StatusBadRequest, map[string]string{"error": fmt.Sprintf("PC %d fuera de rango", pc)})
+			jsonR.RespondWithError(w, http.StatusBadRequest, fmt.Sprintf("error: PC %d fuera de rango", pc))
 			return
 		}
 
 		instruccion := instrucciones[pc]
 
-		respuesta := map[string]any{
-			"instruccion": instruccion,
-			"pid":         pid,
-			"pc":          pc,
+		type respuesta struct {
+			PID         uint   `json:"PID"`
+			PC          uint   `json:"PC"`
+			Instruccion string `json:"Instruccion"`
 		}
 
-		jsonR.RespondWithJSON(w, http.StatusOK, respuesta)
+		answer := respuesta{
+			PID:         uint(pid),
+			PC:          uint(pc),
+			Instruccion: instruccion,
+		}
+
+		instAnswers, err := json.Marshal(answer) // Lo que se le manda a la CPU
+
+		if err != nil {
+			jsonR.RespondWithError(w, http.StatusInternalServerError, fmt.Sprintf("Error al codificar el mensaje: %s", err.Error()))
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
+		w.Write(instAnswers)
 	}
 }
