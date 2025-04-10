@@ -23,10 +23,7 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	// Se espera que se ingrese nombre para la Interfaz IO
-	// Se conecta a Kernel -> le envía nombre, ip y puerto
 	funciones.ConectarKernel(nameOK)
-	// funciones.GenerarYEnviarInfoIO()
 
 	// Servidor para que el Kernel se conecte y envíe peticiones de IO
 	log.Println("IO iniciado para recibir peticiones", variables.IOConfig.PortIO)
@@ -36,8 +33,4 @@ func main() {
 		log.Fatalf("Error al iniciar servidor para peticiones: %v", err)
 		return // o log.Fatal(err) o panic(err), según el caso
 	}
-	// Se esperan peticiones del Kernel
-	// funciones.EsperarPeticiones()
-	// en esta funcion se espera que el kernel indique el tiempo en milisegundos que
-	// va a estar la IO en unsleep()
 }

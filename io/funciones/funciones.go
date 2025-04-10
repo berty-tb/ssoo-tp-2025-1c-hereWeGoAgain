@@ -1,68 +1,53 @@
 package funciones
 
-// import (
-// 	"bufio"
-// 	"bytes"
-// 	"encoding/json"
-// 	"fmt"
-// 	"log"
-// 	"net/http"
-// 	"os"
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
 
-// 	"github.com/sisoputnfrba/tp-golang/utils/globals"
-// )
+	"github.com/sisoputnfrba/tp-golang/io/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
+)
 
-// /*============Leer el nombre para la Interfaz desde consola============*/
-// func LeerNombreInterfaz() string {
-// 	reader := bufio.NewReader(os.Stdin)
-// 	for {
-// 		fmt.Print("Esperando nombre de Interfaz ")
-// 		nombre, _ := reader.ReadString('\n')
-// 		nombre = nombre[:len(nombre)-1] // Elimina el salto de línea
+func AsignarNombreInterfaz(name string) string {
+	if name == "" {
+		log.Fatal("el nombre de la interfaz no puede estar vacío")
+		return ""
+	}
 
-// 		// Valida [nombre]
-// 		// len(nombre) > 2 porque [] no es válido
-// 		if len(nombre) > 2 && nombre[0] == '[' && nombre[len(nombre)-1] == ']' {
-// 			// Devuelve el nombre desde el segundo hasta el anteúltimo carácter
-// 			return nombre[1 : len(nombre)-1]
-// 		}
-// 		log.Println("El nombre debe estar en el formato [nombre_interfaz]") // Log?
-// 	}
-// }
+	return name
+}
 
-// /*============Enviar la información de IO a Kernel============*/
-// func EnviarInfoIO(io_info globals.IO) {
-// 	body, err := json.Marshal(io_info) // Convierte io_info a formato JSON
-// 	if err != nil {
-// 		log.Printf("Error codificando información de IO: %s", err.Error())
-// 		return
-// 	}
+// Conectar a kernel
+func ConectarKernel(name string) {
+	var interfaz = globals.InterfazIO{Name: name, IP: variables.IOConfig.IpIO, Puerto: variables.IOConfig.PortIO}
 
-// 	url := fmt.Sprintf("http://%s:%d/io", io_info.IpKernel, io_info.PortKernel) // creación de url
-// 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))      // solicitud POST a Kernel
-// 	if err != nil {
-// 		log.Printf("Error enviando información de IO a Kernel. Ip: %s, Puerto: %d", io_info.IpKernel, io_info.PortKernel)
-// 		return
-// 	}
+	body, err := json.Marshal(interfaz)
+	if err != nil {
+		log.Printf("Error codificando información de IO: %s", err.Error())
+		return
+	}
 
-// 	log.Printf("Respuesta de Kernel: %s", resp.Status)
+	err = EnviarInterfaz(body)
+	if err != nil {
+		log.Printf("Error enviando información de IO a Kernel. Ip: %s, Puerto: %d", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel)
+		return
+	}
 
-// }
+}
 
-// /*============Generar y enviar la información de IO a Kernel============*/
-// func GenerarYEnviarInfoIO() {
-// 	// Leer el nombre de la Interfaz
-// 	nombre_interfaz := LeerNombreInterfaz()
+func EnviarInterfaz(body []byte) error {
+	url := fmt.Sprintf("http://%s:%d/conectarInterfaz", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel)
 
-// 	io_info := globals.IO{
-// 		IpKernel:   "127.0.0.1",
-// 		PortKernel: 8001,
-// 		PortIO:     8003,
-// 		LogLevel:   "INFO",
-// 		NombreIO:   nombre_interfaz,
-// 	} // Creo que va otra estructura con nombre, puerto, ip y no toda junta
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
+	if err != nil {
+		return fmt.Errorf("error enviando información de IO a Kernel: %w", err)
+	}
 
-// 	EnviarInfoIO(io_info)
-// }
+	defer resp.Body.Close()
 
-// /*Manejar errores en ingreso de nombre de interfaz*/
+	log.Printf("Respuesta de Kernel: %s", resp.Status)
+	return nil
+}
