@@ -27,7 +27,8 @@ type IO struct {
 }
 
 type CPU struct {
-	Port_CPU         int    `json:"port_cpu"`
+	IpCPU            string `json:"ip_cpu"`
+	PortCPU          int    `json:"port_cpu"`
 	IpMemory         string `json:"ip_memory"`
 	PortMemory       int    `json:"port_memory"`
 	IpKernel         string `json:"ip_kernel"`
@@ -55,6 +56,11 @@ type Memory struct {
 
 type Message struct {
 	Mensaje string `json:"mensaje"`
+}
+
+type InterfazCPU struct {
+	IP     string `json:"Ip"`
+	Puerto int    `json:"Port"`
 }
 
 /*============Configs.json============*/

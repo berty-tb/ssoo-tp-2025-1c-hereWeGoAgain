@@ -14,7 +14,7 @@ func main() {
 	globals.IniciarConfig("config/cpuConfig.json", &variables.CPUConfig)
 
 	log.Printf("Kernel Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
-		variables.CPUConfig.Port_CPU,
+		variables.CPUConfig.PortCPU,
 		variables.CPUConfig.IpMemory,
 		variables.CPUConfig.PortMemory,
 		variables.CPUConfig.PortKernel,
