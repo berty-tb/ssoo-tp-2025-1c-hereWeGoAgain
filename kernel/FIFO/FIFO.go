@@ -18,16 +18,16 @@ func push(colaProcesos *Cola, pcb models.PCB) {
 	colaProcesos.items = append(colaProcesos.items, pcb)
 }
 
-func pop(colaProcesos *Cola) models.PCB { //también existe la posibilidad de devolver true si se pudo hacer el pop y false si no pudo hacerse
+func pop(colaProcesos *Cola) (models.PCB, bool) { //también existe la posibilidad de devolver true si se pudo hacer el pop y false si no pudo hacerse
 	if len(colaProcesos.items) == 0 {
 		log.Println("Cola vacía")
-		return models.PCB{}
-		// Retorna un PCB vacío si la cola está vacía
-		// O debería lanzar un error?
+		return models.PCB{}, false
+		// Retorna un PCB vacío y false si la cola está vacía
 	}
 	item := colaProcesos.items[0]
 	colaProcesos.items = colaProcesos.items[1:] // Elimina el primer elemento
-	return item
+	return item, true
+	// Retorna el primer elemento y true si pudo hacerse el pop
 }
 
 func PlanificadorFIFO() {} // TODO
