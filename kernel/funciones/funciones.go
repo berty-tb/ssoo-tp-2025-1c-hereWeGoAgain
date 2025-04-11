@@ -27,7 +27,14 @@ func PlanificarProceso(archivoPseudocodigo string, tamanioProceso int, scheduler
 	// tal como se explica en la parte de funciones de memoria, obteniendo su PID a través de su nombre
 	pid, _ := ObtenerPID(archivoPseudocodigo)
 	SolicitarMemoria(pid)
-
+	switch schedulerAlgorithm {
+	case "FIFO":
+		// TODO
+	case "SJF":
+		// TODO
+	case "SRT":
+		// TODO
+	}
 }
 
 // Para poder hacer la solicitud a la memoria para que inicie tal proceso con tal PID,
