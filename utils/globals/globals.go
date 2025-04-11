@@ -63,6 +63,11 @@ type InterfazCPU struct {
 	Puerto int    `json:"Port"`
 }
 
+type DatosProceso struct {
+	PID int `json:"pid"`
+	PC  int `json:"pc"`
+}
+
 /*============Configs.json============*/
 func DecoderConfig(filePath string, configJson interface{}) error {
 	configFile, err := os.Open(filePath)

@@ -11,7 +11,6 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-// Conectar a kernel
 func ConectarKernel() {
 	interfaz := globals.InterfazCPU{
 		IP:     variables.CPUConfig.IpCPU,
@@ -46,4 +45,20 @@ func EnviarInterfaz(body []byte) error {
 
 	log.Printf("Respuesta de Kernel: %s", resp.Status)
 	return nil
+}
+
+func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
+	var datos globals.DatosProceso
+	err := json.NewDecoder(r.Body).Decode(&datos)
+	if err != nil {
+		http.Error(w, "Error decodificando JSON", http.StatusBadRequest)
+		return
+	}
+
+	// fmt.Printf("Recibido PID: %d, PC: %d\n", datos.PID, datos.PC)
+
+	// TODO: solicitar siguiente instruccion a memoria y ejecutar
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Proceso recibido"))
 }
