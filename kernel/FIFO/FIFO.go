@@ -1,6 +1,10 @@
 package FIFO
 
-import "log"
+import (
+	"log"
+
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
+)
 
 // voy a implementar una cola primero como un slice
 // esto es como una primer idea
@@ -8,20 +12,20 @@ import "log"
 // de datos más compleja que permita mayor funcionalidad
 // especialmente cuando lleguemos a SJF y SRT
 
-//import ("github.com/sisoputnfrba/tp-golang/utils/models") importar luego de mergear
+//import ("github.com/sisoputnfrba/tp-golang/utils/structs") importar luego de mergear
 
 type Cola struct {
-	items []models.PCB // Esto se arregla al mergear
+	items []structs.PCB // Esto se arregla al mergear
 }
 
-func push(colaProcesos *Cola, pcb models.PCB) {
+func push(colaProcesos *Cola, pcb structs.PCB) {
 	colaProcesos.items = append(colaProcesos.items, pcb)
 }
 
-func pop(colaProcesos *Cola) (models.PCB, bool) { //también existe la posibilidad de devolver true si se pudo hacer el pop y false si no pudo hacerse
+func pop(colaProcesos *Cola) (structs.PCB, bool) { //también existe la posibilidad de devolver true si se pudo hacer el pop y false si no pudo hacerse
 	if len(colaProcesos.items) == 0 {
 		log.Println("Cola vacía")
-		return models.PCB{}, false
+		return structs.PCB{}, false
 		// Retorna un PCB vacío y false si la cola está vacía
 	}
 	item := colaProcesos.items[0]
@@ -30,7 +34,8 @@ func pop(colaProcesos *Cola) (models.PCB, bool) { //también existe la posibilid
 	// Retorna el primer elemento y true si pudo hacerse el pop
 }
 
-func PlanificadorFIFO(colaNEW []models.PCB) {
+/*
+func PlanificadorFIFO(colaNEW []structs.PCB) {
 	for 1 == 1 { // Loop infinito para simular el planificador
 		// Si la cola está vacía, salimos del loop
 		pcb, quedanProcesos := pop(&colaNEW)
@@ -43,8 +48,9 @@ func PlanificadorFIFO(colaNEW []models.PCB) {
 	}
 
 } // TODO
+*/
 
-func EjecutarProcesoFIFO(pcb models.PCB) {
+func EjecutarProcesoFIFO(pcb structs.PCB) {
 	// TODO
 	// Ejecutar el proceso
 	// Debería ser un loop que ejecute el proceso hasta que termine (FIFO no tiene desalojo)
