@@ -1,9 +1,11 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 
+	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
@@ -14,29 +16,21 @@ func main() {
 	// Iniciar configuración
 	globals.IniciarConfig("config/memoriaConfig.json", &variables.MemoryConfig)
 
-	// Imprimir configuración
-	log.Printf("Memoria Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
-		variables.MemoryConfig.PortMemory,
-		variables.MemoryConfig.MemorySize,
-		variables.MemoryConfig.PageSize,
-		variables.MemoryConfig.EntriesPerPage,
-		variables.MemoryConfig.NumberOfLevels,
-		variables.MemoryConfig.MemoryDelay,
-		variables.MemoryConfig.SwapfilePath,
-		variables.MemoryConfig.SwapDelay,
-		variables.MemoryConfig.LogLevel,
-		variables.MemoryConfig.DumpPath,
-	)
-
 	mux := http.NewServeMux()
-
-	mux.HandleFunc("/message", globals.RecibirMensaje)
-
 	log.Println("Memoria iniciada en el puerto", variables.MemoryConfig.PortMemory)
 
+	instrucciones := make(map[uint][]string)
+	fmt.Println(instrucciones)
+
+	//--------ENDPOINTS--------//
+	mux.HandleFunc("PUT /process", funciones.HandlerIniciarProceso(instrucciones))
+	mux.HandleFunc("GET /instrucciones", funciones.HandleInstructionRequest(instrucciones))
+	mux.HandleFunc("/message", globals.RecibirMensaje)
+
+	//Iniciar servidor
 	err := globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar la Memoria: %v", err)
-		return // o log.Fatal(err) o panic(err), según el caso
+		return
 	}
 }
