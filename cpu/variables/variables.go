@@ -1,5 +1,11 @@
 package variables
 
-import "github.com/sisoputnfrba/tp-golang/utils/globals"
+import (
+	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
+)
 
 var CPUConfig globals.CPU
+
+var CPUClient = http.Client{}

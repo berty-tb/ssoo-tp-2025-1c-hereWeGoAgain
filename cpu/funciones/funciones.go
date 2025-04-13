@@ -57,8 +57,66 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 	fmt.Printf("Recibido PID: %d, PC: %d\n", datos.PID, datos.PC)
 
-	// TODO: solicitar siguiente instruccion a memoria y ejecutar
+	instruccion, err := EnviarSolicitudInstruccion(datos)
+	if err != nil {
+		http.Error(w, "Error al solicitar instrucción a memoria", http.StatusInternalServerError)
+		return
+	}
+
+	err = EjecutarInstruccion(instruccion.Instruccion)
+	if err != nil {
+		http.Error(w, "Error decodificando JSON", http.StatusBadRequest)
+		return
+	}
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Proceso recibido"))
+}
+
+// Envia una solicitud a memoria para recibir la siguiente instuccion
+func EnviarSolicitudInstruccion(interfaz_proceso globals.InterfazProceso) (globals.RespuestaInstruccion, error) {
+	// Crear la URL
+	url := fmt.Sprintf("http://%s:%d/instrucciones?PID=%d&PC=%d",
+		variables.CPUConfig.IpMemory,
+		variables.CPUConfig.PortMemory,
+		interfaz_proceso.PID,
+		interfaz_proceso.PC,
+	)
+
+	// Creación de la request GET
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		log.Fatalf("Error al crear la request de instrucción: %s", err.Error())
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	// Envío de la request
+	resp, err := variables.CPUClient.Do(req)
+	if err != nil {
+		log.Fatalf("Error al hacer la request a Memoria: %s", err.Error())
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		log.Fatalf("Respuesta inválida de Memoria: %v", resp.StatusCode)
+	}
+
+	// Decodificación de la respuesta
+	var instruccion globals.RespuestaInstruccion
+	err = json.NewDecoder(resp.Body).Decode(&instruccion)
+	if err != nil {
+		log.Fatalf("Error al decodificar la respuesta de Memoria: %s", err.Error())
+	}
+
+	log.Printf("## PID: <%d> - FETCH - Program Counter: <%d>", instruccion.PID, instruccion.PC)
+
+	return instruccion, nil
+}
+
+func EjecutarInstruccion(instruccion string) error {
+	// TODO: Implementar logica para ejecutar instruccion
+	fmt.Printf("Ejecutando instrucción: %s\n", instruccion)
+
+	return nil
 }

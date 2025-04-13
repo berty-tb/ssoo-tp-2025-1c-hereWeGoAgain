@@ -12,10 +12,11 @@ import (
 
 func main() {
 	logs.ConfigurarLogger("cpu.log")
+
 	// Iniciar configuración
 	globals.IniciarConfig("config/cpuConfig.json", &variables.CPUConfig)
 
-	/*log.Printf("Kernel Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
+	log.Printf("Kernel Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
 		variables.CPUConfig.PortCPU,
 		variables.CPUConfig.IpMemory,
 		variables.CPUConfig.PortMemory,
@@ -30,18 +31,32 @@ func main() {
 	)
 
 	globals.EnviarMensaje(variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory, "Hola desde CPU")
-	globals.EnviarMensaje(variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, "Hola desde CPU") */
+	globals.EnviarMensaje(variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, "Hola desde CPU")
 
 	mux := http.NewServeMux()
 
 	// Conexión a Kernel
 	funciones.ConectarKernel()
 
+	instruccion := globals.InterfazProceso{
+		PID: int(1),
+		PC:  int(1),
+	}
+
+	// Envío de instrucciones a la CPU
+	rta, err := funciones.EnviarSolicitudInstruccion(instruccion)
+	if err != nil {
+		log.Fatalf("Error al solicitar instrucción a memoria")
+		return
+	}
+
+	log.Printf("Respuesta de memoria: %s", rta.Instruccion)
+
 	// Endpoints
 	mux.HandleFunc("POST /procesos", funciones.RecibirInstruccionDeKernel)
 
 	// Inicio de servidor
-	err := globals.IniciarServidor(variables.CPUConfig.PortCPU, mux)
+	err = globals.IniciarServidor(variables.CPUConfig.PortCPU, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar servidor para peticiones: %v", err)
 		return

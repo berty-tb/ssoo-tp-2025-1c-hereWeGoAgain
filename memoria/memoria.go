@@ -20,6 +20,14 @@ func main() {
 	log.Println("Memoria iniciada en el puerto", variables.MemoryConfig.PortMemory)
 
 	instrucciones := make(map[uint][]string)
+
+	// Precarga de instrucciones de prueba
+	instrucciones[1] = []string{
+		"NOOP",    // PC = 0
+		"IO 3000", // PC = 1
+		"EXIT",    // PC = 2
+	}
+
 	fmt.Println(instrucciones)
 
 	//--------ENDPOINTS--------//

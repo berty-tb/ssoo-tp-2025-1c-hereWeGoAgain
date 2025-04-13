@@ -1,11 +1,8 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
-	"os"
-	"strconv"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -20,14 +17,14 @@ func main() {
 	//===============Verificamos que el módulo pueda iniciarse================//
 	funciones.VerificarEIniciar()
 
-	var archivoPseudocodigo string = os.Args[1]
+	/*var archivoPseudocodigo string = os.Args[1]
 	tamanioProceso, err := strconv.Atoi(os.Args[2])
 	if err != nil {
 		log.Fatalf("Error: El tamaño del proceso debe ser un número entero válido. %v", err)
 	}
 
 	fmt.Printf("El archivo de pseudocódigo es: %s\n", archivoPseudocodigo)
-	fmt.Printf("El tamaño del proceso es: %d\n", tamanioProceso)
+	fmt.Printf("El tamaño del proceso es: %d\n", tamanioProceso) */
 
 	//===============Iniciamos la configuración================//
 	globals.IniciarConfig("config/kernelConfig.json", &variables.KernelConfig)
@@ -58,14 +55,14 @@ func main() {
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
 
 	// Ejemplo de envío de procesos a la CPU
-	var interfaz globals.InterfazProceso
+	/*var interfaz globals.InterfazProceso
 	for i := 1; i <= 5; i++ {
 		interfaz.PID = i
 		interfaz.PC = 1000 * i
 		funciones.EnviarInterfazProceso(interfaz)
-	}
+	} */
 
-	err = globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
+	err := globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar el Kernel: %v", err)
 	}
