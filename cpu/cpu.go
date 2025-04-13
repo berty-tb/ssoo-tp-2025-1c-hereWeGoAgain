@@ -30,14 +30,12 @@ func main() {
 		variables.CPUConfig.TlbEntries,
 	)
 
-	globals.EnviarMensaje(variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory, "Hola desde CPU")
-	globals.EnviarMensaje(variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, "Hola desde CPU")
-
 	mux := http.NewServeMux()
 
 	// Conexión a Kernel
 	funciones.ConectarKernel()
 
+	/*======== PRUEBA DE ENVIAR SOLICITUD DE INSTRUCCION A MEMORIA ========*/
 	instruccion := globals.InterfazProceso{
 		PID: int(1),
 		PC:  int(1),
@@ -51,6 +49,7 @@ func main() {
 	}
 
 	log.Printf("Respuesta de memoria: %s", rta.Instruccion)
+	/*========================= FIN PRUEBA =========================*/
 
 	// Endpoints
 	mux.HandleFunc("POST /procesos", funciones.RecibirInstruccionDeKernel)
