@@ -50,6 +50,7 @@ func main() {
 
 	//===============Endpoints================//
 	mux.HandleFunc("/message", globals.RecibirMensaje)
+	mux.HandleFunc("POST /conectarInterfazCPU", funciones.RecibirInterfazCPU)
 
 	//===============Iniciar servidor================//
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)

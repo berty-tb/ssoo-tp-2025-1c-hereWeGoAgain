@@ -34,7 +34,7 @@ func ConectarKernel() {
 
 // Enviar informacion al kernel
 func EnviarInterfaz(body []byte) error {
-	url := fmt.Sprintf("http://%s:%d/conectarInterfaz", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
+	url := fmt.Sprintf("http://%s:%d/conectarInterfazCPU", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
 
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 	if err != nil {
