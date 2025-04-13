@@ -14,6 +14,7 @@ type Kernel struct {
 	IpMemory           string `json:"ip_memory"`
 	PortMemory         int    `json:"port_memory"`
 	PortKernel         int    `json:"port_kernel"`
+	PortCPU            int    `json:"port_cpu"`
 	SchedulerAlgorithm string `json:"scheduler_algorithm"`
 	SuspensionTime     int    `json:"suspension_time"`
 	LogLevel           string `json:"log_level"`
@@ -63,7 +64,7 @@ type InterfazCPU struct {
 	Puerto int    `json:"Port"`
 }
 
-type DatosProceso struct {
+type InterfazProceso struct {
 	PID int `json:"pid"`
 	PC  int `json:"pc"`
 }

@@ -48,14 +48,14 @@ func EnviarInterfaz(body []byte) error {
 }
 
 func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
-	var datos globals.DatosProceso
+	var datos globals.InterfazProceso
 	err := json.NewDecoder(r.Body).Decode(&datos)
 	if err != nil {
 		http.Error(w, "Error decodificando JSON", http.StatusBadRequest)
 		return
 	}
 
-	// fmt.Printf("Recibido PID: %d, PC: %d\n", datos.PID, datos.PC)
+	fmt.Printf("Recibido PID: %d, PC: %d\n", datos.PID, datos.PC)
 
 	// TODO: solicitar siguiente instruccion a memoria y ejecutar
 

@@ -34,10 +34,13 @@ func main() {
 
 	mux := http.NewServeMux()
 
+	// Conexión a Kernel
 	funciones.ConectarKernel()
 
-	mux.HandleFunc("POST /peticionCPU", funciones.RecibirInstruccionDeKernel)
+	// Endpoints
+	mux.HandleFunc("POST /procesos", funciones.RecibirInstruccionDeKernel)
 
+	// Inicio de servidor
 	err := globals.IniciarServidor(variables.CPUConfig.PortCPU, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar servidor para peticiones: %v", err)

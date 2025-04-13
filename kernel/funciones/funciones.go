@@ -9,6 +9,9 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
 func VerificarEIniciar() {
@@ -88,4 +91,36 @@ func SolicitarMemoria(pid uint) {
 	} else {
 		fmt.Printf("Error en la solicitud: Código de estado %d\n", resp.StatusCode)
 	}
+}
+
+func RecibirInterfazCPU() {
+
+}
+
+func EnviarInterfazProceso(interfaz_proceso globals.InterfazProceso) {
+	// Creación de la URL
+	url := fmt.Sprintf("http://localhost:%v/procesos", variables.KernelConfig.PortCPU)
+
+	// Serialización de la interfaz
+	bodyBytes, err := json.Marshal(interfaz_proceso)
+	if err != nil {
+		log.Fatalf("Error al serializar la interfaz del proceso")
+	}
+
+	req, err := http.NewRequest("POST", url, bytes.NewBuffer(bodyBytes))
+	if err != nil {
+		log.Fatalf("Error al crear la request")
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := variables.KernelClient.Do(req)
+	if err != nil {
+		log.Fatalf("Error al hacer la request")
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		log.Fatalf("Error en la respuesta de la request: %v", resp.StatusCode)
+	}
+
 }

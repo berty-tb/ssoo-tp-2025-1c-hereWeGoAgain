@@ -32,10 +32,11 @@ func main() {
 	//===============Iniciamos la configuración================//
 	globals.IniciarConfig("config/kernelConfig.json", &variables.KernelConfig)
 
-	log.Printf("Kernel Config: %v, %v, %v, %v, %v, %v\n",
+	log.Printf("Kernel Config: %v, %v, %v, %v, %v, %v, %v\n",
 		variables.KernelConfig.IpMemory,
 		variables.KernelConfig.PortMemory,
 		variables.KernelConfig.PortKernel,
+		variables.KernelConfig.PortCPU,
 		variables.KernelConfig.LogLevel,
 		variables.KernelConfig.SchedulerAlgorithm,
 		variables.KernelConfig.SuspensionTime,
@@ -45,7 +46,7 @@ func main() {
 	//funciones.PlanificarArchivoDeProcesos(archivoPseudocodigo, tamanioProceso, variables.KernelConfig.SchedulerAlgorithm)
 
 	//===============Envío de mensajes y peticiones================//
-	globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
+	//globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
 
 	//===============Rutas del Kernel================//
 	mux := http.NewServeMux()
@@ -55,6 +56,14 @@ func main() {
 
 	//===============Iniciar servidor================//
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
+
+	// Ejemplo de envío de procesos a la CPU
+	var interfaz globals.InterfazProceso
+	for i := 1; i <= 5; i++ {
+		interfaz.PID = i
+		interfaz.PC = 1000 * i
+		funciones.EnviarInterfazProceso(interfaz)
+	}
 
 	err = globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
 	if err != nil {
