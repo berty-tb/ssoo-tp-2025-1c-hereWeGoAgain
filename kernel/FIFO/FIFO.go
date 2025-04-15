@@ -28,7 +28,6 @@ func PlanificadorFIFO(colaNEW *cola.Cola) {
 			log.Println("No se pudo hacer dequeue")
 			return
 		}
-		funciones.SolicitarMemoria(proceso.PID)
 		cola.SetReady(proceso)
 		interfazProceso := globals.InterfazProceso{
 			PID: proceso.PID,

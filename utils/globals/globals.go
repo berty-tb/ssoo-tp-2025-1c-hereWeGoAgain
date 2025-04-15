@@ -75,6 +75,12 @@ type RespuestaInstruccion struct {
 	Instruccion string `json:"Instruccion"`
 }
 
+type InstruccionsFIle struct {
+	PID     uint   `json:"PID"`
+	Path    string `json:"Path"`
+	Tamanio uint   `json:"Tamanio"`
+}
+
 /*============Configs.json============*/
 func DecoderConfig(filePath string, configJson interface{}) error {
 	configFile, err := os.Open(filePath)

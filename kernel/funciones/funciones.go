@@ -7,8 +7,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"strconv"
-	"strings"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
@@ -22,14 +20,8 @@ func VerificarEIniciar() {
 	}
 }
 
-func PlanificarProceso(archivoPseudocodigo string, tamanioProceso uint, schedulerAlgorithm string) {
-	fmt.Printf("Planificando el archivo de procesos: %s con tamaño %d usando el algoritmo %s\n", archivoPseudocodigo, tamanioProceso, schedulerAlgorithm)
-	// TODO
-	// Asumo que el archivo de pseudocodigo es un archivo de texto
-	// que contiene el pseudocodigo de los procesos a ejecutar
-	// tal como se explica en la parte de funciones de memoria, obteniendo su PID a través de su nombre
-	pid, _ := ObtenerPID(archivoPseudocodigo)
-	SolicitarMemoria(pid)
+func PlanificarProceso(pathProceso string, tamanioProceso uint, schedulerAlgorithm string) {
+	fmt.Printf("Planificando el archivo de procesos: %s con tamaño %d usando el algoritmo %s\n", pathProceso, tamanioProceso, schedulerAlgorithm)
 	switch schedulerAlgorithm {
 	case "FIFO":
 		// TODO
@@ -40,28 +32,15 @@ func PlanificarProceso(archivoPseudocodigo string, tamanioProceso uint, schedule
 	}
 }
 
-// Para poder hacer la solicitud a la memoria para que inicie tal proceso con tal PID,
-// necesitamos obtener el PID del archivo de pseudocodigo pasado como argumento
-// El PID se obtiene del nombre del archivo, que tiene el formato "pseudocodigo_<PID>.txt"
-func ObtenerPID(archivoPseudocodigo string) (uint, error) {
-	// Eliminar el prefijo "pseudocodigo_"
-	pidStr := strings.TrimPrefix(archivoPseudocodigo, "pseudocodigo_")
-	// Convertir el string restante a uint
-	pid, err := strconv.ParseUint(pidStr, 10, 32)
-	if err != nil {
-		return 0, fmt.Errorf("error al convertir el PID: %v", err)
-	}
-
-	return uint(pid), nil
-}
-
-func SolicitarMemoria(pid uint) {
+func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) {
 	// URL del endpoint
-	url := "http://127.0.0.1:8002/process"
+	url := fmt.Sprintf("http://%s:%d/process", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory)
 
 	// Crear el cuerpo de la solicitud
 	requestBody := map[string]interface{}{
-		"PID": pid, // Cambia el PID según sea necesario
+		"PID":     pid,
+		"Path":    pathProceso,
+		"Tamanio": tamanioProceso,
 	}
 
 	// Convertir el cuerpo a JSON

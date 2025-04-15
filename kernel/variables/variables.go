@@ -9,3 +9,5 @@ import (
 var KernelConfig globals.Kernel
 
 var KernelClient = http.Client{}
+
+var PIDLibre uint

@@ -20,13 +20,13 @@ func main() {
 	//===============Verificamos que el módulo pueda iniciarse================//
 	funciones.VerificarEIniciar()
 
-	var archivoPseudocodigo string = os.Args[1]
+	var procesoInicial string = os.Args[1]
 	tamanioProcesoTemp, err := strconv.ParseUint(os.Args[2], 10, 32) //base 10, 32 bits
 	if err != nil {
 		log.Fatalf("Error: El tamaño del proceso debe ser un número entero válido. %v", err)
 	}
 	tamanioProceso := uint(tamanioProcesoTemp)
-	fmt.Printf("El archivo de pseudocódigo es: %s\n", archivoPseudocodigo)
+	fmt.Printf("El archivo de pseudocódigo es: %s\n", procesoInicial)
 	fmt.Printf("El tamaño del proceso es: %d\n", tamanioProceso)
 
 	//===============Iniciamos la configuración================//
@@ -43,7 +43,7 @@ func main() {
 	)
 
 	//===============Planifico el archivo pasado por parámetro================//
-	funciones.PlanificarProceso(archivoPseudocodigo, tamanioProceso, variables.KernelConfig.SchedulerAlgorithm)
+	funciones.PlanificarProceso(procesoInicial, tamanioProceso, variables.KernelConfig.SchedulerAlgorithm)
 
 	//===============Envío de mensajes y peticiones================//
 	//globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
