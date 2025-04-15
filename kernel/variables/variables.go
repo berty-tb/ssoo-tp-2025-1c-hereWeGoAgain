@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
 var KernelConfig globals.Kernel
@@ -11,3 +12,5 @@ var KernelConfig globals.Kernel
 var KernelClient = http.Client{}
 
 var PIDLibre uint
+
+var PCBsActivos []structs.PCB

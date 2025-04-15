@@ -1,6 +1,8 @@
 package cola
 
 import (
+	"log"
+
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
@@ -20,6 +22,17 @@ func Queue(pcb structs.PCB) {
 	ColaNew.Items = append(ColaNew.Items, pcb)
 	pcb.ME.TimesNew++
 } //no devuelve nada, solo agrega el proceso a la cola de new
+
+func Dequeue(colaProcesos Cola) (structs.PCB, bool) {
+	if len(colaProcesos.Items) == 0 {
+		log.Println("Cola vacía")
+		return structs.PCB{}, false
+	}
+	item := colaProcesos.Items[len(colaProcesos.Items)-1]
+	colaProcesos.Items = colaProcesos.Items[:len(colaProcesos.Items)-1] // Elimina el último elemento
+	return item, true
+	// Retorna el último elemento y true si pudo hacerse el dequeue
+}
 
 // TODO
 // pcb.MT.TimeSpentNew = ... ??? como manejamos esto?

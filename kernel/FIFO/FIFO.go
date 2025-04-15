@@ -1,39 +1,12 @@
 package FIFO
 
 import (
-	"log"
-
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
-	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
-func Dequeue(colaProcesos *cola.Cola) (structs.PCB, bool) {
-	if len(colaProcesos.Items) == 0 {
-		log.Println("Cola vacía")
-		return structs.PCB{}, false
-	}
-	item := colaProcesos.Items[len(colaProcesos.Items)-1]
-	colaProcesos.Items = colaProcesos.Items[:len(colaProcesos.Items)-1] // Elimina el último elemento
-	return item, true
-	// Retorna el último elemento y true si pudo hacerse el dequeue
-}
-
-func PlanificadorFIFO(colaNEW *cola.Cola) {
-	ok := true
-	for ok {
-		proceso, ok := Dequeue(colaNEW)
-		if !ok {
-			log.Println("No se pudo hacer dequeue")
-			return
-		}
-		cola.SetReady(proceso)
-		interfazProceso := globals.InterfazProceso{
-			PID: proceso.PID,
-			PC:  proceso.PC,
-		}
-		funciones.EnviarInterfazProceso(interfazProceso)
-		cola.SetExec(proceso)
-	}
+func Planificar(pcb structs.PCB) {
+	// Se agrega el PCB a la cola de NEW en la última posición
+	// Este planificador no hace nada mas que eso, siempre corresponde el ingreso a la cola de NEW
+	cola.Queue(pcb)
 }

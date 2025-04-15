@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/sisoputnfrba/tp-golang/kernel/FIFO"
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
@@ -36,22 +37,17 @@ func PlanificarProceso(pathProceso string, tamanioProceso uint) {
 			cola.Queue(newPCB) // lo agrego para que espere en la cola de new
 		}
 	} else {
-		cola.Queue(newPCB) // por ahora lo meto ahi a que espere con el resto
-	}
-	// TODO
-	// Manejar el caso en que la cola de NEW no está vacía
-	// se debe preguntar al planificador si corresponde o no su ingreso
-	// como re mil poronga hago eso ???
-	/* posible implementacion:
 		switch variables.KernelConfig.SchedulerAlgorithm {
-	case "FIFO":
-		FIFO.PlanificadorFIFO(&cola.ColaNew)
-	case "SJF":
-		// TODO
-	case "SRT":
-		// TODO
+		case "FIFO":
+			FIFO.Planificar(newPCB)
+		case "SJF":
+			// TODO
+		case "SRT":
+			// TODO
+		default:
+			log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
+		}
 	}
-	*/
 }
 
 func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error bool) {
@@ -132,5 +128,40 @@ func EnviarInterfazProceso(interfaz_proceso globals.InterfazProceso) {
 	if resp.StatusCode != http.StatusOK {
 		log.Fatalf("Error en la respuesta de la request: %v", resp.StatusCode)
 	}
+}
 
+func FinalizarProceso(pid uint) {
+	globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "FinalizarProceso") // avisar a memoria
+	var confirmacion bool
+	var procesoEliminado bool //esto lo llena la memoria cuando responde
+	if confirmacion {
+		// Liberar PCB asociado
+		for i, pcb := range variables.PCBsActivos {
+			if pcb.PID == pid {
+				variables.PCBsActivos = append(variables.PCBsActivos[:i], variables.PCBsActivos[i+1:]...)
+				procesoEliminado = true
+				break
+			}
+		}
+		if !procesoEliminado {
+			log.Fatalf("No se encontró el proceso con PID %d, no pudo eliminarse", pid)
+		}
+		if len(cola.ColaSuspReady.Items) != 0 {
+			newProcess, _ := cola.Dequeue(cola.ColaSuspReady)
+			cola.SetReady(newProcess)
+			// TODO
+			// cómo podría llamar a PlanificarProceso?
+			// PlanificarProceso(newProcess path, newProcess tamanio) de dónde saco esa info?
+			// capaz tendría que guardarla antes, por algo están en new o en suspready
+		}
+		if len(cola.ColaNew.Items) != 0 {
+			newProcess, _ := cola.Dequeue(cola.ColaNew)
+			cola.SetReady(newProcess)
+			// TODO
+			// cómo podría llamar a PlanificarProceso?
+			// PlanificarProceso(newProcess path, newProcess tamanio) de dónde saco esa info?
+			// capaz tendría que guardarla antes, por algo están en new o en suspready
+		}
+		//loggear metricas de estado
+	}
 }
