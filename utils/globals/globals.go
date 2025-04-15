@@ -64,6 +64,12 @@ type InterfazIO struct {
 	Puerto int    `json:"Port"`
 }
 
+type PeticionIO struct {
+	PID  uint   `json:"PID"` // PID
+	Name string `json:"Name"`
+	Time int    `json:"Time"`
+}
+
 /*============Configs.json============*/
 func DecoderConfig(filePath string, configJson interface{}) error {
 	configFile, err := os.Open(filePath)

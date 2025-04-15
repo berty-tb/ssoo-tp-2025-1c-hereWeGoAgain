@@ -67,8 +67,28 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 	// Simula el timpo de IO
 	time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
 
-	log.Printf("## PID: <%d> - Fin de IO", peticionIO.PID)
+	InformarFinIO(peticionIO.PID)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Petición registrada correctamente"))
+}
+
+// Inforrma al kernel el fin de la IO -- Ver endpoint en kernel
+func InformarFinIO(pid uint) {
+	body, err := json.Marshal(map[string]uint{"pid": pid})
+	if err != nil {
+		log.Printf("Error codificando mensaje de fin de IO: %s", err.Error())
+		return
+	}
+
+	url := fmt.Sprintf("http://%s:%d/finIO", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel)
+
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
+	if err != nil {
+		log.Printf("Error informando fin de IO a Kernel: %s", err.Error())
+		return
+	}
+	defer resp.Body.Close()
+	log.Printf("## PID: <%d> - Fin de IO", pid)
+	log.Printf("Notificación de fin de IO enviada al Kernel. Respuesta: %s", resp.Status)
 }

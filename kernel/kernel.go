@@ -30,6 +30,7 @@ func main() {
 	//Recibir mensajes
 	mux.HandleFunc("/message", globals.RecibirMensaje)
 	mux.HandleFunc("POST /conectarInterfaz", funciones.RecibirInfoIO)
+	mux.HandleFunc("POST /finIO", funciones.HandleFinIO)
 
 	//iniciar servidor
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
