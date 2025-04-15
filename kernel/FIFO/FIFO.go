@@ -28,14 +28,13 @@ func PlanificadorFIFO(colaNEW *cola.Cola) {
 			log.Println("No se pudo hacer dequeue")
 			return
 		}
-		proceso.ME.TimesReady++
-		// TODO
-		// proceso.MT.TimeSpentNew ???? como le agrego el tiempo? como se el tiempo?
 		funciones.SolicitarMemoria(proceso.PID)
+		cola.SetReady(proceso)
 		interfazProceso := globals.InterfazProceso{
 			PID: proceso.PID,
 			PC:  proceso.PC,
 		}
 		funciones.EnviarInterfazProceso(interfazProceso)
+		cola.SetExec(proceso)
 	}
 }
