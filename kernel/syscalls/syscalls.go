@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
@@ -27,6 +28,18 @@ func DUMP_MEMORY(pcb structs.PCB) {
 	cola.SetReady(pcb)
 }
 
+func IO(io string, useTime uint) {
+	if !ioExiste(io) {
+		log.Println("El módulo de IO no existe")
+		// TODO
+		// enviar proceso solicitante a exit
+		return
+	}
+	// TODO
+	// preguntar por manejo de cola de bloqueados de la io solicitada
+	// y cómo manejar mensajes y avisos de IO para invocar esto
+}
+
 func SolicitarDumpMemoria(pid uint) error {
 	requestBody := map[string]interface{}{
 		"PID": pid,
@@ -46,15 +59,8 @@ func SolicitarDumpMemoria(pid uint) error {
 	}
 	return nil
 }
-
-/*
-func MoverProcesoAExit(pid uint) {
-    log.Printf("Moviendo el proceso con PID %d al estado EXIT", pid)
-    cola.MoverProceso(pid, cola.EXIT)
+func ioExiste(io string) bool {
+	// TODO
+	// verificar si el módulo de IO existe en el map de variables de kernel
+	return true
 }
-
-func DesbloquearProceso(pid uint, estadoDestino string) {
-    log.Printf("Desbloqueando el proceso con PID %d y moviéndolo al estado %s", pid, estadoDestino)
-    cola.MoverProceso(pid, estadoDestino)
-}
-*/
