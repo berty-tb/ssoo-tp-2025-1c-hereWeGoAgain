@@ -1,36 +1,41 @@
 package FIFO
 
-/*
 import (
+	"log"
 
+	"github.com/sisoputnfrba/tp-golang/kernel/cola"
+	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
-*/
 
-/*
-func PlanificadorFIFO(colaNEW []structs.PCB) {
-	for 1 == 1 { // Loop infinito para simular el planificador
-		// Si la cola está vacía, salimos del loop
-		pcb, quedanProcesos := pop(&colaNEW)
-		if !quedanProcesos {
-			log.Println("No hay procesos en la cola NEW")
-			break
-		}
-		log.Printf("Mandando a ejecutar proceso %d\n", pcb.PID)
-		EjecutarProcesoFIFO(pcb)
+func Dequeue(colaProcesos *cola.Cola) (structs.PCB, bool) {
+	if len(colaProcesos.Items) == 0 {
+		log.Println("Cola vacía")
+		return structs.PCB{}, false
 	}
-
-} // TODO
-
-func EjecutarProcesoFIFO(pcb structs.PCB) {
-	// TODO
-	// Ejecutar el proceso
-	// Debería ser un loop que ejecute el proceso hasta que termine (FIFO no tiene desalojo)
-	// o hasta que se bloquee
-	// Debería ir a la cola de bloqueados si se bloquea
-	// Debería ir a la cola de terminados si termina
-
-	// Supongo que esto se haría comunicandose con el CPU
-	// para que el CPU ejecute el proceso según el PID que se le pase
+	item := colaProcesos.Items[len(colaProcesos.Items)-1]
+	colaProcesos.Items = colaProcesos.Items[:len(colaProcesos.Items)-1] // Elimina el último elemento
+	return item, true
+	// Retorna el último elemento y true si pudo hacerse el dequeue
 }
 
-*/
+func PlanificadorFIFO(colaNEW *cola.Cola) {
+	ok := true
+	for ok {
+		proceso, ok := Dequeue(colaNEW)
+		if !ok {
+			log.Println("No se pudo hacer dequeue")
+			return
+		}
+		proceso.ME.TimesReady++
+		// TODO
+		// proceso.MT.TimeSpentNew ???? como le agrego el tiempo? como se el tiempo?
+		funciones.SolicitarMemoria(proceso.PID)
+		interfazProceso := globals.InterfazProceso{
+			PID: proceso.PID,
+			PC:  proceso.PC,
+		}
+		funciones.EnviarInterfazProceso(interfazProceso)
+	}
+}

@@ -37,8 +37,8 @@ func main() {
 
 	/*======== PRUEBA DE ENVIAR SOLICITUD DE INSTRUCCION A MEMORIA ========*/
 	instruccion := globals.InterfazProceso{
-		PID: int(1),
-		PC:  int(1),
+		PID: uint(1),
+		PC:  uint(1),
 	}
 
 	// Envío de instrucciones a la CPU
