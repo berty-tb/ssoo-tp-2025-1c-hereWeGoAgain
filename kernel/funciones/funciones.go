@@ -131,5 +131,4 @@ func EnviarInterfazProceso(interfaz_proceso globals.InterfazProceso) {
 	if resp.StatusCode != http.StatusOK {
 		log.Fatalf("Error en la respuesta de la request: %v", resp.StatusCode)
 	}
-
 }

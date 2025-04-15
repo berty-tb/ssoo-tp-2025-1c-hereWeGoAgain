@@ -32,7 +32,7 @@ func ConectarKernel() {
 
 }
 
-// Enviar informacion al kernel
+// EnviarInterfaz Enviar informacion al kernel
 func EnviarInterfaz(body []byte) error {
 	url := fmt.Sprintf("http://%s:%d/conectarInterfazCPU", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
 
@@ -73,14 +73,14 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Proceso recibido"))
 }
 
-// Envia una solicitud a memoria para recibir la siguiente instuccion
-func EnviarSolicitudInstruccion(interfaz_proceso globals.InterfazProceso) (globals.RespuestaInstruccion, error) {
+// EnviarSolicitudInstruccion Envia una solicitud a memoria para recibir la siguiente instuccion
+func EnviarSolicitudInstruccion(interfazProceso globals.InterfazProceso) (globals.RespuestaInstruccion, error) {
 	// Crear la URL
 	url := fmt.Sprintf("http://%s:%d/instrucciones?PID=%d&PC=%d",
 		variables.CPUConfig.IpMemory,
 		variables.CPUConfig.PortMemory,
-		interfaz_proceso.PID,
-		interfaz_proceso.PC,
+		interfazProceso.PID,
+		interfazProceso.PC,
 	)
 
 	// Creación de la request GET

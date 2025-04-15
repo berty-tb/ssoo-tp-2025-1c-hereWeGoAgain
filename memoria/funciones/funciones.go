@@ -15,14 +15,9 @@ import (
 // HandlerIniciarProceso Iniciar proceso
 func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		type parameters struct {
-			PID  uint   `json:"PID"`
-			Path string `json:"Path"`
-		}
-
 		decoder := json.NewDecoder(r.Body)
 
-		params := parameters{}
+		params := globals.InstruccionsFIle{}
 		err := decoder.Decode(&params)
 		if err != nil {
 			jsonR.RespondWithError(w, 400, "Error al decodificar el mensaje")
@@ -33,12 +28,7 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 			jsonR.RespondWithError(w, 400, err.Error())
 		}
 
-		type paramResponse struct {
-			PID    uint   `json:"PID"`
-			Estado string `json:"Estado"`
-		}
-
-		var process = paramResponse{PID: params.PID, Estado: "NEW"}
+		var process = globals.InitProcess{PID: params.PID, Estado: "NEW"}
 		answer, err := json.Marshal(process)
 
 		if err != nil {
@@ -50,23 +40,19 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 		//QUIERO CAMBIAR ESTO PARA UTILIZAR LA FUNCION RESPONDER CON JSON
 		//jsonR.RespondWithJSON(w, http.StatusOK, answer) -> Hay que crear una funcion que cambie el formato json!!!!!
 		w.WriteHeader(http.StatusOK)
-		w.Write(answer)
+		_, err = w.Write(answer)
+
+		if err != nil {
+			jsonR.RespondWithError(w, 400, err.Error())
+		}
 	}
 }
 
-/*
-LeerPseudocodigo Funcion para leer el pseudocodigo de un archivo y cargar instrucciones en un map
-
-	asumimos que existirá un directorio donde cada archivo será un pseudocódigo asociado a un pid
-	el nombre del archivo será pseudocodigo_<pid>.txt
-	por ejemplo: pseudocodigo_1.txt, pseudocodigo_2.txt, etc.
-*/
+// LeerPseudocodigo Funcion para leer el pseudocodigo de un archivo y cargar instrucciones en un map
 func LeerPseudocodigo(pid uint, path string, memoria map[uint][]string) error {
-	fileName := fmt.Sprintf("pseudocodigo_%d.txt", pid)
-
-	file, err := os.Open(fileName)
+	file, err := os.Open(path)
 	if err != nil {
-		fmt.Printf("[ERROR] PID: %d - Error al abrir el archivo %s: %s\n", pid, fileName, err.Error())
+		fmt.Printf("[ERROR] PID: %d - Error al abrir el archivo %s: %s\n", pid, path, err.Error())
 		return err
 	}
 	defer file.Close()
@@ -103,8 +89,8 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 			return
 		}
 
-		instrucciones, error := memoria[uint(pid)]
-		if !error {
+		instrucciones, errs := memoria[uint(pid)]
+		if !errs {
 			jsonR.RespondWithError(w, http.StatusNotFound, fmt.Sprintf("No se encontró el PID %d", pid))
 			return
 		}
@@ -130,7 +116,11 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 		}
 
 		w.WriteHeader(http.StatusOK)
-		w.Write(instAnswers)
+		_, err = w.Write(instAnswers)
+
+		if err != nil {
+			jsonR.RespondWithError(w, http.StatusInternalServerError, err.Error())
+		}
 		// TODO: responder así
 		// jsonR.RespondWithJSON(w, 200, answer)
 	}

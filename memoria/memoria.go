@@ -21,20 +21,13 @@ func main() {
 
 	instrucciones := make(map[uint][]string)
 
-	// Precarga de instrucciones de prueba
-	instrucciones[1] = []string{
-		"NOOP",    // PC = 0
-		"IO 3000", // PC = 1
-		"EXIT",    // PC = 2
-	}
-
 	fmt.Println(instrucciones)
 
 	//--------ENDPOINTS--------//
 	mux.HandleFunc("PUT /process", funciones.HandlerIniciarProceso(instrucciones))
 	mux.HandleFunc("GET /instrucciones", funciones.HandleInstructionRequest(instrucciones))
 	mux.HandleFunc("/message", globals.RecibirMensaje)
-
+	//TODO: mux.HandleFunc("POST /dump", funciones.DumpProccess)
 	//Iniciar servidor
 	err := globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
 	if err != nil {
