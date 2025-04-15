@@ -8,8 +8,10 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/sisoputnfrba/tp-golang/kernel/cola"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
 func VerificarEIniciar() {
@@ -20,19 +22,39 @@ func VerificarEIniciar() {
 	}
 }
 
-func PlanificarProceso(pathProceso string, tamanioProceso uint, schedulerAlgorithm string) {
-	fmt.Printf("Planificando el archivo de procesos: %s con tamaño %d usando el algoritmo %s\n", pathProceso, tamanioProceso, schedulerAlgorithm)
-	switch schedulerAlgorithm {
+func PlanificarProceso(pathProceso string, tamanioProceso uint) {
+	// esto lo tomo como que llega un proceso a la cola de NEW
+	var newPCB structs.PCB
+	newPCB.PID = variables.PIDLibre
+	variables.PIDLibre++
+	if len(cola.ColaNew.Items) == 0 {
+		err := SolicitarMemoria(pathProceso, tamanioProceso, newPCB.PID)
+		if !err {
+			cola.SetReady(newPCB)
+		} else {
+			// esperar a que finalice el proceso actual para inicializar mas
+			cola.Queue(newPCB) // lo agrego para que espere en la cola de new
+		}
+	} else {
+		cola.Queue(newPCB) // por ahora lo meto ahi a que espere con el resto
+	}
+	// TODO
+	// Manejar el caso en que la cola de NEW no está vacía
+	// se debe preguntar al planificador si corresponde o no su ingreso
+	// como re mil poronga hago eso ???
+	/* posible implementacion:
+		switch variables.KernelConfig.SchedulerAlgorithm {
 	case "FIFO":
-		// TODO
+		FIFO.PlanificadorFIFO(&cola.ColaNew)
 	case "SJF":
 		// TODO
 	case "SRT":
 		// TODO
 	}
+	*/
 }
 
-func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) {
+func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error bool) {
 	// URL del endpoint
 	url := fmt.Sprintf("http://%s:%d/process", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory)
 
@@ -66,9 +88,9 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) {
 
 	// Leer la respuesta
 	if resp.StatusCode == http.StatusOK {
-		fmt.Println("Solicitud exitosa")
+		return false
 	} else {
-		fmt.Printf("Error en la solicitud: Código de estado %d\n", resp.StatusCode)
+		return true
 	}
 }
 
