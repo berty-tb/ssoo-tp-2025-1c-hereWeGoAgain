@@ -8,14 +8,15 @@ type Cola struct {
 	Items []structs.PCB
 }
 
-var colaNew Cola
-var colaReady Cola
-var colaExec Cola
-var colaExit Cola
-var colaBlocked Cola
-var colaSuspBlocked Cola
-var colaSuspReady Cola
+var ColaNew Cola
+var ColaReady Cola
+var ColaExec Cola
+var ColaExit Cola
+var ColaBlocked Cola
+var ColaSuspBlocked Cola
+var ColaSuspReady Cola
 
-func Queue(colaProcesos *Cola, pcb structs.PCB) {
-	colaProcesos.Items = append(colaProcesos.Items, pcb)
-} //no devuelve nada, solo agrega el proceso a la cola
+func Queue(pcb structs.PCB) {
+	ColaNew.Items = append(ColaNew.Items, pcb)
+	pcb.ME.TimesNew++
+} //no devuelve nada, solo agrega el proceso a la cola de new

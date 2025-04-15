@@ -22,7 +22,7 @@ func VerificarEIniciar() {
 	}
 }
 
-func PlanificarProceso(archivoPseudocodigo string, tamanioProceso int, schedulerAlgorithm string) {
+func PlanificarProceso(archivoPseudocodigo string, tamanioProceso uint, schedulerAlgorithm string) {
 	fmt.Printf("Planificando el archivo de procesos: %s con tamaño %d usando el algoritmo %s\n", archivoPseudocodigo, tamanioProceso, schedulerAlgorithm)
 	// TODO
 	// Asumo que el archivo de pseudocodigo es un archivo de texto

@@ -21,11 +21,11 @@ func main() {
 	funciones.VerificarEIniciar()
 
 	var archivoPseudocodigo string = os.Args[1]
-	tamanioProceso, err := strconv.Atoi(os.Args[2])
+	tamanioProcesoTemp, err := strconv.ParseUint(os.Args[2], 10, 32) //base 10, 32 bits
 	if err != nil {
 		log.Fatalf("Error: El tamaño del proceso debe ser un número entero válido. %v", err)
 	}
-
+	tamanioProceso := uint(tamanioProcesoTemp)
 	fmt.Printf("El archivo de pseudocódigo es: %s\n", archivoPseudocodigo)
 	fmt.Printf("El tamaño del proceso es: %d\n", tamanioProceso)
 
