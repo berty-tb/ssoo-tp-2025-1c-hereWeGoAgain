@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
@@ -115,13 +116,7 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 
 		instruccion := instrucciones[pc]
 
-		type respuesta struct {
-			PID         uint   `json:"PID"`
-			PC          uint   `json:"PC"`
-			Instruccion string `json:"Instruccion"`
-		}
-
-		answer := respuesta{
+		answer := globals.RespuestaInstruccion{
 			PID:         uint(pid),
 			PC:          uint(pc),
 			Instruccion: instruccion,

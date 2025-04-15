@@ -14,6 +14,7 @@ type Kernel struct {
 	IpMemory           string `json:"ip_memory"`
 	PortMemory         int    `json:"port_memory"`
 	PortKernel         int    `json:"port_kernel"`
+	PortCPU            int    `json:"port_cpu"`
 	SchedulerAlgorithm string `json:"scheduler_algorithm"`
 	SuspensionTime     int    `json:"suspension_time"`
 	LogLevel           string `json:"log_level"`
@@ -27,7 +28,8 @@ type IO struct {
 }
 
 type CPU struct {
-	Port_CPU         int    `json:"port_cpu"`
+	IpCPU            string `json:"ip_cpu"`
+	PortCPU          int    `json:"port_cpu"`
 	IpMemory         string `json:"ip_memory"`
 	PortMemory       int    `json:"port_memory"`
 	IpKernel         string `json:"ip_kernel"`
@@ -55,6 +57,22 @@ type Memory struct {
 
 type Message struct {
 	Mensaje string `json:"mensaje"`
+}
+
+type InterfazCPU struct {
+	IP     string `json:"Ip"`
+	Puerto int    `json:"Port"`
+}
+
+type InterfazProceso struct {
+	PID int `json:"pid"`
+	PC  int `json:"pc"`
+}
+
+type RespuestaInstruccion struct {
+	PID         uint   `json:"PID"`
+	PC          uint   `json:"PC"`
+	Instruccion string `json:"Instruccion"`
 }
 
 /*============Configs.json============*/
