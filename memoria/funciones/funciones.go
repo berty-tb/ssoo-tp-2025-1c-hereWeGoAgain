@@ -11,11 +11,12 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
-// Iniciar proceso
+// HandlerIniciarProceso Iniciar proceso
 func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		type parameters struct {
-			PID uint `json:"PID"`
+			PID  uint   `json:"PID"`
+			Path string `json:"Path"`
 		}
 
 		decoder := json.NewDecoder(r.Body)
@@ -26,14 +27,17 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 			jsonR.RespondWithError(w, 400, "Error al decodificar el mensaje")
 		}
 
-		LeerPseudocodigo(params.PID, instrucciones)
+		err = LeerPseudocodigo(params.PID, params.Path, instrucciones)
+		if err != nil {
+			jsonR.RespondWithError(w, 400, err.Error())
+		}
 
 		type paramResponse struct {
 			PID    uint   `json:"PID"`
 			Estado string `json:"Estado"`
 		}
 
-		var process paramResponse = paramResponse{PID: params.PID, Estado: "NEW"}
+		var process = paramResponse{PID: params.PID, Estado: "NEW"}
 		answer, err := json.Marshal(process)
 
 		if err != nil {
@@ -50,13 +54,13 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 }
 
 /*
-Funcion para leer el pseudocodigo de un archivo y cargar instrucciones en un map
+LeerPseudocodigo Funcion para leer el pseudocodigo de un archivo y cargar instrucciones en un map
 
 	asumimos que existirá un directorio donde cada archivo será un pseudocódigo asociado a un pid
 	el nombre del archivo será pseudocodigo_<pid>.txt
 	por ejemplo: pseudocodigo_1.txt, pseudocodigo_2.txt, etc.
 */
-func LeerPseudocodigo(pid uint, memoria map[uint][]string) error {
+func LeerPseudocodigo(pid uint, path string, memoria map[uint][]string) error {
 	fileName := fmt.Sprintf("pseudocodigo_%d.txt", pid)
 
 	file, err := os.Open(fileName)
@@ -82,7 +86,7 @@ func LeerPseudocodigo(pid uint, memoria map[uint][]string) error {
 	return nil
 }
 
-/*Manejar pedido de instruccion de la CPU*/
+/*HandleInstructionRequest Manejar pedido de instruccion de la CPU*/
 func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
