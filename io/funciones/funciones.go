@@ -10,6 +10,7 @@ import (
 
 	"github.com/sisoputnfrba/tp-golang/io/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
 func AsignarNombreInterfaz(name string) string {
@@ -57,14 +58,14 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 	var peticionIO globals.PeticionIO
 	err := json.NewDecoder(r.Body).Decode(&peticionIO)
 	if err != nil {
-		http.Error(w, "Error al decodificar la petición", http.StatusBadRequest)
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar la petición")
 		log.Printf("Error: %s", err.Error())
 		return
 	}
 
 	log.Printf("## PID: <%d> - Inicio de IO - Tiempo: <%d>", peticionIO.PID, peticionIO.Time)
 
-	// Simula el timpo de IO
+	// Simula el tiempo de IO
 	time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
 
 	InformarFinIO(peticionIO.PID)
