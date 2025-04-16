@@ -1,8 +1,10 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
@@ -11,12 +13,15 @@ import (
 )
 
 func main() {
-	logs.ConfigurarLogger("cpu.log")
+	funciones.VerificarEIniciar()
+	var id_cpu string = os.Args[1]
+
+	logs.ConfigurarLogger(fmt.Sprintf("%s.log", id_cpu))
 
 	// Iniciar configuración
-	globals.IniciarConfig("config/cpuConfig.json", &variables.CPUConfig)
+	globals.IniciarConfig(fmt.Sprintf("config/%s.json", id_cpu), &variables.CPUConfig)
 
-	log.Printf("Kernel Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
+	log.Printf("CPU Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
 		variables.CPUConfig.PortCPU,
 		variables.CPUConfig.IpMemory,
 		variables.CPUConfig.PortMemory,
@@ -33,7 +38,7 @@ func main() {
 	mux := http.NewServeMux()
 
 	// Conexión a Kernel
-	funciones.ConectarKernel()
+	//funciones.ConectarKernel()
 
 	/*======== PRUEBA DE ENVIAR SOLICITUD DE INSTRUCCION A MEMORIA ========*/
 	instruccion := globals.InterfazProceso{

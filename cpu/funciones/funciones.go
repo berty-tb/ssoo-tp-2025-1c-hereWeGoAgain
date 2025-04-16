@@ -6,10 +6,19 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
+
+func VerificarEIniciar() {
+	// Verificar si se pasaron argumentos
+	if len(os.Args) < 2 {
+		fmt.Println("Debe pasar el identificador del CPU para el inicio de este módulo. Uso: ./programa <id_cpu>")
+		log.Fatal("Falta pasar el identificador del CPU para iniciar el módulo")
+	}
+}
 
 func ConectarKernel() {
 	interfaz := globals.InterfazCPU{

@@ -95,8 +95,11 @@ func DecoderConfig(filePath string, configJson interface{}) error {
 }
 
 func IniciarConfig(filePath string, configJson interface{}) {
+	if _, err := os.Stat(filePath); os.IsNotExist(err) {
+		log.Fatalf("Archivo de configuración no encontrado: %s", filePath)
+		return
+	}
 	err := DecoderConfig(filePath, configJson)
-
 	if err != nil {
 		fmt.Println("Error al decodificar el archivo de configuración:", err)
 	}
