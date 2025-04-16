@@ -72,8 +72,8 @@ type InterfazCPU struct {
 }
 
 type InterfazProceso struct {
-	PID int `json:"pid"`
-	PC  int `json:"pc"`
+	PID uint `json:"pid"`
+	PC  uint `json:"pc"`
 }
 
 type RespuestaInstruccion struct {

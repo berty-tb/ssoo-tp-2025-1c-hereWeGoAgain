@@ -37,7 +37,7 @@ func main() {
 
 	/*======== PRUEBA DE ENVIAR SOLICITUD DE INSTRUCCION A MEMORIA ========*/
 	instruccion := globals.InterfazProceso{
-		PID: uint(1), // me marca error
+		PID: uint(1),
 		PC:  uint(1),
 	}
 
