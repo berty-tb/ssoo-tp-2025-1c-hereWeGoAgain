@@ -21,7 +21,7 @@ func AsignarNombreInterfaz(name string) string {
 	return name
 }
 
-// Conectar a kernel
+// Conectar a Kernel
 func ConectarKernel(name string) {
 	var interfaz = globals.InterfazIO{Name: name, IP: variables.IOConfig.IpIO, Puerto: variables.IOConfig.PortIO}
 
@@ -73,7 +73,7 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Petición registrada correctamente"))
 }
 
-// Inforrma al kernel el fin de la IO -- Ver endpoint en kernel
+// Informa al kernel el fin de la IO -- Ver endpoint en kernel
 func InformarFinIO(pid uint) {
 	body, err := json.Marshal(map[string]uint{"pid": pid})
 	if err != nil {
