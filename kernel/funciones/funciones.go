@@ -178,14 +178,138 @@ func RecibirInfoIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Verificar si el módulo IO ya está registrado
+	if _, existe := variables.IOmodules[interfazConectada.Name]; existe {
+		http.Error(w, "El módulo IO ya está registrado", http.StatusConflict)
+		log.Printf("El módulo IO '%s' ya está registrado", interfazConectada.Name)
+		return
+	}
+
 	// Registrar el módulo IO
 	variables.IOmodules[interfazConectada.Name] = interfazConectada
-	log.Printf("Nombre: %s, IP: %s, Puerto: %d\n", interfazConectada.Name, interfazConectada.IP, interfazConectada.Puerto)
+	variables.IOExecuting[interfazConectada.Name] = nil                // Inicialmente no hay procesos ejecutando
+	variables.IOBlockedCola[interfazConectada.Name] = []*structs.PCB{} // Inicializar la cola de bloqueados
 
+	log.Printf("Nombre: %s, IP: %s, Puerto: %d\n", interfazConectada.Name, interfazConectada.IP, interfazConectada.Puerto)
 	fmt.Println("Map de interfaces conectadas: ", variables.IOmodules)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Interfaz IO " + interfazConectada.Name + " registrado correctamente")) // Respuesta al cliente
+}
+
+/*============Enviar solicitud a IO============*/
+func EnviarSolicitudIO(modulo globals.InterfazIO, pid uint, tiempo int) {
+	// Crear el cuerpo de la solicitud
+	// (proceso que solicita operación IO + el tiempo que debe durar)
+	body, err := json.Marshal(map[string]interface{}{ // interface{} representa cualquier tipo de dato
+		"PID":  pid,
+		"Time": tiempo,
+	})
+
+	if err != nil {
+		log.Printf("Error al serializar la solicitud de IO: %s", err.Error())
+		return
+	}
+
+	url := fmt.Sprintf("http://%s:%d/peticionIO", modulo.IP, modulo.Puerto)
+
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
+	if err != nil {
+		log.Printf("Error al enviar la solicitud de IO %s: %s", modulo.Name, err.Error())
+		return
+	}
+
+	defer resp.Body.Close() // Cerrar el cuerpo de la respuesta
+
+	// Verificar código de respuesta del módulo IO
+	if resp.StatusCode == http.StatusOK {
+		log.Printf("Solicitud de IO enviada correctamente al módulo '%s'", modulo.Name)
+	} else {
+		log.Printf("Error al enviar la solicitud de IO al módulo '%s': %s", modulo.Name, resp.Status)
+	}
+}
+
+/*============Recibir fin de IO============*/
+func HandleFinIO(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		PID int `json:"pid"` // pid del proceso que terminó su operación de IO
+	}
+
+	err := json.NewDecoder(r.Body).Decode(&body)
+	if err != nil {
+		http.Error(w, "Error al decodificar el cuerpo", http.StatusBadRequest)
+		log.Printf("Error al recibir fin de IO: %s", err.Error())
+		return
+	}
+
+	log.Printf("Fin de IO recibido para PID: %d", body.PID)
+
+	// Buscar la instancia IO que estaba ejecutando ese proceso
+	var ioName string
+	for name, proceso := range variables.IOExecuting { // recorre el mapa IOExecuting
+		if proceso != nil && proceso.PID == uint(body.PID) {
+			ioName = name
+			break
+		}
+	}
+
+	if ioName == "" {
+		log.Printf("No se encontró la instancia IO para el PID %d", body.PID)
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+
+	// Liberar proceso actual (deja la instancia disponible para nuevas solicitudes)
+	variables.IOExecuting[ioName] = nil
+
+	// Verificar si hay procesos en la cola de bloqueados
+	if len(variables.IOBlockedCola[ioName]) > 0 {
+		proceso := variables.IOBlockedCola[ioName][0]
+		variables.IOBlockedCola[ioName] = variables.IOBlockedCola[ioName][1:] // Eliminar de la cola
+		EnviarSolicitudIO(variables.IOmodules[ioName], proceso.PID, int(proceso.MT.TimeSpentBlocked))
+		variables.IOExecuting[ioName] = proceso // Asignar el proceso a la instancia IO
+		log.Printf("Proceso %d movido a ejecución en IO '%s'", proceso.PID, ioName)
+	} else {
+		log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Fin de IO procesado correctamente"))
+}
+
+/*============Desconectar IO============*/
+func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Name string `json:"name"`
+	}
+
+	err := json.NewDecoder(r.Body).Decode(&body)
+	if err != nil {
+		http.Error(w, "Error al decodificar el cuerpo", http.StatusBadRequest)
+		log.Printf("Error al recibir desconexión de IO: %s", err.Error())
+		return
+	}
+
+	log.Printf("Desconexión de IO recibida para el módulo: %s", body.Name)
+
+	// Mover el proceso en ejecución a EXIT
+	if proceso := variables.IOExecuting[body.Name]; proceso != nil {
+		cola.SetExit(*proceso)
+		log.Printf("Proceso %d movido a EXIT por desconexión de IO '%s'", proceso.PID, body.Name)
+	}
+
+	// Procesos en BLOCKED -> EXIT
+	for _, proceso := range variables.IOBlockedCola[body.Name] { // itera sobre la cola de bloqueados
+		cola.SetExit(*proceso)
+		log.Printf("Proceso %d movido a EXIT por desconexión de IO '%s'", proceso.PID, body.Name)
+	}
+	// Eliminar el módulo IO del mapa
+	delete(variables.IOmodules, body.Name)
+	delete(variables.IOExecuting, body.Name)
+	delete(variables.IOBlockedCola, body.Name)
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Desconexión de IO procesada correctamente"))
 }
 
 // /*============Recibir fin de IO desde Kernel============*/
@@ -221,22 +345,3 @@ func RecibirInfoIO(w http.ResponseWriter, r *http.Request) {
 // 	log.Printf("✅ PID %d movido a READY", body.PID)
 // 	w.WriteHeader(http.StatusOK)
 // }
-
-func HandleFinIO(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		PID int `json:"pid"`
-	}
-
-	err := json.NewDecoder(r.Body).Decode(&body)
-	if err != nil {
-		http.Error(w, "Error al decodificar el cuerpo", http.StatusBadRequest)
-		log.Printf("Error al recibir fin de IO: %s", err.Error())
-		return
-	}
-
-	log.Printf("🔔 Fin de IO recibido para PID: %d", body.PID)
-
-	// Aquí puedes implementar la lógica para manejar el fin de IO
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Fin de IO procesado correctamente"))
-}

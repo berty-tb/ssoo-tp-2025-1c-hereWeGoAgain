@@ -9,6 +9,7 @@ import (
 
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
@@ -26,13 +27,27 @@ func DUMP_MEMORY(pcb structs.PCB) {
 	cola.SetReady(pcb)
 }
 
-func IO(io string, useTime uint) {
+func IO(io string, useTime uint, proceso *structs.PCB) {
 	if !ioExiste(io) {
-		log.Println("El módulo de IO no existe")
-		// TODO
-		// enviar proceso solicitante a exit
+		log.Printf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", io, proceso.PID)
+		// enviar proceso solicitante a EXIT
 		return
 	}
+
+	// Verificar si el módulo IO está ocupado
+	if variables.IOExecuting[io] != nil {
+		log.Printf("El módulo de IO %s está ocupado. Enviando proceso %d a BLOCKED", io, proceso.PID)
+		// Agregar el proceso a la cola de bloqueados del módulo IO
+		variables.IOBlockedCola[io] = append(variables.IOBlockedCola[io], proceso)
+		cola.SetBlocked(*proceso) // mueve el proceso al estado BLOCKED
+		return
+	}
+
+	// Enviar solucitud a IO
+	funciones.EnviarSolicitudIO(variables.IOmodules[io], proceso.PID, int(useTime))
+
+	// variables.IOExecuting[io] = proceso
+
 	// TODO
 	// preguntar por manejo de cola de bloqueados de la io solicitada
 	// y cómo manejar mensajes y avisos de IO para invocar esto
@@ -57,8 +72,10 @@ func SolicitarDumpMemoria(pid uint) error {
 	}
 	return nil
 }
+
 func ioExiste(io string) bool {
-	// TODO
 	// verificar si el módulo de IO existe en el map de variables de kernel
-	return true
+	_, existe := variables.IOmodules[io]
+	return existe
+	// TODO
 }

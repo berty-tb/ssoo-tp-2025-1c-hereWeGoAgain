@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"strconv"
 
@@ -46,6 +47,9 @@ func main() {
 
 	//===============Envío de mensajes y peticiones================//
 	//globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
+
+	//===============Rutas del Kernel================//
+	mux := http.NewServeMux()
 
 	//===============ENDPOINTS del Kernel================//
 	//Recibir mensajes
