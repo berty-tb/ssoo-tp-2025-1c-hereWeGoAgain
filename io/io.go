@@ -2,24 +2,35 @@ package main
 
 import (
 	"log"
+	"net/http"
+	"os"
 
+	"github.com/sisoputnfrba/tp-golang/io/funciones"
 	"github.com/sisoputnfrba/tp-golang/io/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
 )
 
 func main() {
+
 	logs.ConfigurarLogger("io.log")
 	// Iniciar configuración
 	globals.IniciarConfig("config/ioConfig.json", &variables.IOConfig)
 
-	// Imprimir configuración
-	log.Printf("Memoria Config: %v, %v, %v, %v,\n",
-		variables.IOConfig.IpKernel,
-		variables.IOConfig.PortKernel,
-		variables.IOConfig.PortIO,
-		variables.IOConfig.LogLevel,
-	)
+	//Toma el nombre de la interfaz pasado por argumento
+	name := os.Args[1]
+	nameOK := funciones.AsignarNombreInterfaz(name)
 
-	globals.EnviarMensaje(variables.IOConfig.IpKernel, variables.IOConfig.PortKernel, "Hola desde IO")
+	mux := http.NewServeMux()
+
+	funciones.ConectarKernel(nameOK)
+
+	//---------ENDPOINTS---------//
+	mux.HandleFunc("POST /peticionIO", funciones.HandleKernelRequests)
+
+	err := globals.IniciarServidor(variables.IOConfig.PortIO, mux)
+	if err != nil {
+		log.Fatalf("Error al iniciar servidor para peticiones: %v", err)
+		return
+	}
 }

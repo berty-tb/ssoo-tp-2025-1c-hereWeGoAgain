@@ -14,3 +14,4 @@ var KernelClient = http.Client{}
 var PIDLibre uint
 
 var PCBsActivos []structs.PCB
+var IOmodules = make(map[string]globals.InterfazIO) // mapa para registrar los módulos IO
