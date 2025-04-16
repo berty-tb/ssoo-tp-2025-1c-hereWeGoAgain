@@ -4,6 +4,9 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/memoria/paginacion"
+	"github.com/sisoputnfrba/tp-golang/memoria/variables"
+	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -19,8 +22,14 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 
 		params := globals.InstruccionsFIle{}
 		err := decoder.Decode(&params)
+
 		if err != nil {
 			jsonR.RespondWithError(w, 400, "Error al decodificar el mensaje")
+		}
+
+		if _, existe := variables.Procesos[params.PID]; existe {
+			jsonR.RespondWithError(w, http.StatusBadRequest, "El PID ya esta asociado a un proceso")
+			return
 		}
 
 		err = LeerPseudocodigo(params.PID, params.Path, instrucciones)
@@ -28,23 +37,15 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 			jsonR.RespondWithError(w, 400, err.Error())
 		}
 
-		var process = globals.InitProcess{PID: params.PID, Estado: "NEW"}
-		answer, err := json.Marshal(process)
-
+		tablaRaizID, err := paginacion.CrearTablasParaProceso(params.PID)
 		if err != nil {
-			jsonR.RespondWithError(w, 400, fmt.Sprintf("Error al codificar el mensaje: %s", err.Error()))
+			jsonR.RespondWithError(w, http.StatusInternalServerError, fmt.Sprintf("Error al crear tablas: %s", err.Error()))
 			return
 		}
 
-		// TODO:
-		//QUIERO CAMBIAR ESTO PARA UTILIZAR LA FUNCION RESPONDER CON JSON
-		//jsonR.RespondWithJSON(w, http.StatusOK, answer) -> Hay que crear una funcion que cambie el formato json!!!!!
-		w.WriteHeader(http.StatusOK)
-		_, err = w.Write(answer)
+		var process = globals.InitProcess{PID: params.PID, Estado: "NEW", TablaRaizID: tablaRaizID}
 
-		if err != nil {
-			jsonR.RespondWithError(w, 400, err.Error())
-		}
+		jsonR.RespondWithJSON(w, http.StatusOK, process)
 	}
 }
 
@@ -102,26 +103,14 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 
 		instruccion := instrucciones[pc]
 
+		//log obligatorio
+		log.Printf("##PID: %v - Obtener instruccion: %v - Instrucción: %v\n", pid, pc, instruccion[pc])
+
 		answer := globals.RespuestaInstruccion{
 			PID:         uint(pid),
 			PC:          uint(pc),
 			Instruccion: instruccion,
 		}
-
-		instAnswers, err := json.Marshal(answer) // Lo que se le manda a la CPU
-
-		if err != nil {
-			jsonR.RespondWithError(w, http.StatusInternalServerError, fmt.Sprintf("Error al codificar el mensaje: %s", err.Error()))
-			return
-		}
-
-		w.WriteHeader(http.StatusOK)
-		_, err = w.Write(instAnswers)
-
-		if err != nil {
-			jsonR.RespondWithError(w, http.StatusInternalServerError, err.Error())
-		}
-		// TODO: responder así
-		// jsonR.RespondWithJSON(w, 200, answer)
+		jsonR.RespondWithJSON(w, http.StatusOK, answer)
 	}
 }

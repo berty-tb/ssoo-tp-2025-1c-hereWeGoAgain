@@ -78,11 +78,28 @@ type RespuestaInstruccion struct {
 type InstruccionsFIle struct {
 	PID  uint   `json:"PID"`
 	Path string `json:"Path"`
+	Size uint   `json:"Size"`
 }
 
 type InitProcess struct {
-	PID    uint   `json:"PID"`
-	Estado string `json:"Estado"`
+	PID         uint   `json:"PID"`
+	Estado      string `json:"Estado"`
+	TablaRaizID int    `json:"tablaRaiz"`
+}
+
+type TablaDePaginas struct {
+	Entradas []EntradaTabla
+}
+
+type EntradaTabla struct {
+	Presente  bool // Está en memoria o no
+	Frame     int  // Nro de frame si está presente
+	TablaHija int  // Nro de tabla del siguiente nivel (si aplica)
+}
+
+type Proceso struct {
+	PID         uint
+	TablaRaizID int // ID de la raíz
 }
 
 /*============Configs.json============*/

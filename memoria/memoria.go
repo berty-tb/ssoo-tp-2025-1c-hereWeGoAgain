@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/memoria/paginacion"
 	"log"
 	"net/http"
 
@@ -26,8 +27,10 @@ func main() {
 	//--------ENDPOINTS--------//
 	mux.HandleFunc("PUT /process", funciones.HandlerIniciarProceso(instrucciones))
 	mux.HandleFunc("GET /instrucciones", funciones.HandleInstructionRequest(instrucciones))
-	mux.HandleFunc("/message", globals.RecibirMensaje)
-	//TODO: mux.HandleFunc("POST /dump", funciones.DumpProccess)
+	//Este endpoint lo vamos a necesitar si la creacion de paginas es on demand, si no nao nao amigao.
+	mux.HandleFunc("GET /tabla-siguiente/{idTablaActual}/{entrada}", paginacion.HandleObtenerTabla)
+	//TODO: mux.HandleFunc("POST /dump", funciones.HandleDumpProccess)
+
 	//Iniciar servidor
 	err := globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
 	if err != nil {

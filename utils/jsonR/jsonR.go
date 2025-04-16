@@ -17,11 +17,15 @@ func RespondWithError(w http.ResponseWriter, code int, message string) {
 func RespondWithJSON(w http.ResponseWriter, code int, payload interface{}) {
 	dat, err := json.Marshal(payload)
 	if err != nil {
-		log.Printf("Failed to marshal JSON response: %v", payload)
-		w.WriteHeader(500)
+		log.Printf("Failed to marshal JSON response: %v. Error: %v", payload, err)
+		w.WriteHeader(http.StatusInternalServerError)
 		return
-	} // ...
-	w.Header().Add("Content-Type", "application/json")
+	}
+
+	w.Header().Set("Content-Type", "application/json") // Mejor usar Set para evitar duplicados
 	w.WriteHeader(code)
-	w.Write(dat)
+	_, err = w.Write(dat)
+	if err != nil {
+		log.Printf("Failed to write JSON response: %v", err)
+	}
 }
