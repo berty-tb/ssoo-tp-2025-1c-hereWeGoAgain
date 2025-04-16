@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
@@ -20,10 +21,11 @@ func VerificarEIniciar() {
 	}
 }
 
-func ConectarKernel() {
+func ConectarKernel(id string) {
 	interfaz := globals.InterfazCPU{
 		IP:     variables.CPUConfig.IpCPU,
 		Puerto: variables.CPUConfig.PortCPU,
+		ID:     id,
 	}
 
 	body, err := json.Marshal(interfaz)
@@ -66,13 +68,13 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 	fmt.Printf("Recibido PID: %d, PC: %d\n", datos.PID, datos.PC)
 
-	instruccion, err := EnviarSolicitudInstruccion(datos)
+	instruccion, err := FetchInstruccion(datos)
 	if err != nil {
 		http.Error(w, "Error al solicitar instrucción a memoria", http.StatusInternalServerError)
 		return
 	}
 
-	err = EjecutarInstruccion(instruccion.Instruccion)
+	err = EjecutarInstruccion(instruccion)
 	if err != nil {
 		http.Error(w, "Error decodificando JSON", http.StatusBadRequest)
 		return
@@ -83,7 +85,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 }
 
 // Envia una solicitud a memoria para recibir la siguiente instuccion
-func EnviarSolicitudInstruccion(interfaz_proceso globals.InterfazProceso) (globals.RespuestaInstruccion, error) {
+func FetchInstruccion(interfaz_proceso globals.InterfazProceso) (globals.RespuestaInstruccion, error) {
 	// Crear la URL
 	url := fmt.Sprintf("http://%s:%d/instrucciones?PID=%d&PC=%d",
 		variables.CPUConfig.IpMemory,
@@ -118,14 +120,38 @@ func EnviarSolicitudInstruccion(interfaz_proceso globals.InterfazProceso) (globa
 		log.Fatalf("Error al decodificar la respuesta de Memoria: %s", err.Error())
 	}
 
-	log.Printf("## PID: <%d> - FETCH - Program Counter: <%d>", instruccion.PID, instruccion.PC)
+	// log obligatorio
+	log.Printf("## PID: %d - FETCH - Program Counter: %d", instruccion.PID, instruccion.PC)
 
 	return instruccion, nil
 }
 
-func EjecutarInstruccion(instruccion string) error {
+func EjecutarInstruccion(instruccion globals.RespuestaInstruccion) error {
 	// TODO: Implementar logica para ejecutar instruccion
-	fmt.Printf("Ejecutando instrucción: %s\n", instruccion)
+	fmt.Printf("Ejecutando instrucción: %s\n", instruccion.Instruccion)
+
+	instr, param := CortarInstruccion(instruccion.Instruccion)
+	if instr == "" {
+		log.Printf("Error: Instrucción vacía")
+		return fmt.Errorf("instrucción vacía")
+	}
+
+	// log obligatiorio
+	log.Printf("## PID: %d - Ejecutando: %s - %s", instruccion.PID, instr, param)
 
 	return nil
+}
+
+func CortarInstruccion(s string) (string, string) {
+	espacio := strings.Index(s, " ")
+
+	if espacio == -1 {
+		// No hay espacios, devolvemos todo en la primera posición
+		return s, ""
+	}
+
+	instruccion := s[:espacio]
+	parametros := s[espacio+1:]
+
+	return instruccion, parametros
 }

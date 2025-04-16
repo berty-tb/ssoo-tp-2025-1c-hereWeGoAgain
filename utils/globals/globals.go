@@ -62,6 +62,7 @@ type Message struct {
 type InterfazCPU struct {
 	IP     string `json:"Ip"`
 	Puerto int    `json:"Port"`
+	ID     string `json:"Id"`
 }
 
 type InterfazProceso struct {

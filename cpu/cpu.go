@@ -38,7 +38,7 @@ func main() {
 	mux := http.NewServeMux()
 
 	// Conexión a Kernel
-	//funciones.ConectarKernel()
+	funciones.ConectarKernel(id_cpu)
 
 	/*======== PRUEBA DE ENVIAR SOLICITUD DE INSTRUCCION A MEMORIA ========*/
 	instruccion := globals.InterfazProceso{
@@ -47,7 +47,7 @@ func main() {
 	}
 
 	// Envío de instrucciones a la CPU
-	rta, err := funciones.EnviarSolicitudInstruccion(instruccion)
+	rta, err := funciones.FetchInstruccion(instruccion)
 	if err != nil {
 		log.Fatalf("Error al solicitar instrucción a memoria")
 		return

@@ -101,7 +101,7 @@ func RecibirInterfazCPU(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Printf("Kernel - CPU conectada desde IP: %s, Puerto: %d", interfaz.IP, interfaz.Puerto)
+	log.Printf("Kernel - CPU `%s` conectada desde IP: %s, Puerto: %d", interfaz.ID, interfaz.IP, interfaz.Puerto)
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Handshake con CPU recibido correctamente"))
 }
