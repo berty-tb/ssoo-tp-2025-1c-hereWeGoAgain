@@ -66,8 +66,24 @@ type InterfazIO struct {
 	Puerto int    `json:"Port"`
 }
 
+type InterfazCPU struct {
+	IP     string `json:"Ip"`
+	Puerto int    `json:"Port"`
+}
+
+type InterfazProceso struct {
+	PID int `json:"pid"`
+	PC  int `json:"pc"`
+}
+
+type RespuestaInstruccion struct {
+	PID         uint   `json:"PID"`
+	PC          uint   `json:"PC"`
+	Instruccion string `json:"Instruccion"`
+}
+
 type PeticionIO struct {
-	PID  uint   `json:"PID"` // PID
+	PID  uint   `json:"PID"`
 	Name string `json:"Name"`
 	Time int    `json:"Time"`
 }
@@ -153,7 +169,13 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("ok"))
 }
 
-// Pongo las demás funciones por las dudas
+/*============Verificar si un archivo existe en tal ruta============*/
+func ArchivoExiste(path string) bool {
+	_, err := os.Stat(path)    // verifica si el archivo existe
+	return !os.IsNotExist(err) // devuelve true si el archivo existe
+}
+
+/*============Demás funciones del tp0============*/
 /* func LeerConsola() {
 	// Leer de la consola
 	reader := bufio.NewReader(os.Stdin)
