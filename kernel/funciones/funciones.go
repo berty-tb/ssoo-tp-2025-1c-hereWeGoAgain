@@ -12,6 +12,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
@@ -172,15 +173,14 @@ func RecibirInfoIO(w http.ResponseWriter, r *http.Request) {
 
 	err := json.NewDecoder(r.Body).Decode(&interfazConectada) // Convierte el JSON en una estructura de Go
 	if err != nil {
-		//jsonR.respondWithError(w, http.StatusBadRequest, "Error al decodificar la información de IO")
-		http.Error(w, "Error al decodificar la información de IO", http.StatusBadRequest)
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar la información de IO")
 		log.Printf("Error al decodificar información de IO: %s", err.Error()) //Cuando hagamos merch, sacar esto y poner respondWithError
 		return
 	}
 
 	// Verificar si el módulo IO ya está registrado
 	if _, existe := variables.IOmodules[interfazConectada.Name]; existe {
-		http.Error(w, "El módulo IO ya está registrado", http.StatusConflict)
+		jsonR.RespondWithError(w, http.StatusConflict, "El módulo IO ya está registrado")
 		log.Printf("El módulo IO '%s' ya está registrado", interfazConectada.Name)
 		return
 	}
@@ -237,7 +237,7 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 
 	err := json.NewDecoder(r.Body).Decode(&body)
 	if err != nil {
-		http.Error(w, "Error al decodificar el cuerpo", http.StatusBadRequest)
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar el cuerpo")
 		log.Printf("Error al recibir fin de IO: %s", err.Error())
 		return
 	}
@@ -285,7 +285,7 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 
 	err := json.NewDecoder(r.Body).Decode(&body)
 	if err != nil {
-		http.Error(w, "Error al decodificar el cuerpo", http.StatusBadRequest)
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar el cuerpo")
 		log.Printf("Error al recibir desconexión de IO: %s", err.Error())
 		return
 	}

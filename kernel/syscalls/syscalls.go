@@ -46,9 +46,8 @@ func IO(io string, useTime uint, proceso *structs.PCB) {
 	// Enviar solucitud a IO
 	funciones.EnviarSolicitudIO(variables.IOmodules[io], proceso.PID, int(useTime))
 
-	// variables.IOExecuting[io] = proceso
+	variables.IOExecuting[io] = proceso
 
-	// TODO
 	// preguntar por manejo de cola de bloqueados de la io solicitada
 	// y cómo manejar mensajes y avisos de IO para invocar esto
 }

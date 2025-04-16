@@ -52,12 +52,9 @@ func main() {
 	mux := http.NewServeMux()
 
 	//===============ENDPOINTS del Kernel================//
-	//Recibir mensajes
-	mux.HandleFunc("/message", globals.RecibirMensaje)
+
 	mux.HandleFunc("POST /conectarInterfaz", funciones.RecibirInfoIO)
 	mux.HandleFunc("POST /finIO", funciones.HandleFinIO)
-
-	//===============Endpoints================//
 	mux.HandleFunc("/message", globals.RecibirMensaje)
 	mux.HandleFunc("POST /conectarInterfazCPU", funciones.RecibirInterfazCPU)
 
