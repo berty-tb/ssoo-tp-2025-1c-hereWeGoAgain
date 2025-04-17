@@ -174,7 +174,6 @@ func RecibirInfoIO(w http.ResponseWriter, r *http.Request) {
 	err := json.NewDecoder(r.Body).Decode(&interfazConectada) // Convierte el JSON en una estructura de Go
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar la información de IO")
-		log.Printf("Error al decodificar información de IO: %s", err.Error()) //Cuando hagamos merch, sacar esto y poner respondWithError
 		return
 	}
 

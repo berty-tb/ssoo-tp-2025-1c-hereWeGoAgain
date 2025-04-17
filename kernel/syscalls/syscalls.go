@@ -30,7 +30,7 @@ func DUMP_MEMORY(pcb structs.PCB) {
 func IO(io string, useTime uint, proceso *structs.PCB) {
 	if !ioExiste(io) {
 		log.Printf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", io, proceso.PID)
-		// enviar proceso solicitante a EXIT
+		cola.SetExit(*proceso) // mueve el proceso al estado EXIT
 		return
 	}
 
