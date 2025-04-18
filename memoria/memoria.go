@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
 
@@ -21,14 +20,14 @@ func main() {
 
 	instrucciones := make(map[uint][]string)
 
-	// Precarga de instrucciones de prueba
+	/*// Precarga de instrucciones de prueba
 	instrucciones[1] = []string{
 		"NOOP",    // PC = 0
 		"IO 3000", // PC = 1
 		"EXIT",    // PC = 2
 	}
 
-	fmt.Println(instrucciones)
+	//fmt.Println(instrucciones)*/ //saco la prueba para que no queden cosas hardcodeadas en el tag del check 1
 
 	//--------ENDPOINTS--------//
 	mux.HandleFunc("PUT /process", funciones.HandlerIniciarProceso(instrucciones))
