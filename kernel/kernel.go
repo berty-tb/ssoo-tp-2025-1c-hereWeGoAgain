@@ -20,13 +20,13 @@ func main() {
 	//===============Verificamos que el módulo pueda iniciarse================//
 	funciones.VerificarEIniciar()
 
-	var archivoPseudocodigo string = os.Args[1]
-	tamanioProceso, err := strconv.Atoi(os.Args[2])
+	var procesoInicial string = os.Args[1]
+	tamanioProcesoTemp, err := strconv.ParseUint(os.Args[2], 10, 32) //base 10, 32 bits
 	if err != nil {
 		log.Fatalf("Error: El tamaño del proceso debe ser un número entero válido. %v", err)
 	}
-
-	fmt.Printf("El archivo de pseudocódigo es: %s\n", archivoPseudocodigo)
+	tamanioProceso := uint(tamanioProcesoTemp)
+	fmt.Printf("El archivo de pseudocódigo es: %s\n", procesoInicial)
 	fmt.Printf("El tamaño del proceso es: %d\n", tamanioProceso)
 
 	//===============Iniciamos la configuración================//
@@ -43,7 +43,7 @@ func main() {
 	)
 
 	//===============Planifico el archivo pasado por parámetro================//
-	//funciones.PlanificarArchivoDeProcesos(archivoPseudocodigo, tamanioProceso, variables.KernelConfig.SchedulerAlgorithm)
+	funciones.PlanificarProceso(procesoInicial, tamanioProceso)
 
 	//===============Envío de mensajes y peticiones================//
 	//globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
@@ -51,20 +51,18 @@ func main() {
 	//===============Rutas del Kernel================//
 	mux := http.NewServeMux()
 
-	//===============Endpoints================//
+	//===============ENDPOINTS del Kernel================//
+
+	mux.HandleFunc("POST /conectarInterfaz", funciones.RecibirInfoIO)
+	mux.HandleFunc("POST /finIO", funciones.HandleFinIO)
 	mux.HandleFunc("/message", globals.RecibirMensaje)
 	mux.HandleFunc("POST /conectarInterfazCPU", funciones.RecibirInterfazCPU)
 
 	//===============Iniciar servidor================//
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
 
-	// Ejemplo de envío de procesos a la CPU
-	/*var interfaz globals.InterfazProceso
-	for i := 1; i <= 5; i++ {
-		interfaz.PID = i
-		interfaz.PC = 1000 * i
-		funciones.EnviarInterfazProceso(interfaz)
-	} */
+	// !! Comento EnviarMensaje() para probar
+	//globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
 
 	err = globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
 	if err != nil {
