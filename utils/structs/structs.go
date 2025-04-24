@@ -3,14 +3,14 @@ package structs
 type PCB struct {
 	PID uint
 	PC  uint
-	ME  MetericasEstado
-	MT  MetericasTemporales
+	ME  MetricasEstado
+	MT  MetricasTemporales
 }
 
 type Tiempo float32
 type Estado string
 
-type MetericasEstado struct {
+type MetricasEstado struct {
 	TimesNew         uint
 	TimesReady       uint
 	TimesExec        uint
@@ -20,7 +20,7 @@ type MetericasEstado struct {
 	TimesSuspReady   uint
 }
 
-type MetericasTemporales struct {
+type MetricasTemporales struct {
 	TimeSpentNew         float32
 	TimeSpentReady       float32
 	TimeSpentExec        float32

@@ -61,9 +61,6 @@ func main() {
 	//===============Iniciar servidor================//
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
 
-	// !! Comento EnviarMensaje() para probar
-	//globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
-
 	err = globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar el Kernel: %v", err)

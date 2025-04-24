@@ -310,37 +310,3 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Desconexión de IO procesada correctamente"))
 }
-
-// /*============Recibir fin de IO desde Kernel============*/
-//Esta funcioon deberia ser algo asi, pero falta implementar todo Kernel, de momento la dejo comentada.....
-// func HandleFinIO(w http.ResponseWriter, r *http.Request) {
-// 	var body struct {
-// 		PID int `json:"pid"`
-// 	}
-
-// 	err := json.NewDecoder(r.Body).Decode(&body)
-// 	if err != nil {
-// 		http.Error(w, "Error al decodificar el cuerpo", http.StatusBadRequest)
-// 		log.Printf("Error al recibir fin de IO: %s", err.Error())
-// 		return
-// 	}
-
-// 	log.Printf("🔔 Fin de IO recibido para PID: %d", body.PID)
-
-// 	// Buscar el proceso en la cola de bloqueados
-// 	proceso, existe := ColaBlocked[body.PID]
-// 	if !exists {
-// 		log.Printf("❌ PID %d no se encontraba en cola de bloqueados", body.PID)
-// 		w.WriteHeader(http.StatusNotFound)
-// 		return
-// 	}
-
-// 	// Eliminar de bloqueados
-// 	delete(ColaBlocked, body.PID)
-
-// 	// Mover a la cola de listos
-// 	ColaReady <- proceso
-
-// 	log.Printf("✅ PID %d movido a READY", body.PID)
-// 	w.WriteHeader(http.StatusOK)
-// }
