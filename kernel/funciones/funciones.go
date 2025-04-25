@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/FIFO"
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
@@ -29,22 +30,62 @@ func PlanificarProceso(pathProceso string, tamanioProceso uint) {
 	var newPCB structs.PCB
 	newPCB.PID = variables.PIDLibre
 	variables.PIDLibre++
+
+	// Incrementar la métrica de estado NEW
+	newPCB.ME.TimesNew++
+
+	// Si la cola NEW está vacía, se intenta mover directamente a READY (largo plazo)
+	// agregué logs obligatorios
 	if len(cola.ColaNew.Items) == 0 {
 		err := SolicitarMemoria(pathProceso, tamanioProceso, newPCB.PID)
 		if !err {
+			// Incrementar la métrica de estado READY
+			newPCB.ME.TimesReady++
 			cola.SetReady(newPCB)
+			log.Printf("## (%d) Pasa del estado NEW al estado READY", newPCB.PID)
 		} else {
 			// esperar a que finalice el proceso actual para inicializar mas
 			cola.Queue(newPCB) // lo agrego para que espere en la cola de new
+			log.Printf("## (%d) Se crea el proceso - Estado: NEW", newPCB.PID)
 		}
+		// Si la cola NO está vacía, se planifica con el algoritmo correspondiente
+		// FIFO o PMCP ??
 	} else {
 		switch variables.KernelConfig.SchedulerAlgorithm {
 		case "FIFO":
 			FIFO.Planificar(newPCB)
+		case "PCMP":
+			// TODO: lógica algoritmo PCMP
+		default:
+			log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
+		}
+
+	}
+
+	// Intentar mover procesos de READY a EXEC (corto plazo)
+	// FIFO
+	if len(cola.ColaReady.Items) != 0 {
+
+		switch variables.KernelConfig.SchedulerAlgorithm {
+		case "FIFO":
+			proceso, ok := cola.Dequeue(cola.ColaReady)
+			if ok {
+				proceso.ME.TimesExec++ // Incrementar la métrica de estado EXEC
+				cola.SetExec(proceso)
+				log.Printf("## (%d) Pasa del estado READY al estado EXEC", proceso.PID)
+
+				// Enviar el proceso a CPU
+				interfazProceso := globals.InterfazProceso{
+					PID: proceso.PID,
+					PC:  proceso.PC,
+				}
+				EnviarInterfazProceso(interfazProceso)
+			}
+
 		case "SJF":
-			// TODO
+			// TODO: lógica algoritmo SJF
 		case "SRT":
-			// TODO
+			// TODO: lógica algoritmo SRT
 		default:
 			log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
 		}
@@ -105,30 +146,40 @@ func RecibirInterfazCPU(w http.ResponseWriter, r *http.Request) {
 }
 
 func EnviarInterfazProceso(interfaz_proceso globals.InterfazProceso) {
-	// Creación de la URL
 	url := fmt.Sprintf("http://localhost:%v/procesos", variables.KernelConfig.PortCPU)
 
-	// Serialización de la interfaz
 	bodyBytes, err := json.Marshal(interfaz_proceso)
 	if err != nil {
 		log.Fatalf("Error al serializar la interfaz del proceso")
 	}
+	// Agregué bucle para reintentar la conexión por si CPU no está disponible aún
+	for i := 0; i < 5; i++ {
+		req, err := http.NewRequest("POST", url, bytes.NewBuffer(bodyBytes))
+		if err != nil {
+			log.Printf("Error al crear la request: %v", err)
+			time.Sleep(2 * time.Second) // Esperar antes de reintentar
+			continue
+		}
 
-	req, err := http.NewRequest("POST", url, bytes.NewBuffer(bodyBytes))
-	if err != nil {
-		log.Fatalf("Error al crear la request")
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, err := variables.KernelClient.Do(req)
+		if err != nil {
+			log.Printf("Reintento %d: Error al hacer la request: %v", i+1, err)
+			time.Sleep(2 * time.Second) // Esperar antes de reintentar
+			continue
+		}
+
+		if resp.StatusCode == http.StatusOK {
+			log.Printf("Proceso enviado exitosamente a la CPU")
+			return
+		} else {
+			log.Printf("Reintento %d: Error en la respuesta de la request: %v", i+1, resp.StatusCode)
+			time.Sleep(2 * time.Second) // Esperar antes de reintentar
+		}
 	}
 
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := variables.KernelClient.Do(req)
-	if err != nil {
-		log.Fatalf("Error al hacer la request")
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		log.Fatalf("Error en la respuesta de la request: %v", resp.StatusCode)
-	}
+	log.Fatalf("No se pudo enviar el proceso a la CPU después de varios intentos")
 }
 
 func FinalizarProceso(pid uint) {
@@ -258,12 +309,18 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Actualizar métricas del proceso
+	proceso := variables.IOExecuting[ioName]
+	if proceso != nil {
+		proceso.ME.TimesBlocked++
+	}
+
 	// Liberar proceso actual (deja la instancia disponible para nuevas solicitudes)
 	variables.IOExecuting[ioName] = nil
 
 	// Verificar si hay procesos en la cola de bloqueados
 	if len(variables.IOBlockedCola[ioName]) > 0 {
-		proceso := variables.IOBlockedCola[ioName][0]
+		proceso = variables.IOBlockedCola[ioName][0]
 		variables.IOBlockedCola[ioName] = variables.IOBlockedCola[ioName][1:] // Eliminar de la cola
 		EnviarSolicitudIO(variables.IOmodules[ioName], proceso.PID, int(proceso.MT.TimeSpentBlocked))
 		variables.IOExecuting[ioName] = proceso // Asignar el proceso a la instancia IO
