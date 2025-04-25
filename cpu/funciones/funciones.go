@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
@@ -34,13 +35,19 @@ func ConectarKernel(id string) {
 		return
 	}
 
-	err = EnviarInterfaz(body)
-	if err != nil {
-		log.Printf("Error enviando información de CPU a Kernel. Ip: %s, Puerto: %d",
-			variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
-		return
+	// Agregué bucle para reintentar la conexión por si Kernel no está disponible aún
+	for i := 0; i < 5; i++ {
+		err = EnviarInterfaz(body)
+		if err == nil {
+			log.Printf("CPU conectada exitosamente al Kernel")
+			return
+		}
+
+		log.Printf("Reintento %d: Error enviando información de CPU a Kernel. Ip: %s, Puerto: %d", i+1, variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
+		time.Sleep(2 * time.Second) // Esperar 2 segundos antes de reintentar
 	}
 
+	log.Fatalf("No se pudo conectar la CPU al Kernel después de varios intentos")
 }
 
 // Enviar informacion al kernel
