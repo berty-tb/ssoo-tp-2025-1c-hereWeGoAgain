@@ -87,19 +87,43 @@ type InitProcess struct {
 	TablaRaizID int    `json:"tablaRaiz"`
 }
 
-type TablaDePaginas struct {
-	Entradas []EntradaTabla
-}
-
-type EntradaTabla struct {
-	Presente  bool // Está en memoria o no
-	Frame     int  // Nro de frame si está presente
-	TablaHija int  // Nro de tabla del siguiente nivel (si aplica)
-}
-
 type Proceso struct {
 	PID         uint
-	TablaRaizID int // ID de la raíz
+	TablaRaizID TablaPagina // ID de la raíz
+}
+
+type UserMemory struct {
+	Memory []byte // Representa el espacio contiguo de memoria de usuario
+}
+
+type SwapFile struct {
+	Bitmap []bool // Bitmap que indica si una página está en SWAP
+	Pages  []Page // Lista de páginas que están almacenadas en SWAP
+}
+
+type EntradaTablaPagina struct {
+	NumeroMarco    int          // Número de marco (frame) si es último nivel
+	SiguienteNivel *TablaPagina // Puntero a la tabla de siguiente nivel
+	Presente       bool         // ¿Está en memoria?
+	Modificado     bool         // ¿Fue modificado?
+}
+
+type TablaPagina struct {
+	Entradas []*EntradaTablaPagina
+}
+
+type Page struct {
+	PID   int    // ID del proceso
+	Frame int    // Número de frame o posición de la página en SWAP
+	Data  []byte // Datos de la página (aunque podría ser un puntero a una página de memoria)
+}
+
+type ProcessMetrics struct {
+	AccessToPageTables int // Número de accesos a las tablas de páginas
+	InstructionsSent   int // Número de instrucciones solicitadas
+	SwapOperations     int // Número de bajadas/subidas a SWAP
+	MemoryReads        int // Número de lecturas de memoria
+	MemoryWrites       int // Número de escrituras en memoria
 }
 
 /*============Configs.json============*/

@@ -21,6 +21,9 @@ func main() {
 	log.Println("Memoria iniciada en el puerto", variables.MemoryConfig.PortMemory)
 
 	instrucciones := make(map[uint][]string)
+	variables.UserMemory = &globals.UserMemory{
+		Memory: make([]byte, variables.MemoryConfig.MemorySize),
+	}
 
 	fmt.Println(instrucciones)
 

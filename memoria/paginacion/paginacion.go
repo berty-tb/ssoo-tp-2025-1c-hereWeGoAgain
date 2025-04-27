@@ -10,40 +10,44 @@ import (
 	"strconv"
 )
 
-// CrearTablasParaProceso asegura que se crea la tabla raíz.
-// Las demás se crean on demand.
-func CrearTablasParaProceso(pid uint) (idRaiz int, err error) {
+// CrearTablasParaProceso crea la tabla raíz para un nuevo proceso.
+// Las tablas hijas se crean a demanda.
+func CrearTablasParaProceso(pid uint) (tablaRaiz *globals.TablaPagina, err error) {
+	tablaRaiz = crearTabla()
 
-	// Crear solo la tabla raíz
-	tablaRaizID := crearTabla()
-
-	// Registrar el proceso
+	// Registrar el proceso en la tabla de procesos
 	variables.Procesos[pid] = globals.Proceso{
 		PID:         pid,
-		TablaRaizID: tablaRaizID,
+		TablaRaizID: *tablaRaiz,
 	}
 
-	return tablaRaizID, nil
+	return tablaRaiz, nil
 }
 
-// crearTabla crea una tabla vacía sin entradas hijas (nivel intermedio o final).
-func crearTabla() int {
-	tablaID := variables.TablaIDCounter
-	variables.TablaIDCounter++
-
-	tabla := globals.TablaDePaginas{
-		Entradas: make([]globals.EntradaTabla, variables.MemoryConfig.EntriesPerPage),
+// crearTabla crea una nueva tabla de páginas vacía.
+func crearTabla() *globals.TablaPagina {
+	tabla := &globals.TablaPagina{
+		Entradas: make([]*globals.EntradaTablaPagina, variables.MemoryConfig.EntriesPerPage),
 	}
 
-	// Todas las entradas están vacías, se llenan on demand si hace falta
-	variables.Tablas[tablaID] = tabla
-	return tablaID
+	// Inicializar cada entrada como vacía
+	for i := range tabla.Entradas {
+		tabla.Entradas[i] = &globals.EntradaTablaPagina{
+			Presente:       false,
+			Modificado:     false,
+			NumeroMarco:    -1, // -1 para indicar que aún no tiene frame asignado
+			SiguienteNivel: nil,
+		}
+	}
+
+	return tabla
 }
 
+// HandleObtenerTabla es el handler HTTP para obtener o crear una tabla hija.
 func HandleObtenerTabla(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 
-	idTablaActualStr := query.Get("IDTablaActual")
+	idTablaActualStr := query.Get("idTablaActual")
 	entradaStr := query.Get("entrada")
 
 	idTablaActual, err := strconv.Atoi(idTablaActualStr)
@@ -58,46 +62,52 @@ func HandleObtenerTabla(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	idHija, err := ObtenerTabla(idTablaActual, entrada)
+	tablaActual := variables.Tablas[idTablaActual]
+	idHija, err := ObtenerTablaHija(tablaActual, entrada)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	jsonR.RespondWithJSON(w, http.StatusOK, map[string]int{"tablaHijaID": idHija})
+	jsonR.RespondWithJSON(w, http.StatusOK, map[string]int{"idTablaHija": idHija})
 }
 
-// ObtenerTabla Funcion para crear tablas hijas on demand (no estoy seguro si es asi)
-func ObtenerTabla(idTablaActual int, entrada int) (int, error) {
-	tabla, existe := variables.Tablas[idTablaActual]
-	if !existe {
-		return -1, fmt.Errorf("tabla %d no encontrada", idTablaActual)
+// ObtenerTablaHija obtiene o crea una tabla hija de una entrada.
+// Devuelve un identificador virtual (la dirección de la tabla hija casteada a int)
+func ObtenerTablaHija(tablaActual *globals.TablaPagina, entrada int) (int, error) {
+	if entrada < 0 || entrada >= len(tablaActual.Entradas) {
+		return -1, fmt.Errorf("entrada fuera de rango")
 	}
 
-	entradaActual := &tabla.Entradas[entrada]
+	entradaActual := tablaActual.Entradas[entrada]
 
-	// Si no tiene tabla hija, la creamos
-	if entradaActual.TablaHija == -1 {
-		idNueva := crearTabla()
-		entradaActual.TablaHija = idNueva
-		variables.Tablas[idTablaActual] = tabla // Guardar cambios
+	// Si no tiene hija, la creamos
+	if entradaActual.SiguienteNivel == nil {
+		entradaActual.SiguienteNivel = crearTabla()
 	}
 
-	return entradaActual.TablaHija, nil
+	// Retornamos un ID simulado usando la dirección de memoria de la tabla hija
+	addrStr := fmt.Sprintf("%p", entradaActual.SiguienteNivel)[2:] // Sacamos el "0x"
+	addr, err := strconv.ParseUint(addrStr, 16, 64)                // Parseamos como base 16
+	if err != nil {
+		// Manejar error
+	}
+	ptr := int(addr) // Ahora sí lo podés convertir a uintptr
+
+	return ptr, nil
 }
 
-// ResolverDireccionFisica Traduce una dirección lógica a una dirección física
+// ResolverDireccionFisica traduce una dirección lógica en una dirección física real.
 func ResolverDireccionFisica(pid uint, direccionLogica uint) (direccionFisica uint, err error) {
 	proceso, ok := variables.Procesos[pid]
 	if !ok {
 		return 0, fmt.Errorf("proceso %d no encontrado", pid)
 	}
 
-	tablaActualID := proceso.TablaRaizID
-	tablaActual := variables.Tablas[tablaActualID]
+	tablaActual := proceso.TablaRaizID
 
-	indices, offset := TraducirDireccionLogica(direccionLogica)
-	paginaSize := variables.MemoryConfig.PageSize
+	indices, desplazamiento := traducirDireccionLogica(direccionLogica)
+	tamanioPagina := variables.MemoryConfig.PageSize
 
 	for nivel, indice := range indices {
 		if indice >= len(tablaActual.Entradas) {
@@ -107,34 +117,38 @@ func ResolverDireccionFisica(pid uint, direccionLogica uint) (direccionFisica ui
 		entrada := tablaActual.Entradas[indice]
 
 		if !entrada.Presente {
-			return 0, fmt.Errorf("la entrada de la tabla no está presente para PID: %d, nivel: %d", pid, nivel)
+			return 0, fmt.Errorf("página no presente: PID %d, nivel %d", pid, nivel)
 		}
 
+		// Si no estamos en el último nivel, bajar a la tabla hija
 		if nivel < variables.MemoryConfig.NumberOfLevels-1 {
-			tablaActualID = entrada.TablaHija
-			tablaActual = variables.Tablas[tablaActualID]
+			if entrada.SiguienteNivel == nil {
+				return 0, fmt.Errorf("tabla hija no existe en nivel %d", nivel)
+			}
+			tablaActual = *entrada.SiguienteNivel
 		} else {
-			direccionFisica = uint(entrada.Frame)*uint(paginaSize) + offset
+			// Último nivel: calcular dirección física
+			direccionFisica = uint(entrada.NumeroMarco)*uint(tamanioPagina) + desplazamiento
 		}
 	}
 
 	return direccionFisica, nil
 }
 
-// TraducirDireccionLogica Traduce una dirección lógica en los índices por nivel y el offset dentro de la página
-func TraducirDireccionLogica(direccionLogica uint) (indices []int, offset uint) {
+// traducirDireccionLogica separa los bits en índices por nivel y offset final.
+func traducirDireccionLogica(direccionLogica uint) (indices []int, desplazamiento uint) {
 	bitsPorNivel := uint(math.Log2(float64(variables.MemoryConfig.EntriesPerPage)))
-	cantNiveles := variables.MemoryConfig.NumberOfLevels
-	offsetBits := uint(math.Log2(float64(variables.MemoryConfig.PageSize)))
+	cantidadNiveles := variables.MemoryConfig.NumberOfLevels
+	bitsOffset := uint(math.Log2(float64(variables.MemoryConfig.PageSize)))
 
-	offset = direccionLogica & ((1 << offsetBits) - 1) // máscara de bits del offset
-	indices = make([]int, cantNiveles)
+	desplazamiento = direccionLogica & ((1 << bitsOffset) - 1)
+	indices = make([]int, cantidadNiveles)
 
-	for i := 0; i < cantNiveles; i++ {
-		shift := offsetBits + bitsPorNivel*uint(cantNiveles-1-i)
+	for i := 0; i < cantidadNiveles; i++ {
+		shift := bitsOffset + bitsPorNivel*uint(cantidadNiveles-1-i)
 		mask := uint((1 << bitsPorNivel) - 1)
 		indices[i] = int((direccionLogica >> shift) & mask)
 	}
 
-	return indices, offset
+	return indices, desplazamiento
 }
