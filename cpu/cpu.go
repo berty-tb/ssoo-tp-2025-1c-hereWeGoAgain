@@ -16,7 +16,7 @@ func main() {
 	// Iniciar configuración
 	globals.IniciarConfig("config/cpuConfig.json", &variables.CPUConfig)
 
-	log.Printf("Kernel Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
+	log.Printf("CPU Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
 		variables.CPUConfig.PortCPU,
 		variables.CPUConfig.IpMemory,
 		variables.CPUConfig.PortMemory,
@@ -35,24 +35,29 @@ func main() {
 	// Conexión a Kernel
 	funciones.ConectarKernel()
 
-	/*======== PRUEBA DE ENVIAR SOLICITUD DE INSTRUCCION A MEMORIA ========*/
-	/*
-		instruccion := globals.InterfazProceso{
-			PID: uint(1),
-			PC:  uint(1),
-		}
+	/*======== PRUEBA DE CICLO DE INSTRUCCIÓN ========*/
+	instruccion := globals.InterfazProceso{
+		PID: uint(1),
+		PC:  uint(1),
+	}
 
-		// Envío de instrucciones a la CPU
-		rta, err := funciones.EnviarSolicitudInstruccion(instruccion)
-		if err != nil {
-			log.Fatalf("Error al solicitar instrucción a memoria")
-			return
-		}
+	// Envío de instrucciones a la CPU
+	rta, error_fetch := funciones.Fetch(instruccion)
+	if error_fetch != nil {
+		log.Fatalf("Error al solicitar instrucción a memoria")
+		return
+	}
 
-		log.Printf("Respuesta de memoria: %s", rta.Instruccion)
-	*/ //saco la prueba para que no queden cosas hardcodeadas en el tag del check 1
+	log.Printf("Respuesta de memoria: %s", rta.Instruccion)
+
+	// Decodificación de la instrucción recibida después del fetch
+	instruccion_decodificada, error_decode := funciones.DecodificarInstruccion(rta.Instruccion)
+	if error_decode != nil {
+		log.Fatalf("Error al decodificar la instrucción recibida desde la memoria")
+	}
+	log.Printf("Decodificación de la instruccion recibida: Nombre: %s, Argumentos: %s", instruccion_decodificada.Codigo, instruccion_decodificada.Argumentos)
+
 	/*========================= FIN PRUEBA =========================*/
-
 	// Endpoints
 	mux.HandleFunc("POST /procesos", funciones.RecibirInstruccionDeKernel)
 

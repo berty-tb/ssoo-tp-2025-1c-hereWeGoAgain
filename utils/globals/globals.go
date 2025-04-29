@@ -82,6 +82,11 @@ type RespuestaInstruccion struct {
 	Instruccion string `json:"Instruccion"`
 }
 
+type Instruccion struct {
+	Codigo     string
+	Argumentos []string
+}
+
 type PeticionIO struct {
 	PID  uint   `json:"PID"`
 	Name string `json:"Name"`

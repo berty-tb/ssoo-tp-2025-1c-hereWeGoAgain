@@ -20,7 +20,7 @@ func main() {
 
 	instrucciones := make(map[uint][]string)
 
-	/*// Precarga de instrucciones de prueba
+	// Precarga de instrucciones de prueba
 	instrucciones[1] = []string{
 		"NOOP",    // PC = 0
 		"IO 3000", // PC = 1
