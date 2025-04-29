@@ -68,7 +68,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 	fmt.Printf("Recibido PID: %d, PC: %d\n", datos.PID, datos.PC)
 
-	instruccion, err := FetchInstruccion(datos)
+	instruccion, err := Fetch(datos)
 	if err != nil {
 		http.Error(w, "Error al solicitar instrucción a memoria", http.StatusInternalServerError)
 		return
@@ -85,7 +85,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 }
 
 // Envia una solicitud a memoria para recibir la siguiente instuccion
-func FetchInstruccion(interfaz_proceso globals.InterfazProceso) (globals.RespuestaInstruccion, error) {
+func Fetch(interfaz_proceso globals.InterfazProceso) (globals.RespuestaInstruccion, error) {
 	// Crear la URL
 	url := fmt.Sprintf("http://%s:%d/instrucciones?PID=%d&PC=%d",
 		variables.CPUConfig.IpMemory,
@@ -120,10 +120,33 @@ func FetchInstruccion(interfaz_proceso globals.InterfazProceso) (globals.Respues
 		log.Fatalf("Error al decodificar la respuesta de Memoria: %s", err.Error())
 	}
 
-	// log obligatorio
-	log.Printf("## PID: %d - FETCH - Program Counter: %d", instruccion.PID, instruccion.PC)
+	log.Printf("## PID: <%d> - Fetch - Program Counter: <%d>", instruccion.PID, instruccion.PC)
 
 	return instruccion, nil
+}
+
+func DecodificarInstruccion(instruccionString string) (globals.Instruccion, error) {
+	interfazInstruccion := strings.Fields(instruccionString)
+
+	codigo := interfazInstruccion[0]
+	argumentos := interfazInstruccion[1:]
+
+	instruccion, existe := variables.SetDeInstrucciones[codigo]
+	if !existe {
+		return globals.Instruccion{}, fmt.Errorf("Instrucción '%s' no reconocida", codigo)
+	}
+
+	if len(argumentos) < len(instruccion.Argumentos) {
+		return globals.Instruccion{}, fmt.Errorf("Cantidad de parámetros incorrecta")
+	}
+
+	log.Printf("## PID: <PID> - DECODE - Instrucción: %s - Parámetros: %v", codigo, argumentos)
+
+	return globals.Instruccion{
+		Codigo:     codigo,
+		Argumentos: argumentos,
+	}, nil
+
 }
 
 func EjecutarInstruccion(instruccion globals.RespuestaInstruccion) error {
