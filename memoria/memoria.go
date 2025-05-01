@@ -27,8 +27,6 @@ func main() {
 		"EXIT",    // PC = 2
 	}
 
-	//fmt.Println(instrucciones)*/ //saco la prueba para que no queden cosas hardcodeadas en el tag del check 1
-
 	//--------ENDPOINTS--------//
 	mux.HandleFunc("PUT /process", funciones.HandlerIniciarProceso(instrucciones))
 	mux.HandleFunc("GET /instrucciones", funciones.HandleInstructionRequest(instrucciones))

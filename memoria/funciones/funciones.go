@@ -113,9 +113,8 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 		instruccion := instrucciones[pc]
 
 		answer := globals.RespuestaInstruccion{
-			PID:         uint(pid),
-			PC:          uint(pc),
-			Instruccion: instruccion,
+			InterfazProceso: globals.InterfazProceso{PID: uint(pid), PC: uint(pc)},
+			Instruccion:     instruccion,
 		}
 
 		instAnswers, err := json.Marshal(answer) // Lo que se le manda a la CPU

@@ -74,7 +74,13 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = EjecutarInstruccion(instruccion)
+	instruccionDecodificada, interfazProceso, err := DecodificarInstruccion(instruccion)
+	if err != nil {
+		http.Error(w, "Error al decodificar la instrucción", http.StatusInternalServerError)
+		return
+	}
+
+	err = EjecutarInstruccion(instruccionDecodificada, interfazProceso)
 	if err != nil {
 		http.Error(w, "Error decodificando JSON", http.StatusBadRequest)
 		return
@@ -120,47 +126,41 @@ func Fetch(interfaz_proceso globals.InterfazProceso) (globals.RespuestaInstrucci
 		log.Fatalf("Error al decodificar la respuesta de Memoria: %s", err.Error())
 	}
 
-	log.Printf("## PID: <%d> - Fetch - Program Counter: <%d>", instruccion.PID, instruccion.PC)
+	log.Printf("## PID: <%d> - Fetch - Program Counter: <%d>", instruccion.InterfazProceso.PID, instruccion.InterfazProceso.PC)
 
 	return instruccion, nil
 }
 
-func DecodificarInstruccion(instruccionString string) (globals.Instruccion, error) {
-	interfazInstruccion := strings.Fields(instruccionString)
+func DecodificarInstruccion(respuestaInstruccion globals.RespuestaInstruccion) (globals.Instruccion, globals.InterfazProceso, error) {
+	interfazInstruccion := strings.Fields(respuestaInstruccion.Instruccion)
 
 	codigo := interfazInstruccion[0]
 	argumentos := interfazInstruccion[1:]
 
 	instruccion, existe := variables.SetDeInstrucciones[codigo]
 	if !existe {
-		return globals.Instruccion{}, fmt.Errorf("Instrucción '%s' no reconocida", codigo)
+		return globals.Instruccion{}, respuestaInstruccion.InterfazProceso, fmt.Errorf("Instrucción '%s' no reconocida", codigo)
 	}
 
 	if len(argumentos) < len(instruccion.Argumentos) {
-		return globals.Instruccion{}, fmt.Errorf("Cantidad de parámetros incorrecta")
+		return globals.Instruccion{}, respuestaInstruccion.InterfazProceso, fmt.Errorf("Cantidad de parámetros incorrecta")
 	}
 
 	log.Printf("## PID: <PID> - DECODE - Instrucción: %s - Parámetros: %v", codigo, argumentos)
 
-	return globals.Instruccion{
-		Codigo:     codigo,
-		Argumentos: argumentos,
-	}, nil
-
+	return globals.Instruccion{Codigo: codigo, Argumentos: argumentos}, respuestaInstruccion.InterfazProceso, nil
 }
 
-func EjecutarInstruccion(instruccion globals.RespuestaInstruccion) error {
+func EjecutarInstruccion(instruccionDecodificada globals.Instruccion, interfazProceso globals.InterfazProceso) error {
 	// TODO: Implementar logica para ejecutar instruccion
-	fmt.Printf("Ejecutando instrucción: %s\n", instruccion.Instruccion)
-
-	instr, param := CortarInstruccion(instruccion.Instruccion)
+	instr, param := CortarInstruccion(instruccionDecodificada.Codigo)
 	if instr == "" {
 		log.Printf("Error: Instrucción vacía")
 		return fmt.Errorf("instrucción vacía")
 	}
 
 	// log obligatiorio
-	log.Printf("## PID: %d - Ejecutando: %s - %s", instruccion.PID, instr, param)
+	log.Printf("## PID: %d - Ejecutando: %s - %s", interfazProceso.PID, instr, param)
 
 	return nil
 }

@@ -77,17 +77,21 @@ type InterfazProceso struct {
 	PC  uint `json:"pc"`
 }
 
-type RespuestaInstruccion struct {
-	PID         uint   `json:"PID"`
-	PC          uint   `json:"PC"`
-	Instruccion string `json:"Instruccion"`
-}
-
 type Instruccion struct {
 	Codigo     string
 	Argumentos []string
+	Handler    func(Cpu *CPU, Argumentos []string) error
+}
+type RespuestaInstruccion struct {
+	InterfazProceso InterfazProceso `json:"InterfazProceso"`
+	Instruccion     string          `json:"Instruccion"`
 }
 
+type InstruccionDecodificada struct {
+	Instruccion Instruccion
+	PID         uint
+	PC          uint
+}
 type PeticionIO struct {
 	PID  uint   `json:"PID"`
 	Name string `json:"Name"`

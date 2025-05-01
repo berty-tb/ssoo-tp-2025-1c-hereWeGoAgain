@@ -43,7 +43,7 @@ func main() {
 	/*======== PRUEBA DE CICLO DE INSTRUCCIÓN ========*/
 	instruccion := globals.InterfazProceso{
 		PID: uint(1),
-		PC:  uint(1),
+		PC:  uint(0),
 	}
 
 	// Envío de instrucciones a la CPU
@@ -52,15 +52,23 @@ func main() {
 		log.Fatalf("Error al solicitar instrucción a memoria")
 		return
 	}
-
-	log.Printf("Respuesta de memoria: %s", rta.Instruccion)
+	log.Printf("Resultado del fetch: %s", rta.Instruccion)
 
 	// Decodificación de la instrucción recibida después del fetch
-	instruccion_decodificada, error_decode := funciones.DecodificarInstruccion(rta.Instruccion)
+	instruccion_decodificada, interfaz_proceso, error_decode := funciones.DecodificarInstruccion(rta)
 	if error_decode != nil {
 		log.Fatalf("Error al decodificar la instrucción recibida desde la memoria")
+		return
 	}
-	log.Printf("Decodificación de la instruccion recibida: Nombre: %s, Argumentos: %s", instruccion_decodificada.Codigo, instruccion_decodificada.Argumentos)
+	log.Printf("Resultado del decode: Nombre: %s, Argumentos: %s, PID: %d, PC: %d", instruccion_decodificada.Codigo, instruccion_decodificada.Argumentos, interfaz_proceso.PID, interfaz_proceso.PC)
+
+	// Ejecución de la instrucción de la instrucción decodificada
+	error_execute := funciones.EjecutarInstruccion(instruccion_decodificada, interfaz_proceso)
+	if error_execute != nil {
+		log.Fatalf("Error al ejecutar la instrucción decodificada")
+		return
+	}
+	log.Printf("Resultado de la ejecución: %s ejecutada correctamente", instruccion_decodificada.Codigo)
 
 	/*========================= FIN PRUEBA =========================*/
 	// Endpoints
