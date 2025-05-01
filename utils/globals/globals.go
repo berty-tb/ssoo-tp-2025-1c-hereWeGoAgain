@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 	"log"
 	"net/http"
 	"os"
@@ -65,8 +66,8 @@ type InterfazCPU struct {
 }
 
 type InterfazProceso struct {
-	PID int `json:"pid"`
-	PC  int `json:"pc"`
+	PID uint `json:"pid"`
+	PC  uint `json:"pc"`
 }
 
 type RespuestaInstruccion struct {
@@ -75,21 +76,21 @@ type RespuestaInstruccion struct {
 	Instruccion string `json:"Instruccion"`
 }
 
-type InstruccionsFIle struct {
+type InstructionsFIle struct {
 	PID  uint   `json:"PID"`
 	Path string `json:"Path"`
 	Size uint   `json:"Size"`
 }
 
 type InitProcess struct {
-	PID         uint   `json:"PID"`
-	Estado      string `json:"Estado"`
-	TablaRaizID int    `json:"tablaRaiz"`
+	PID         uint           `json:"PID"`
+	Estado      structs.Estado `json:"Estado"`
+	TablaRaizID uint           `json:"tablaRaiz"`
 }
 
 type Proceso struct {
 	PID         uint
-	TablaRaizID TablaPagina // ID de la raíz
+	TablaRaizID *TablaPagina // ID de la raíz
 }
 
 type UserMemory struct {
@@ -113,9 +114,9 @@ type TablaPagina struct {
 }
 
 type Page struct {
-	PID   int    // ID del proceso
-	Frame int    // Número de frame o posición de la página en SWAP
-	Data  []byte // Datos de la página (aunque podría ser un puntero a una página de memoria)
+	PID          int    // ID del proceso
+	swapPosition int    // Número de frame o posición de la página en SWAP
+	Data         []byte // Datos de la página (aunque podría ser un puntero a una página de memoria)
 }
 
 type ProcessMetrics struct {
