@@ -19,18 +19,19 @@ func main() {
 	mux := http.NewServeMux()
 	log.Println("Memoria iniciada en el puerto", variables.MemoryConfig.PortMemory)
 
-	instrucciones := make(map[uint][]string)
 	variables.UserMemory = &globals.UserMemory{
 		Memory: make([]byte, variables.MemoryConfig.MemorySize),
 	}
 
-	fmt.Println(instrucciones)
+	variables.BitMap = make([]bool, variables.MemoryConfig.MemorySize/variables.MemoryConfig.PageSize)
+
+	fmt.Println(variables.Instrucciones)
 
 	//--------ENDPOINTS--------//
-	mux.HandleFunc("PUT /process", handlers.HandlerIniciarProceso(instrucciones))
-	mux.HandleFunc("GET /instrucciones", handlers.HandleInstructionRequest(instrucciones))
-	//Este endpoint lo vamos a necesitar si la creacion de paginas es on demand, si no nao nao amigao.
+	mux.HandleFunc("PUT /process", handlers.HandlerIniciarProceso(variables.Instrucciones))
+	mux.HandleFunc("GET /instrucciones", handlers.HandleInstructionRequest(variables.Instrucciones))
 	mux.HandleFunc("GET /tabla-siguiente", handlers.HandleObtenerTabla)
+	mux.HandleFunc("GET /acceso-tablas", handlers.HandlerAccesoTabla)
 	//TODO: mux.HandleFunc("POST /dump", funciones.HandleDumpProccess)
 
 	//Iniciar servidor

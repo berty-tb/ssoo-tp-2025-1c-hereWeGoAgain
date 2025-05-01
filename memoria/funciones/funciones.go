@@ -3,6 +3,8 @@ package funciones
 import (
 	"bufio"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/memoria/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 	"os"
 )
@@ -23,7 +25,7 @@ func LeerPseudocodigo(pid uint, path string, memoria map[uint][]string) error {
 
 	fmt.Printf("[DEBUG] PID: %d - Instrucciones cargadas (%d): %v\n", pid, len(instrucciones), instrucciones)
 
-	memoria[pid] = instrucciones // ✅ Cargamos el slice en el map
+	memoria[pid] = instrucciones
 	return nil
 }
 
@@ -41,4 +43,17 @@ func leerInstruccionesDelArchivo(file *os.File) ([]string, error) {
 	}
 
 	return instrucciones, nil
+}
+
+func inicializarMarcos() {
+	numMarcos := variables.MemoryConfig.MemorySize / variables.MemoryConfig.PageSize
+	variables.Marcos = make([]globals.Frame, numMarcos)
+
+	for i := 0; i < numMarcos; i++ {
+		variables.Marcos[i] = globals.Frame{
+			ID:      i,
+			Ocupado: false, // Inicialmente todos los marcos están libres
+
+		}
+	}
 }

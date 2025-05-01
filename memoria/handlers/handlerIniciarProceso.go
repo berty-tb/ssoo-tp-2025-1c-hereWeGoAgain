@@ -37,7 +37,8 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 			jsonR.RespondWithError(w, 400, err.Error())
 		}
 
-		tablaRaizID, err := funciones.CrearTablasParaProceso(params.PID)
+		tablaID, err := funciones.CrearTablasParaProceso(params.PID)
+
 		if err != nil {
 			jsonR.RespondWithError(w, http.StatusInternalServerError, fmt.Sprintf("Error al crear tablas para el proceso %d: %s", params.PID, err.Error()))
 			return
@@ -45,8 +46,7 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 
 		log.Printf("## PID: %d - Proceso Creado - Tamaño: %d\n", params.PID, params.Size)
 
-		idTabla := funciones.ObtenerIdentificadorTabla(tablaRaizID)
-		var process = globals.InitProcess{PID: params.PID, Estado: "NEW", TablaRaizID: idTabla}
+		var process = globals.InitProcess{PID: params.PID, Estado: "NEW", TablaRaizID: uint(tablaID)}
 
 		jsonR.RespondWithJSON(w, http.StatusOK, process)
 	}

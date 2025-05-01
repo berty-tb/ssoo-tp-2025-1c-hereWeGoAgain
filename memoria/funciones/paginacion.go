@@ -5,24 +5,23 @@ import (
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"math"
-	"unsafe"
 )
 
 // CrearTablasParaProceso crea la tabla raíz para un nuevo proceso.
 // Las tablas hijas se crean a demanda.
-func CrearTablasParaProceso(pid uint) (tablaRaiz *globals.TablaPagina, err error) {
-	tablaRaiz = CrearTabla()
+func CrearTablasParaProceso(pid uint) (tablaID int, err error) {
+	tablaID = CrearTabla()
 
 	variables.Procesos[pid] = globals.Proceso{
 		PID:         pid,
-		TablaRaizID: tablaRaiz,
+		TablaRaizID: tablaID,
 	}
 
-	return tablaRaiz, nil
+	return tablaID, nil
 }
 
 // CrearTabla crea una nueva tabla de páginas vacía.
-func CrearTabla() *globals.TablaPagina {
+func CrearTabla() int {
 	tabla := &globals.TablaPagina{
 		Entradas: make([]*globals.EntradaTablaPagina, variables.MemoryConfig.EntriesPerPage),
 	}
@@ -35,7 +34,12 @@ func CrearTabla() *globals.TablaPagina {
 			SiguienteNivel: nil,
 		}
 	}
-	return tabla
+
+	tablaID := variables.TablaIDCounter
+	variables.Tablas[tablaID] = tabla
+	variables.TablaIDCounter++
+
+	return tablaID
 }
 
 // ResolverDireccionFisica traduce una dirección lógica en una dirección física real.
@@ -45,9 +49,10 @@ func ResolverDireccionFisica(pid uint, direccionLogica uint) (direccionFisica ui
 		return 0, fmt.Errorf("proceso %d no encontrado", pid)
 	}
 
-	tablaActual := proceso.TablaRaizID
+	tablaActualID := proceso.TablaRaizID
+	tablaActual := variables.Tablas[tablaActualID]
 
-	indices, desplazamiento := traducirDireccionLogica(direccionLogica)
+	indices, desplazamiento := TraducirDireccionLogica(direccionLogica)
 	tamanioPagina := variables.MemoryConfig.PageSize
 
 	for nivel, indice := range indices {
@@ -60,6 +65,7 @@ func ResolverDireccionFisica(pid uint, direccionLogica uint) (direccionFisica ui
 		if !entrada.Presente {
 			return 0, fmt.Errorf("página no presente: PID %d, nivel %d", pid, nivel)
 		}
+
 		if nivel < variables.MemoryConfig.NumberOfLevels-1 {
 			if entrada.SiguienteNivel == nil {
 				return 0, fmt.Errorf("tabla hija no existe en nivel %d", nivel)
@@ -72,7 +78,20 @@ func ResolverDireccionFisica(pid uint, direccionLogica uint) (direccionFisica ui
 	return direccionFisica, nil
 }
 
-func traducirDireccionLogica(direccionLogica uint) (indices []int, desplazamiento uint) {
+func ObtenerMarcoLibre() (int, error) {
+	numMarcos := len(variables.BitMap)
+
+	for i := 0; i < numMarcos; i++ {
+		if !variables.BitMap[i] {
+			variables.BitMap[i] = true
+			return i, nil
+		}
+	}
+
+	return -1, fmt.Errorf("no hay marcos libres")
+}
+
+func TraducirDireccionLogica(direccionLogica uint) (indices []int, desplazamiento uint) {
 	tamanioPagina := variables.MemoryConfig.PageSize
 	entradasPorTabla := variables.MemoryConfig.EntriesPerPage
 	cantidadNiveles := variables.MemoryConfig.NumberOfLevels
@@ -94,9 +113,4 @@ func traducirDireccionLogica(direccionLogica uint) (indices []int, desplazamient
 func HayMemoriaParaProceso(tamanioProceso uint) bool {
 	// Mock: siempre hay memoria
 	return true
-}
-
-func ObtenerIdentificadorTabla(tabla *globals.TablaPagina) uint {
-	// Mock: usamos la dirección de memoria como identificador
-	return uint(uintptr(unsafe.Pointer(tabla)))
 }
