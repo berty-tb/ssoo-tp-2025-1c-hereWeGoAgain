@@ -2,52 +2,10 @@ package funciones
 
 import (
 	"bufio"
-	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/memoria/paginacion"
-	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"log"
-	"net/http"
 	"os"
-	"strconv"
-
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
-	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
-
-// HandlerIniciarProceso Iniciar proceso
-func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.ResponseWriter, r *http.Request) {
-	return func(w http.ResponseWriter, r *http.Request) {
-		decoder := json.NewDecoder(r.Body)
-
-		params := globals.InstruccionsFIle{}
-		err := decoder.Decode(&params)
-
-		if err != nil {
-			jsonR.RespondWithError(w, 400, "Error al decodificar el mensaje")
-		}
-
-		if _, existe := variables.Procesos[params.PID]; existe {
-			jsonR.RespondWithError(w, http.StatusBadRequest, "El PID ya esta asociado a un proceso")
-			return
-		}
-
-		err = LeerPseudocodigo(params.PID, params.Path, instrucciones)
-		if err != nil {
-			jsonR.RespondWithError(w, 400, err.Error())
-		}
-
-		tablaRaizID, err := paginacion.CrearTablasParaProceso(params.PID)
-		if err != nil {
-			jsonR.RespondWithError(w, http.StatusInternalServerError, fmt.Sprintf("Error al crear tablas: %s", err.Error()))
-			return
-		}
-
-		var process = globals.InitProcess{PID: params.PID, Estado: "NEW", TablaRaizID: tablaRaizID}
-
-		jsonR.RespondWithJSON(w, http.StatusOK, process)
-	}
-}
 
 // LeerPseudocodigo Funcion para leer el pseudocodigo de un archivo y cargar instrucciones en un map
 func LeerPseudocodigo(pid uint, path string, memoria map[uint][]string) error {
@@ -58,13 +16,8 @@ func LeerPseudocodigo(pid uint, path string, memoria map[uint][]string) error {
 	}
 	defer file.Close()
 
-	var instrucciones []string
-	scanner := bufio.NewScanner(file) // devuelve las lineas del file hasta cada salto de linea
-	for scanner.Scan() {
-		instrucciones = append(instrucciones, scanner.Text())
-	}
-
-	if err := scanner.Err(); err != nil {
+	instrucciones, err := leerInstruccionesDelArchivo(file)
+	if err != nil {
 		return err
 	}
 
@@ -74,43 +27,18 @@ func LeerPseudocodigo(pid uint, path string, memoria map[uint][]string) error {
 	return nil
 }
 
-/*HandleInstructionRequest Manejar pedido de instruccion de la CPU*/
-func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWriter, r *http.Request) {
-	return func(w http.ResponseWriter, r *http.Request) {
-		query := r.URL.Query()
+func leerInstruccionesDelArchivo(file *os.File) ([]string, error) {
+	var instrucciones []string
+	scanner := bufio.NewScanner(file)
 
-		pidStr := query.Get("PID")
-		pcStr := query.Get("PC")
-
-		pid, err1 := strconv.Atoi(pidStr)
-		pc, err2 := strconv.Atoi(pcStr)
-
-		if err1 != nil || err2 != nil {
-			jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar el mensaje")
-			return
-		}
-
-		instrucciones, errs := memoria[uint(pid)]
-		if !errs {
-			jsonR.RespondWithError(w, http.StatusNotFound, fmt.Sprintf("No se encontró el PID %d", pid))
-			return
-		}
-
-		if pc < 0 || pc >= len(instrucciones) {
-			jsonR.RespondWithError(w, http.StatusBadRequest, fmt.Sprintf("error: PC %d fuera de rango", pc))
-			return
-		}
-
-		instruccion := instrucciones[pc]
-
-		//log obligatorio
-		log.Printf("##PID: %v - Obtener instruccion: %v - Instrucción: %v\n", pid, pc, instruccion[pc])
-
-		answer := globals.RespuestaInstruccion{
-			PID:         uint(pid),
-			PC:          uint(pc),
-			Instruccion: instruccion,
-		}
-		jsonR.RespondWithJSON(w, http.StatusOK, answer)
+	for scanner.Scan() {
+		instrucciones = append(instrucciones, scanner.Text())
 	}
+
+	if err := scanner.Err(); err != nil {
+		log.Printf("[ERROR] Error al leer el archivo: %s\n", err.Error())
+		return nil, err
+	}
+
+	return instrucciones, nil
 }
