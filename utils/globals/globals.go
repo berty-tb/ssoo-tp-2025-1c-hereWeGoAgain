@@ -90,7 +90,7 @@ type InitProcess struct {
 
 type Proceso struct {
 	PID         uint
-	TablaRaizID *TablaPagina // ID de la raíz
+	TablaRaizID int // ID de la raíz
 }
 
 type UserMemory struct {
@@ -125,6 +125,12 @@ type ProcessMetrics struct {
 	SwapOperations     int // Número de bajadas/subidas a SWAP
 	MemoryReads        int // Número de lecturas de memoria
 	MemoryWrites       int // Número de escrituras en memoria
+}
+
+type Frame struct {
+	ID      int
+	Ocupado bool
+	PID     uint
 }
 
 /*============Configs.json============*/
