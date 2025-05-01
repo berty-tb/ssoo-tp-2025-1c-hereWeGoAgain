@@ -153,6 +153,7 @@ func DecodificarInstruccion(respuestaInstruccion globals.RespuestaInstruccion) (
 
 func EjecutarInstruccion(instruccionDecodificada globals.Instruccion, interfazProceso globals.InterfazProceso) error {
 	// TODO: Implementar logica para ejecutar instruccion
+
 	instr, param := CortarInstruccion(instruccionDecodificada.Codigo)
 	if instr == "" {
 		log.Printf("Error: Instrucción vacía")

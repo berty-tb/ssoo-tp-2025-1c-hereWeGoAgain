@@ -12,10 +12,12 @@ func NoopHandler(Cpu *globals.CPU, Argumentos []string) error {
 }
 
 func WriteHandler(Cpu *globals.CPU, Argumentos []string) error {
+	//TODO: implementar lógica real
 	fmt.Printf("Ejecutando WRITE...")
 	return nil
 }
 
 func ReadHandler(Cpu *globals.CPU, Argumentos []string) error {
+	//TODO: implementar lógica real
 	return nil
 }

@@ -99,14 +99,25 @@ func RecibirInterfazCPU(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Chequear posibles problemas de sincronización al utilizar el map en
+	// donde el Kernel almacena las instancias de CPU conectadas
+
+	variables.InstanciasCPU[interfaz.ID] = globals.InterfazCPU{
+		ID:     interfaz.ID,
+		IP:     interfaz.IP,
+		Puerto: interfaz.Puerto,
+	}
+
 	log.Printf("Kernel - CPU `%s` conectada desde IP: %s, Puerto: %d", interfaz.ID, interfaz.IP, interfaz.Puerto)
+	log.Printf("Instancias de CPU actualizadas: %+v", variables.InstanciasCPU)
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Handshake con CPU recibido correctamente"))
 }
 
-func EnviarInterfazProceso(interfaz_proceso globals.InterfazProceso) {
+func EnviarInterfazProceso(interfaz_proceso globals.InterfazProceso, id_cpu string) {
 	// Creación de la URL
-	url := fmt.Sprintf("http://localhost:%v/procesos", variables.KernelConfig.PortCPU)
+	puerto_cpu := variables.InstanciasCPU[id_cpu].Puerto
+	url := fmt.Sprintf("http://localhost:%v/procesos", puerto_cpu)
 
 	// Serialización de la interfaz
 	bodyBytes, err := json.Marshal(interfaz_proceso)
@@ -123,7 +134,7 @@ func EnviarInterfazProceso(interfaz_proceso globals.InterfazProceso) {
 
 	resp, err := variables.KernelClient.Do(req)
 	if err != nil {
-		log.Fatalf("Error al hacer la request")
+		log.Fatalf("Error al hacer la request!!!!")
 	}
 
 	if resp.StatusCode != http.StatusOK {

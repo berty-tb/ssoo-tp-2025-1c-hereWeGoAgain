@@ -41,7 +41,8 @@ func main() {
 	funciones.ConectarKernel(id_cpu)
 
 	/*======== PRUEBA DE CICLO DE INSTRUCCIÓN ========*/
-	instruccion := globals.InterfazProceso{
+	// Esta prueba solo funciona para que la instrucción se ejecute en todas las CPUs a la vez
+	/*instruccion := globals.InterfazProceso{
 		PID: uint(1),
 		PC:  uint(0),
 	}
@@ -69,8 +70,9 @@ func main() {
 		return
 	}
 	log.Printf("Resultado de la ejecución: %s ejecutada correctamente", instruccion_decodificada.Codigo)
-
+	*/
 	/*========================= FIN PRUEBA =========================*/
+
 	// Endpoints
 	mux.HandleFunc("POST /procesos", funciones.RecibirInstruccionDeKernel)
 

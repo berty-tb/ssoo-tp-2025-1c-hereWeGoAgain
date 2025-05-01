@@ -60,6 +60,7 @@ func main() {
 
 	//===============Iniciar servidor================//
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
+	log.Println("Instancias de CPU: ", variables.InstanciasCPU)
 
 	// !! Comento EnviarMensaje() para probar
 	//globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")

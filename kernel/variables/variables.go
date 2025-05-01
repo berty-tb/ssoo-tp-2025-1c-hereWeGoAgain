@@ -18,3 +18,5 @@ var PCBsActivos []structs.PCB
 var IOmodules = make(map[string]globals.InterfazIO) // Mapa para registrar los módulos IO
 var IOExecuting = make(map[string]*structs.PCB)     // Proceso ejecutando IO por módulo
 var IOBlockedCola = make(map[string][]*structs.PCB) // Cola de bloqueados por módulo IO
+
+var InstanciasCPU = make(map[string]globals.InterfazCPU)
