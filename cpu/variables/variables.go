@@ -27,4 +27,14 @@ var SetDeInstrucciones = map[string]globals.Instruccion{
 		Argumentos: []string{"dirección", "tamanio"},
 		Handler:    instrucciones.ReadHandler,
 	},
+	"GOTO": {
+		Codigo:     "GOTO",
+		Argumentos: []string{"valor"},
+		Handler:    instrucciones.GotoHandler,
+	},
+	"IO": {
+		Codigo:     "IO",
+		Argumentos: []string{"dispositivo", "tiempo"},
+		Handler:    instrucciones.IOHandler,
+	},
 }

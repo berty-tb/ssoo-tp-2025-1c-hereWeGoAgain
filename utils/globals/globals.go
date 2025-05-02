@@ -82,6 +82,7 @@ type Instruccion struct {
 	Argumentos []string
 	Handler    func(Cpu *CPU, Argumentos []string) error
 }
+
 type RespuestaInstruccion struct {
 	InterfazProceso InterfazProceso `json:"InterfazProceso"`
 	Instruccion     string          `json:"Instruccion"`
