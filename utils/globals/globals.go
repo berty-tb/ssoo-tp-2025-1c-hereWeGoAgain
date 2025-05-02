@@ -80,7 +80,7 @@ type InterfazProceso struct {
 type Instruccion struct {
 	Codigo     string
 	Argumentos []string
-	Handler    func(Cpu *CPU, Argumentos []string) error
+	Handler    func(Cpu *CPU, interfazProceso InterfazProceso, Argumentos []string) error
 }
 
 type RespuestaInstruccion struct {

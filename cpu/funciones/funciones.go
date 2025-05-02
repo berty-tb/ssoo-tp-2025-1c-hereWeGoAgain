@@ -160,7 +160,7 @@ func Decode(respuestaInstruccion globals.RespuestaInstruccion) (globals.Instrucc
 func Execute(instruccionDecodificada globals.Instruccion, interfazProceso globals.InterfazProceso) error {
 	// TODO: Implementar logica para ejecutar instruccion
 	cpu := &variables.CPUConfig
-	instruccionDecodificada.Handler(cpu, instruccionDecodificada.Argumentos)
+	instruccionDecodificada.Handler(cpu, interfazProceso, instruccionDecodificada.Argumentos)
 
 	if instruccionDecodificada.Codigo == "" {
 		log.Printf("Error: Instrucción vacía")

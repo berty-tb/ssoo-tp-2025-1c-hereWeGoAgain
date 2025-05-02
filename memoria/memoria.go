@@ -22,9 +22,9 @@ func main() {
 
 	// Precarga de instrucciones de prueba
 	instrucciones[1] = []string{
-		"NOOP",              // PC = 0
-		"IO IMPRESORA 3000", // PC = 1
-		"EXIT",              // PC = 2
+		"NOOP",   // PC = 0
+		"GOTO 3", // PC = 1
+		"EXIT",   // PC = 2
 	}
 
 	//--------ENDPOINTS--------//
