@@ -37,6 +37,7 @@ func main() {
 	mux.HandleFunc("GET /lecturaCompleta", handlers.HandlerLeerPaginaCompleta)
 	mux.HandleFunc("POST /escritura", handlers.HandlerEscrituraMemoria)
 	mux.HandleFunc("POST /escrituraCompleta", handlers.HandlerActualizarPagina)
+	mux.HandleFunc("GET /resolverDireccionFisica", handlers.HandlerResolverDireccionFisica)
 	//TODO: mux.HandleFunc("POST /dump", funciones.HandleDumpProccess)
 
 	//Iniciar servidor

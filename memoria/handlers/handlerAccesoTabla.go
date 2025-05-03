@@ -7,12 +7,15 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"net/http"
 	"strconv"
+	"time"
 )
 
 func HandlerAccesoTabla(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
+
+	PIDstr := query.Get("PID")
 	idTablaNivel1Str := query.Get("idTablaNivel1")
-	direccionLogicaStr := query.Get("direccionLogica")
+	direccionFisicaStr := query.Get("direccionFisica")
 
 	idTablaNivel1, err := strconv.Atoi(idTablaNivel1Str)
 	if err != nil {
@@ -20,13 +23,19 @@ func HandlerAccesoTabla(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	direccionLogica, err := strconv.ParseUint(direccionLogicaStr, 10, 64)
+	direccionFisica, err := strconv.ParseUint(direccionFisicaStr, 10, 64)
 	if err != nil {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "direccionLogica inválida")
+		jsonR.RespondWithError(w, http.StatusBadRequest, "direccionFisica inválida")
 		return
 	}
 
-	marco, err := AccederATablaPaginas(idTablaNivel1, uint(direccionLogica))
+	PID, err := strconv.ParseUint(PIDstr, 10, 64)
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
+		return
+	}
+
+	marco, err := AccederATablaPaginasDesdeFisica(uint(PID), idTablaNivel1, uint(direccionFisica))
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -35,15 +44,21 @@ func HandlerAccesoTabla(w http.ResponseWriter, r *http.Request) {
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]int{"marco": marco})
 }
 
-func AccederATablaPaginas(idTablaNivel1 int, direccionLogica uint) (int, error) {
-	indices, _ := funciones.TraducirDireccionLogica(direccionLogica)
+func AccederATablaPaginasDesdeFisica(PID uint, idTablaNivel1 int, direccionFisica uint) (int, error) {
+	tamanioPagina := uint(variables.MemoryConfig.PageSize)
+	numeroPagina := direccionFisica / tamanioPagina
 
+	indices, _ := funciones.TraducirDireccionLogica(numeroPagina)
 	tablaActual := variables.Tablas[idTablaNivel1]
+
 	if tablaActual == nil {
 		return -1, fmt.Errorf("tabla con ID %d no existe", idTablaNivel1)
 	}
 
 	for nivel, indice := range indices {
+		// Simulamos el retardo de acceso a cada nivel
+		time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
+
 		if indice >= len(tablaActual.Entradas) {
 			return -1, fmt.Errorf("índice fuera de rango en nivel %d", nivel)
 		}
@@ -55,16 +70,14 @@ func AccederATablaPaginas(idTablaNivel1 int, direccionLogica uint) (int, error) 
 				nuevaTablaID := funciones.CrearTabla()
 				entrada.SiguienteNivel = variables.Tablas[nuevaTablaID]
 				entrada.Presente = true
-				return nuevaTablaID, nil
 			}
-			tablaActual = entrada.SiguienteNivel // bajás un nivel
+			tablaActual = entrada.SiguienteNivel
 		} else {
 			if entrada.NumeroMarco == -1 {
-				return -1, fmt.Errorf("el marco de memoria no está asignado")
+				return -1, fmt.Errorf("el marco no está asignado")
 			}
 			return entrada.NumeroMarco, nil
 		}
-		fmt.Printf("Nivel actual: %v y Indice: %v\n", nivel, indice)
 	}
 
 	return -1, fmt.Errorf("no se pudo acceder a la tabla de páginas")

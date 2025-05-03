@@ -2,11 +2,12 @@ package handlers
 
 import (
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
-	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"log"
 	"net/http"
 	"strconv"
+
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
 /*HandleInstructionRequest Manejar pedido de instruccion de la CPU*/
@@ -42,8 +43,10 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 		log.Printf("##PID: %v - Obtener instruccion: %v - Instrucción: %v\n", pid, pc, instruccion)
 
 		answer := globals.RespuestaInstruccion{
-			PID:         uint(pid),
-			PC:          uint(pc),
+			InterfazProceso: globals.InterfazProceso{
+				PID: uint(pid),
+				PC:  uint(pc),
+			},
 			Instruccion: instruccion,
 		}
 		jsonR.RespondWithJSON(w, http.StatusOK, answer)

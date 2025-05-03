@@ -1,20 +1,20 @@
 package handlers
 
 import (
-	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
-	"github.com/sisoputnfrba/tp-golang/memoria/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
+	"io"
 	"log"
 	"net/http"
 	"strconv"
+
+	"github.com/sisoputnfrba/tp-golang/memoria/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
 func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 
 	PIDstr := query.Get("PID")
-	direccionStr := query.Get("direccionLogica")
-	valorStr := query.Get("valor")
+	direccionStr := query.Get("direccionFisica")
 
 	PID, err := strconv.Atoi(PIDstr)
 	if err != nil {
@@ -22,27 +22,35 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	direccion, err := strconv.Atoi(direccionStr)
+	direccionFisica, err := strconv.Atoi(direccionStr)
 	if err != nil {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "Dirección inválida")
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Dirección física inválida")
 		return
 	}
 
-	if len(valorStr) != 1 {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "El valor debe ser un solo byte")
-		return
-	}
-	valor := valorStr[0]
-
-	direccionFisica, err := funciones.ResolverDireccionFisica(uint(PID), uint(direccion))
+	valores, err := io.ReadAll(r.Body)
+	defer r.Body.Close()
 	if err != nil {
-		jsonR.RespondWithError(w, http.StatusInternalServerError, err.Error())
+		jsonR.RespondWithError(w, http.StatusInternalServerError, "No se pudo leer el cuerpo del request")
 		return
 	}
 
-	variables.UserMemory.Memory[direccionFisica] = valor
+	if len(valores) == 0 {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "No se recibió ningún valor para escribir")
+		return
+	}
 
-	log.Printf("##PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, 1)
+	// Validación opcional de overflow de memoria
+	if direccionFisica+len(valores) > len(variables.UserMemory.Memory) {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "La escritura excede los límites de memoria")
+		return
+	}
+
+	for i, b := range valores {
+		variables.UserMemory.Memory[direccionFisica+i] = b
+	}
+
+	log.Printf("##PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, len(valores))
 
 	jsonR.RespondWithJSON(w, http.StatusOK, "OK")
 }

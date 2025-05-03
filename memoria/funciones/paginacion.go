@@ -2,9 +2,10 @@ package funciones
 
 import (
 	"fmt"
+	"math"
+
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
-	"math"
 )
 
 // CrearTablasParaProceso crea la tabla raíz para un nuevo proceso.

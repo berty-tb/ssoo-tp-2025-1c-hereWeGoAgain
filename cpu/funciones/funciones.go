@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
@@ -137,7 +139,7 @@ func Decode(respuestaInstruccion globals.RespuestaInstruccion) (globals.Instrucc
 	codigo := interfazInstruccion[0]
 	argumentos := interfazInstruccion[1:]
 
-	instr, existe := variables.SetDeInstrucciones[codigo]
+	instr, existe := SetDeInstrucciones[codigo]
 	if !existe {
 		return globals.Instruccion{}, respuestaInstruccion.InterfazProceso, fmt.Errorf("instrucción '%s' no reconocida", codigo)
 	}
@@ -160,6 +162,10 @@ func Decode(respuestaInstruccion globals.RespuestaInstruccion) (globals.Instrucc
 func Execute(instruccionDecodificada globals.Instruccion, interfazProceso globals.InterfazProceso) error {
 	// TODO: Implementar logica para ejecutar instruccion
 	cpu := &variables.CPUConfig
+
+	// log obligatiorio
+	log.Printf("## PID: %d - Ejecutando: %s - %s", interfazProceso.PID, instruccionDecodificada.Codigo, instruccionDecodificada.Argumentos)
+
 	instruccionDecodificada.Handler(cpu, interfazProceso, instruccionDecodificada.Argumentos)
 
 	if instruccionDecodificada.Codigo == "" {
@@ -167,8 +173,165 @@ func Execute(instruccionDecodificada globals.Instruccion, interfazProceso global
 		return fmt.Errorf("instrucción vacía")
 	}
 
-	// log obligatiorio
-	log.Printf("## PID: %d - Ejecutando: %s - %s", interfazProceso.PID, instruccionDecodificada.Codigo, instruccionDecodificada.Argumentos)
+	return nil
+}
 
+func SolicitarDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
+	url := fmt.Sprintf("http://%s:%d/resolverDireccionFisica?PID=%d&direccionLogica=%d",
+		variables.CPUConfig.IpMemory,
+		variables.CPUConfig.PortMemory,
+		pid,
+		direccionLogica)
+
+	resp, err := http.Get(url)
+	if err != nil {
+		log.Printf("Error al solicitar resolución de dirección física: %v", err)
+		return 0, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return 0, fmt.Errorf("memoria respondió error: %s", string(body))
+	}
+
+	var direccionFisica uint
+	if err := json.NewDecoder(resp.Body).Decode(&direccionFisica); err != nil {
+		return 0, fmt.Errorf("error al decodificar respuesta: %v", err)
+	}
+
+	return direccionFisica, nil
+}
+
+//A
+//A
+//A
+//A
+//A
+//A
+
+func NoopHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+	log.Printf("Ejecutando NOOP...")
+	interfazProceso.PC++
+	return nil
+}
+
+func WriteHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+
+	direccionLogica := Argumentos[0]
+	datos := Argumentos[1]
+
+	fmt.Printf("1")
+
+	direccionLog, err := strconv.ParseUint(direccionLogica, 10, 32)
+
+	if err != nil {
+		return fmt.Errorf("error parsing dirección lógica: %v", err)
+	}
+
+	fmt.Printf("2")
+
+	direccionFisica, err := SolicitarDireccionFisica(interfazProceso.PID, uint(direccionLog))
+
+	if err != nil {
+		return fmt.Errorf("error traduciendo dirección lógica: %v", err)
+	}
+
+	fmt.Printf("3")
+
+	fmt.Printf("HASTA ACA LLEGO\n")
+
+	err = enviarSolicitudDeEscritura(interfazProceso.PID, direccionFisica, []byte(datos))
+	if err != nil {
+		return fmt.Errorf("error enviando solicitud de escritura: %v", err)
+	}
+
+	log.Printf("PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%s> - Valor: <%s>", interfazProceso.PID, strconv.FormatUint(uint64(direccionFisica), 10), datos)
+
+	return nil
+}
+
+func enviarSolicitudDeEscritura(PID uint, direccionFisica uint, valor []byte) error {
+	url := fmt.Sprintf("http://%s:%d/escribir?PID=%d&direccionFisica=%s", variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory, PID, strconv.FormatUint(uint64(direccionFisica), 10))
+
+	_, err := http.Post(url, "application/octet-stream", bytes.NewBuffer(valor))
+	if err != nil {
+		log.Printf("Error enviando solicitud de escritura: %v", err)
+		return err
+	}
+
+	return nil
+}
+
+func ReadHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+	direccionLogica := Argumentos[0]
+	tamaniostr := Argumentos[1]
+
+	direccionLog, err := strconv.ParseUint(direccionLogica, 10, 32)
+
+	if err != nil {
+		return fmt.Errorf("error parsing dirección lógica: %v", err)
+	}
+
+	tamanio, err := strconv.ParseUint(tamaniostr, 10, 32)
+
+	if err != nil {
+		return fmt.Errorf("error parsing tamaño: %v", err)
+	}
+
+	direccionFisica, err := SolicitarDireccionFisica(interfazProceso.PID, uint(direccionLog))
+	if err != nil {
+		return fmt.Errorf("error traduciendo dirección lógica: %v", err)
+	}
+
+	valorLeido, err := enviarSolicitudDeLectura(interfazProceso.PID, direccionFisica, uint(tamanio))
+	if err != nil {
+		return fmt.Errorf("error escribiendo en memoria: %v", err)
+	}
+
+	// log obligatorio
+	log.Printf("PID: <%d> - Acción: LEER - Dirección Física: <%d> - Valor: <%s>", interfazProceso.PID, direccionFisica, string(valorLeido))
+	return nil
+}
+
+func enviarSolicitudDeLectura(PID uint, direccionFisica uint, tamanio uint) ([]byte, error) {
+	url := fmt.Sprintf("http://%s:%d/lectura?PID=%d&direccionFisica=%d&tamanio=%d", variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory, PID, direccionFisica, tamanio)
+
+	resp, err := http.Get(url)
+	if err != nil {
+		log.Printf("Error enviando solicitud de lectura: %v", err)
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		log.Printf("Error en la respuesta de lectura: %s", resp.Status)
+		return nil, fmt.Errorf("error en la respuesta de lectura: %s", resp.Status)
+	}
+
+	var respuesta struct {
+		Valor string `json:"valor"`
+	}
+	err_decodificacion := json.NewDecoder(resp.Body).Decode(&respuesta)
+	if err_decodificacion != nil {
+		log.Printf("Error decodificando la respuesta JSON: %v", err)
+		return nil, err
+	}
+
+	return []byte(respuesta.Valor), nil
+}
+
+func GotoHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+	parsedValue, err := strconv.ParseUint(Argumentos[0], 10, 32)
+	if err != nil {
+		return fmt.Errorf("error parsing Argumentos[0] to uint: %v", err)
+	}
+	interfazProceso.PC = uint(parsedValue)
+	log.Printf("Ejecutando GOTO a la dirección %d", interfazProceso.PC)
+	return nil
+}
+
+func IOHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+	//TODO: implementar lógica real
 	return nil
 }

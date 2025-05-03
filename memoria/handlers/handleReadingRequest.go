@@ -1,47 +1,51 @@
 package handlers
 
 import (
-	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
-	"github.com/sisoputnfrba/tp-golang/memoria/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"log"
 	"net/http"
 	"strconv"
+
+	"github.com/sisoputnfrba/tp-golang/memoria/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
 func HandlerLecturaMemoria(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 
 	PIDstr := query.Get("PID")
-	direccionStr := query.Get("direccionLogica")
+	direccionStr := query.Get("direccionFisica")
+	tamanioStr := query.Get("tamanio")
 
 	PID, err := strconv.ParseUint(PIDstr, 10, 32)
-
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
 		return
 	}
 
-	direccion, err := strconv.ParseUint(direccionStr, 10, 32)
+	direccionFisica, err := strconv.ParseUint(direccionStr, 10, 32)
 	if err != nil {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "Dirección inválida")
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Dirección física inválida")
 		return
 	}
 
-	direccionFisica, err := funciones.ResolverDireccionFisica(uint(PID), uint(direccion))
-	if err != nil {
-		jsonR.RespondWithError(w, http.StatusInternalServerError, err.Error())
+	tamanio, err := strconv.ParseUint(tamanioStr, 10, 32)
+	if err != nil || tamanio == 0 {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Tamaño inválido o cero")
 		return
 	}
 
-	if direccionFisica >= uint(len(variables.UserMemory.Memory)) {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "Acceso fuera del rango de memoria")
+	memoria := variables.UserMemory.Memory
+	inicio := uint(direccionFisica)
+	final := inicio + uint(tamanio)
+
+	if final > uint(len(memoria)) {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Lectura fuera del rango de memoria")
 		return
 	}
 
-	valor := variables.UserMemory.Memory[direccionFisica]
+	valor := memoria[inicio:final]
 
-	log.Printf("##PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, 1)
+	log.Printf("##PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, tamanio)
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"valor": string(valor)})
 }
