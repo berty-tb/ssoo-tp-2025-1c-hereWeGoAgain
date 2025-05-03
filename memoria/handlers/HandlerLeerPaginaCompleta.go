@@ -1,0 +1,57 @@
+package handlers
+
+import (
+	"github.com/sisoputnfrba/tp-golang/memoria/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
+	"log"
+	"net/http"
+	"strconv"
+)
+
+func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+
+	PIDstr := query.Get("PID")
+	dirFisicaStr := query.Get("direccionFisica")
+
+	PID, err := strconv.Atoi(PIDstr)
+
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
+		return
+	}
+
+	_, ok := variables.Procesos[uint(PID)]
+	if !ok {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "No hay proceso asociado al PID")
+		return
+	}
+
+	dirFisica, err := strconv.Atoi(dirFisicaStr)
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Dirección física inválida")
+		return
+	}
+
+	tamPagina := variables.MemoryConfig.PageSize
+
+	// Verificar que sea la dirección del inicio de la página
+	if dirFisica%tamPagina != 0 {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "La dirección no corresponde al inicio de una página")
+		return
+	}
+
+	mem := variables.UserMemory.Memory
+
+	// Verificamos que no se salga del rango de memoria
+	if dirFisica+tamPagina > len(mem) {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Lectura fuera del rango de memoria")
+		return
+	}
+
+	pagina := mem[dirFisica : dirFisica+tamPagina]
+
+	log.Printf("##PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", PID, dirFisica, len(pagina))
+
+	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"pagina": string(pagina)})
+}

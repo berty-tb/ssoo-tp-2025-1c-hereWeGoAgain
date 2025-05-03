@@ -2,101 +2,58 @@ package funciones
 
 import (
 	"bufio"
-	"encoding/json"
 	"fmt"
-	"net/http"
+	"log"
 	"os"
-	"strconv"
-
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
-	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
-// Iniciar proceso
-func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.ResponseWriter, r *http.Request) {
-	return func(w http.ResponseWriter, r *http.Request) {
-		type parameters struct {
-			PID uint `json:"PID"`
-		}
-
-		decoder := json.NewDecoder(r.Body)
-
-		params := parameters{}
-		err := decoder.Decode(&params)
-		if err != nil {
-			jsonR.RespondWithError(w, 400, "Error al decodificar el mensaje")
-		}
-
-		LeerPseudocodigo(params.PID, instrucciones)
-
-		type paramResponse struct {
-			PID    uint   `json:"PID"`
-			Estado string `json:"Estado"`
-		}
-
-		var process paramResponse = paramResponse{PID: params.PID, Estado: "NEW"}
-		answer, err := json.Marshal(process)
-
-		if err != nil {
-			jsonR.RespondWithError(w, 400, fmt.Sprintf("Error al codificar el mensaje: %s", err.Error()))
-			return
-		}
-
-		// TODO:
-		//QUIERO CAMBIAR ESTO PARA UTILIZAR LA FUNCION RESPONDER CON JSON
-		//jsonR.RespondWithJSON(w, http.StatusOK, answer) -> Hay que crear una funcion que cambie el formato json!!!!!
-		w.WriteHeader(http.StatusOK)
-		w.Write(answer)
-	}
-}
-
-/*
-Funcion para leer el pseudocodigo de un archivo y cargar instrucciones en un map
-
-	asumimos que existirá un directorio donde cada archivo será un pseudocódigo asociado a un pid
-	el nombre del archivo será pseudocodigo_<pid>.txt
-	por ejemplo: pseudocodigo_1.txt, pseudocodigo_2.txt, etc.
-*/
-func LeerPseudocodigo(pid uint, memoria map[uint][]string) error {
-	fileName := fmt.Sprintf("pseudocodigo_%d.txt", pid)
-
-	file, err := os.Open(fileName)
+// LeerPseudocodigo Funcion para leer el pseudocodigo de un archivo y cargar instrucciones en un map
+func LeerPseudocodigo(pid uint, path string, memoria map[uint][]string) error {
+	file, err := os.Open(path)
 	if err != nil {
-		fmt.Printf("[ERROR] PID: %d - Error al abrir el archivo %s: %s\n", pid, fileName, err.Error())
+		fmt.Printf("[ERROR] PID: %d - Error al abrir el archivo %s: %s\n", pid, path, err.Error())
 		return err
 	}
 	defer file.Close()
 
-	var instrucciones []string
-	scanner := bufio.NewScanner(file) // devuelve las lineas del file hasta cada salto de linea
-	for scanner.Scan() {
-		instrucciones = append(instrucciones, scanner.Text())
-	}
-
-	if err := scanner.Err(); err != nil {
+	instrucciones, err := leerInstruccionesDelArchivo(file)
+	if err != nil {
 		return err
 	}
 
 	fmt.Printf("[DEBUG] PID: %d - Instrucciones cargadas (%d): %v\n", pid, len(instrucciones), instrucciones)
 
-	memoria[pid] = instrucciones // ✅ Cargamos el slice en el map
+	memoria[pid] = instrucciones
 	return nil
 }
 
-/*Manejar pedido de instruccion de la CPU*/
-func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWriter, r *http.Request) {
-	return func(w http.ResponseWriter, r *http.Request) {
-		query := r.URL.Query()
+func leerInstruccionesDelArchivo(file *os.File) ([]string, error) {
+	var instrucciones []string
+	scanner := bufio.NewScanner(file)
 
-		pidStr := query.Get("PID")
-		pcStr := query.Get("PC")
+	for scanner.Scan() {
+		instrucciones = append(instrucciones, scanner.Text())
+	}
 
-		pid, err1 := strconv.Atoi(pidStr)
-		pc, err2 := strconv.Atoi(pcStr)
+	if err := scanner.Err(); err != nil {
+		log.Printf("[ERROR] Error al leer el archivo: %s\n", err.Error())
+		return nil, err
+	}
 
-		if err1 != nil || err2 != nil {
-			jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar el mensaje")
-			return
+	return instrucciones, nil
+}
+
+// CORREGIR ESTA FUNCIÓN
+/*
+func inicializarMarcos() {
+	numMarcos := variables.MemoryConfig.MemorySize / variables.MemoryConfig.PageSize
+	variables.Marcos = make([]globals.Frame, numMarcos)
+
+	for i := 0; i < numMarcos; i++ {
+		variables.Marcos[i] = globals.Frame{
+			ID:      i,
+			Ocupado: false, // Inicialmente todos los marcos están libres
+
 		}
 
 		instrucciones, error := memoria[uint(pid)]
@@ -130,3 +87,4 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 		// jsonR.RespondWithJSON(w, 200, answer)
 	}
 }
+*/

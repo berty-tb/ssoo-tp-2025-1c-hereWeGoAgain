@@ -43,7 +43,7 @@ func ConectarKernel(id string) {
 
 }
 
-// Enviar informacion al kernel
+// EnviarInterfaz Enviar informacion al kernel
 func EnviarInterfaz(body []byte) error {
 	url := fmt.Sprintf("http://%s:%d/conectarInterfazCPU", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
 
