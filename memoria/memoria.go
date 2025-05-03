@@ -32,6 +32,10 @@ func main() {
 	mux.HandleFunc("GET /instrucciones", handlers.HandleInstructionRequest(variables.Instrucciones))
 	mux.HandleFunc("GET /tabla-siguiente", handlers.HandleObtenerTabla)
 	mux.HandleFunc("GET /acceso-tablas", handlers.HandlerAccesoTabla)
+	mux.HandleFunc("GET /lectura", handlers.HandlerLecturaMemoria)
+	mux.HandleFunc("GET /lecturaCompleta", handlers.HandlerLeerPaginaCompleta)
+	mux.HandleFunc("POST /escritura", handlers.HandlerEscrituraMemoria)
+	mux.HandleFunc("POST /escrituraCompleta", handlers.HandlerActualizarPagina)
 	//TODO: mux.HandleFunc("POST /dump", funciones.HandleDumpProccess)
 
 	//Iniciar servidor

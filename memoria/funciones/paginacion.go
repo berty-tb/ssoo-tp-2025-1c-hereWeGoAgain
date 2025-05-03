@@ -43,15 +43,13 @@ func CrearTabla() int {
 }
 
 // ResolverDireccionFisica traduce una dirección lógica en una dirección física real.
-func ResolverDireccionFisica(pid uint, direccionLogica uint) (direccionFisica uint, err error) {
+func ResolverDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
 	proceso, ok := variables.Procesos[pid]
 	if !ok {
 		return 0, fmt.Errorf("proceso %d no encontrado", pid)
 	}
 
-	tablaActualID := proceso.TablaRaizID
-	tablaActual := variables.Tablas[tablaActualID]
-
+	tablaActual := variables.Tablas[proceso.TablaRaizID]
 	indices, desplazamiento := TraducirDireccionLogica(direccionLogica)
 	tamanioPagina := variables.MemoryConfig.PageSize
 
@@ -62,33 +60,30 @@ func ResolverDireccionFisica(pid uint, direccionLogica uint) (direccionFisica ui
 
 		entrada := tablaActual.Entradas[indice]
 
+		// Si no está presente, puede implicar un page fault o asignación
 		if !entrada.Presente {
-			return 0, fmt.Errorf("página no presente: PID %d, nivel %d", pid, nivel)
+			if nivel < variables.MemoryConfig.NumberOfLevels-1 {
+				nuevaTablaID := CrearTabla()
+				entrada.SiguienteNivel = variables.Tablas[nuevaTablaID]
+				entrada.Presente = true
+			} else {
+				// Último nivel: asignar marco si no hay
+				marco, err := AsignarMarco()
+				if err != nil {
+					return 0, fmt.Errorf("no se pudo asignar marco: %v", err)
+				}
+				entrada.NumeroMarco = marco
+				entrada.Presente = true
+			}
 		}
 
 		if nivel < variables.MemoryConfig.NumberOfLevels-1 {
-			if entrada.SiguienteNivel == nil {
-				return 0, fmt.Errorf("tabla hija no existe en nivel %d", nivel)
-			}
 			tablaActual = entrada.SiguienteNivel
 		} else {
-			direccionFisica = uint(entrada.NumeroMarco)*uint(tamanioPagina) + desplazamiento
+			return uint(entrada.NumeroMarco)*uint(tamanioPagina) + desplazamiento, nil
 		}
 	}
-	return direccionFisica, nil
-}
-
-func ObtenerMarcoLibre() (int, error) {
-	numMarcos := len(variables.BitMap)
-
-	for i := 0; i < numMarcos; i++ {
-		if !variables.BitMap[i] {
-			variables.BitMap[i] = true
-			return i, nil
-		}
-	}
-
-	return -1, fmt.Errorf("no hay marcos libres")
+	return 0, fmt.Errorf("falló la resolución de dirección")
 }
 
 func TraducirDireccionLogica(direccionLogica uint) (indices []int, desplazamiento uint) {
@@ -113,4 +108,33 @@ func TraducirDireccionLogica(direccionLogica uint) (indices []int, desplazamient
 func HayMemoriaParaProceso(tamanioProceso uint) bool {
 	// Mock: siempre hay memoria
 	return true
+}
+
+func ObtenerMarcoLibre() (int, error) {
+	numMarcos := len(variables.BitMap)
+
+	for i := 0; i < numMarcos; i++ {
+		if !variables.BitMap[i] {
+			variables.BitMap[i] = true
+			return i, nil
+		}
+	}
+
+	return -1, fmt.Errorf("no hay marcos libres")
+}
+
+func AsignarMarco() (int, error) {
+	for i, ocupado := range variables.BitMap {
+		if !ocupado {
+			variables.BitMap[i] = true
+			return i, nil
+		}
+	}
+	return -1, fmt.Errorf("no hay marcos libres disponibles")
+}
+
+func LiberarMarco(nroMarco int) {
+	if nroMarco >= 0 && nroMarco < len(variables.BitMap) {
+		variables.BitMap[nroMarco] = false
+	}
 }
