@@ -28,6 +28,8 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Arg
 		return fmt.Errorf("error escribiendo en memoria: %v", err)
 	}
 
+	// Acá deberíamos hacer una query a Memoria para que haga efectiva la operación de escritura
+
 	// log obligatorio
 	log.Printf("PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%s> - Valor: <%s>", interfazProceso.PID, direccionFisica, datos)
 	interfazProceso.PC++
@@ -47,6 +49,8 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argu
 	if err != nil {
 		return fmt.Errorf("error escribiendo en memoria: %v", err)
 	}
+
+	// Acá deberíamos hacer una query a Memoria para que haga efectiva la operación de lectura
 
 	// log obligatorio
 	log.Printf("PID: <%d> - Acción: LEER - Dirección Física: <%s> - Valor: <%s>", interfazProceso.PID, direccionFisica, valorLeido)
