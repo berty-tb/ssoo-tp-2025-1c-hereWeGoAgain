@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
+	"github.com/sisoputnfrba/tp-golang/kernel/handlerIO"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
@@ -53,8 +54,8 @@ func main() {
 
 	//===============ENDPOINTS del Kernel================//
 
-	mux.HandleFunc("POST /conectarInterfaz", funciones.RecibirInfoIO)
-	mux.HandleFunc("POST /finIO", funciones.HandleFinIO)
+	mux.HandleFunc("POST /conectarInterfaz", handlerIO.RecibirInfoIO)
+	mux.HandleFunc("POST /finIO", handlerIO.HandleFinIO)
 	mux.HandleFunc("/message", globals.RecibirMensaje)
 	mux.HandleFunc("POST /conectarInterfazCPU", funciones.RecibirInterfazCPU)
 

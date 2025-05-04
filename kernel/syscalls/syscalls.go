@@ -9,6 +9,7 @@ import (
 
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
+	"github.com/sisoputnfrba/tp-golang/kernel/handlerIO"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
@@ -44,7 +45,7 @@ func IO(io string, useTime uint, proceso *structs.PCB) {
 	}
 
 	// Enviar solucitud a IO
-	funciones.EnviarSolicitudIO(variables.IOmodules[io], proceso.PID, int(useTime))
+	handlerIO.EnviarSolicitudIO(variables.IOmodules[io], proceso.PID, int(useTime))
 
 	variables.IOExecuting[io] = proceso
 
