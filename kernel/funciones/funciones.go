@@ -28,6 +28,11 @@ func PlanificarProceso(pathProceso string, tamanioProceso uint) {
 	// esto lo tomo como que llega un proceso a la cola de NEW
 	var newPCB structs.PCB
 	newPCB.PID = variables.PIDLibre
+	err := AgregarPCB(newPCB)
+	if err != nil {
+		log.Fatalf("Error al agregar PCB: %v", err)
+	}
+
 	variables.PIDLibre++
 	if len(cola.ColaNew.Items) == 0 {
 		err := SolicitarMemoria(pathProceso, tamanioProceso, newPCB.PID)
@@ -355,3 +360,23 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 // 	log.Printf("✅ PID %d movido a READY", body.PID)
 // 	w.WriteHeader(http.StatusOK)
 // }
+
+func BuscarPCB(pid uint) (*structs.PCB, error) {
+	for i := range variables.PCBsActivos {
+		if variables.PCBsActivos[i].PID == pid {
+			return &variables.PCBsActivos[i], nil
+		}
+	}
+	return nil, fmt.Errorf("PCB con PID %d no encontrado", pid)
+}
+
+func AgregarPCB(pcb structs.PCB) error {
+	for _, existingPCB := range variables.PCBsActivos {
+		if existingPCB.PID == pcb.PID {
+			return nil
+		}
+	}
+	// Si no existe, lo agrega
+	variables.PCBsActivos = append(variables.PCBsActivos, pcb)
+	return nil
+}

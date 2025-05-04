@@ -160,7 +160,6 @@ func Decode(respuestaInstruccion globals.RespuestaInstruccion) (globals.Instrucc
 }
 
 func Execute(instruccionDecodificada globals.Instruccion, interfazProceso globals.InterfazProceso) error {
-	// TODO: Implementar logica para ejecutar instruccion
 	cpu := &variables.CPUConfig
 
 	// log obligatiorio
@@ -252,7 +251,7 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Arg
 }
 
 func enviarSolicitudDeEscritura(PID uint, direccionFisica uint, valor []byte) error {
-	url := fmt.Sprintf("http://%s:%d/escribir?PID=%d&direccionFisica=%s", variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory, PID, strconv.FormatUint(uint64(direccionFisica), 10))
+	url := fmt.Sprintf("http://%s:%d/escritura?PID=%d&direccionFisica=%s", variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory, PID, strconv.FormatUint(uint64(direccionFisica), 10))
 
 	_, err := http.Post(url, "application/octet-stream", bytes.NewBuffer(valor))
 	if err != nil {
@@ -332,6 +331,35 @@ func GotoHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argu
 }
 
 func IOHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
-	//TODO: implementar lógica real
+
+	dispositivo := Argumentos[0]
+	tiempo, err := strconv.ParseUint(Argumentos[1], 10, 32)
+	if err != nil {
+		return fmt.Errorf("error parsing tiempo: %v", err)
+	}
+
+	err = enviarSyscallIO(dispositivo, uint(tiempo), interfazProceso)
+	if err != nil {
+		return fmt.Errorf("error enviando syscall IO: %v", err)
+	}
+
+	return nil
+}
+
+func enviarSyscallIO(dispositivo string, tiempo uint, interfazProceso globals.InterfazProceso) error {
+	url := fmt.Sprintf("http://%s:%d/syscallIO?dispositivo=%s&tiempo=%d&PID=%d&PC=%d", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, dispositivo, tiempo, interfazProceso.PID, interfazProceso.PC)
+
+	resp, err := http.Post(url, "application/octet-stream", nil)
+	if err != nil {
+		log.Printf("Error enviando solicitud de IO: %v", err)
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		log.Printf("Error en la respuesta de IO: %s", resp.Status)
+		return fmt.Errorf("error en la respuesta de IO: %s", resp.Status)
+	}
+
 	return nil
 }

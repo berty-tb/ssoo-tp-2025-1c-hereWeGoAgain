@@ -46,7 +46,7 @@ func main() {
 	/*
 		instruccion := globals.InterfazProceso{
 			PID: uint(0),
-			PC:  uint(1),
+			PC:  uint(2),
 		}
 
 		// Envío de instrucciones a la CPU
