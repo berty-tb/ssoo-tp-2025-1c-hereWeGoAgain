@@ -15,8 +15,27 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
+func HandlerINIT_PROC(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+
+	archivoPseudocodigo := query.Get("archivo")
+	tamanioProcesoStr := query.Get("tamanio")
+	tamanioProceso, err := strconv.Atoi(tamanioProcesoStr)
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Tamaño de proceso inválido")
+		return
+	}
+
+	if archivoPseudocodigo == "" {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Archivo de pseudocódigo inválido")
+		return
+	}
+
+	INIT_PROC(archivoPseudocodigo, uint(tamanioProceso))
+}
+
 func INIT_PROC(archivoPseudocodigo string, tamanioProceso uint) {
-	funciones.PlanificarProceso(archivoPseudocodigo, tamanioProceso)
+	funciones.PlanificarProceso(archivoPseudocodigo, tamanioProceso) // Revisar bien como funciona esto
 }
 
 func DUMP_MEMORY(pcb structs.PCB) {

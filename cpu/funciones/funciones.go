@@ -347,7 +347,7 @@ func IOHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argume
 }
 
 func enviarSyscallIO(dispositivo string, tiempo uint, interfazProceso globals.InterfazProceso) error {
-	url := fmt.Sprintf("http://%s:%d/syscallIO?dispositivo=%s&tiempo=%d&PID=%d&PC=%d", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, dispositivo, tiempo, interfazProceso.PID, interfazProceso.PC)
+	url := fmt.Sprintf("http://%s:%d/syscall/IO?dispositivo=%s&tiempo=%d&PID=%d&PC=%d", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, dispositivo, tiempo, interfazProceso.PID, interfazProceso.PC)
 
 	resp, err := http.Post(url, "application/octet-stream", nil)
 	if err != nil {
@@ -359,6 +359,39 @@ func enviarSyscallIO(dispositivo string, tiempo uint, interfazProceso globals.In
 	if resp.StatusCode != http.StatusOK {
 		log.Printf("Error en la respuesta de IO: %s", resp.Status)
 		return fmt.Errorf("error en la respuesta de IO: %s", resp.Status)
+	}
+
+	return nil
+}
+
+func INIT_PROC_Handler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+	archivo := Argumentos[0]
+	tamanio, err := strconv.ParseUint(Argumentos[1], 10, 32)
+	if err != nil {
+		return fmt.Errorf("error parsing tamaño: %v", err)
+	}
+	// Enviar la syscall INIT_PROC a Kernel
+	err = enviarSyscallINIT_PROC(archivo, uint(tamanio))
+	if err != nil {
+		return fmt.Errorf("error enviando syscall INIT_PROC: %v", err)
+	}
+
+	return nil
+}
+
+func enviarSyscallINIT_PROC(archivo string, tamanio uint) error {
+	url := fmt.Sprintf("http://%s:%d/syscall/INIT_PROC?archivo=%s&tamanio=%d", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, archivo, tamanio)
+
+	resp, err := http.Post(url, "application/json", nil)
+	if err != nil {
+		log.Printf("Error enviando syscall INIT_PROC: %v", err)
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		log.Printf("Error en la respuesta de INIT_PROC: %s", resp.Status)
+		return fmt.Errorf("error en la respuesta de INIT_PROC: %s", resp.Status)
 	}
 
 	return nil

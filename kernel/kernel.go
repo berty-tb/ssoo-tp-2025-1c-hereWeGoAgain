@@ -58,7 +58,8 @@ func main() {
 	mux.HandleFunc("POST /finIO", funciones.HandleFinIO)
 	mux.HandleFunc("/message", globals.RecibirMensaje)
 	mux.HandleFunc("POST /conectarInterfazCPU", funciones.RecibirInterfazCPU)
-	mux.HandleFunc("POST /syscallIO", syscalls.HandlerIO)
+	mux.HandleFunc("POST /syscall/IO", syscalls.HandlerIO)
+	mux.HandleFunc("POST /syscall/INIT_PROC", syscalls.HandlerINIT_PROC)
 
 	//===============Iniciar servidor================//
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
