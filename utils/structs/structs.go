@@ -1,10 +1,10 @@
 package structs
 
-type Proceso struct {
+/*type Proceso struct {
 	PCB
 	path    string
 	tamanio uint
-}
+}comentado para evitar warnings*/
 
 type PCB struct {
 	PID uint
