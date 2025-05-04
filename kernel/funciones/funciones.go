@@ -9,7 +9,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/sisoputnfrba/tp-golang/kernel/FIFO"
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
@@ -24,7 +23,8 @@ func VerificarEIniciar() {
 	}
 }
 
-func PlanificarProceso(pathProceso string, tamanioProceso uint) {
+// ORIGINAL
+/*func PlanificarProceso(pathProceso string, tamanioProceso uint) {
 	// esto lo tomo como que llega un proceso a la cola de NEW
 	var newPCB structs.PCB
 	newPCB.PID = variables.PIDLibre
@@ -61,6 +61,7 @@ func PlanificarProceso(pathProceso string, tamanioProceso uint) {
 
 	}
 
+
 	// Intentar mover procesos de READY a EXEC (corto plazo)
 	// FIFO
 	if len(cola.ColaReady.Items) != 0 {
@@ -89,7 +90,57 @@ func PlanificarProceso(pathProceso string, tamanioProceso uint) {
 			log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
 		}
 	}
+}*/
+
+// REFACTOR (work in progress)
+func PlanificarProceso(pathProceso string, tamanioProceso uint) {
+	AgregarAColaNew(pathProceso, tamanioProceso)
 }
+
+func AgregarAColaNew(pathProceso string, tamanioProceso uint) {
+	newPCB := structs.PCB{
+		PID: variables.PIDLibre,
+		PC:  0,
+		ME:  structs.MetricasEstado{},
+		MT:  structs.MetricasTemporales{},
+	}
+	variables.PIDLibre++
+	newPCB.ME.TimesNew++
+	if len(cola.ColaNew.Items) == 0 {
+		if !SolicitarMemoria(pathProceso, tamanioProceso, newPCB.PID) {
+			newPCB.ME.TimesReady++
+			cola.SetReady(newPCB)
+			log.Printf("## (%d) Pasa del estado NEW al estado READY", newPCB.PID)
+		} else {
+			cola.Queue(newPCB)
+			log.Printf("## (%d) Se crea el proceso - Estado: NEW", newPCB.PID)
+		}
+	} else {
+		// Insertar en la cola según el algoritmo configurado
+		switch variables.KernelConfig.SchedulerAlgorithm {
+		case "FIFO":
+			cola.Queue(newPCB)
+		case "PCMP":
+			// TODO
+			// cola.InsertarOrdenadoPorTamanio(newPCB, tamanioProceso)
+		default:
+			log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
+		}
+		log.Printf("## (%d) Se agrega a la cola NEW", newPCB.PID)
+	}
+}
+
+func IntentarInicializarDesdeColaNew() {
+	// TODO
+	// lo que esta en cola new intentar pasarlo a ready solicitando memoria
+	// algo del estilo:
+	// proceso, _ := cola.Dequeue(cola.ColaNew) y tratar de inicializar ese proceso
+}
+
+// FIN REFACTOR (work in progress)
+// TODO
+// rever struct de proceso, agregarle el tamanio y el path? o mapear por el PID?
+// agregar PCMP para planificar y evitar el switch
 
 func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error bool) {
 	// URL del endpoint
