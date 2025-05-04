@@ -9,7 +9,9 @@ import (
 	"os"
 	"time"
 
+	"github.com/sisoputnfrba/tp-golang/kernel/PMCP"
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
+	"github.com/sisoputnfrba/tp-golang/kernel/syscalls"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
@@ -30,137 +32,40 @@ func EsperarInicio() {
 	fmt.Println("Inicialización exitosa")
 }
 
-// ORIGINAL
-/*func PlanificarProceso(pathProceso string, tamanioProceso uint) {
-	// esto lo tomo como que llega un proceso a la cola de NEW
-	var newPCB structs.PCB
-	newPCB.PID = variables.PIDLibre
-	variables.PIDLibre++
-
-	// Incrementar la métrica de estado NEW
-	newPCB.ME.TimesNew++
-
-	// Si la cola NEW está vacía, se intenta mover directamente a READY (largo plazo)
-	// agregué logs obligatorios
-	if len(cola.ColaNew.Items) == 0 {
-		err := SolicitarMemoria(pathProceso, tamanioProceso, newPCB.PID)
-		if !err {
-			// Incrementar la métrica de estado READY
-			newPCB.ME.TimesReady++
-			cola.SetReady(newPCB)
-			log.Printf("## (%d) Pasa del estado NEW al estado READY", newPCB.PID)
-		} else {
-			// esperar a que finalice el proceso actual para inicializar mas
-			cola.Queue(newPCB) // lo agrego para que espere en la cola de new
-			log.Printf("## (%d) Se crea el proceso - Estado: NEW", newPCB.PID)
-		}
-		// Si la cola NO está vacía, se planifica con el algoritmo correspondiente
-		// FIFO o PMCP ??
-	} else {
-		switch variables.KernelConfig.SchedulerAlgorithm {
-		case "FIFO":
-			FIFO.Planificar(newPCB)
-		case "PCMP":
-			// TODO: lógica algoritmo PCMP
-		default:
-			log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
-		}
-
-	}
-
-
-	// Intentar mover procesos de READY a EXEC (corto plazo)
-	// FIFO
-	if len(cola.ColaReady.Items) != 0 {
-
-		switch variables.KernelConfig.SchedulerAlgorithm {
-		case "FIFO":
-			proceso, ok := cola.Dequeue(cola.ColaReady)
-			if ok {
-				proceso.ME.TimesExec++ // Incrementar la métrica de estado EXEC
-				cola.SetExec(proceso)
-				log.Printf("## (%d) Pasa del estado READY al estado EXEC", proceso.PID)
-
-				// Enviar el proceso a CPU
-				interfazProceso := globals.InterfazProceso{
-					PID: proceso.PID,
-					PC:  proceso.PC,
-				}
-				EnviarInterfazProceso(interfazProceso)
-			}
-
-		case "SJF":
-			// TODO: lógica algoritmo SJF
-		case "SRT":
-			// TODO: lógica algoritmo SRT
-		default:
-			log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
-		}
-	}
-}*/
-
-// REFACTOR (work in progress)
-func PlanificarProceso(pathProceso string, tamanioProceso uint) {
-	AgregarAColaNew(pathProceso, tamanioProceso)
+func InicializarYPlanificarProceso(pathProceso string, tamanioProceso uint) {
+	proceso := syscalls.INIT_PROC(pathProceso, tamanioProceso)
+	AgregarAColaNew(proceso)
 }
 
-func AgregarAColaNew(pathProceso string, tamanioProceso uint) {
-	newPCB := structs.PCB{
-		PID: variables.PIDLibre,
-		PC:  0,
-		ME:  structs.MetricasEstado{},
-		MT:  structs.MetricasTemporales{},
-	}
-	proceso := structs.Proceso{
-		PCB:  newPCB,
-		Path: pathProceso,
-		Size: tamanioProceso,
-	}
-	variables.PIDLibre++
-	newPCB.ME.TimesNew++
+func AgregarAColaNew(proceso structs.Proceso) {
 	if len(cola.ColaNew.Items) == 0 {
-		if !SolicitarMemoria(pathProceso, tamanioProceso, newPCB.PID) {
-			newPCB.ME.TimesReady++
-			cola.SetReady(proceso.PCB)
-			log.Printf("## (%d) Pasa del estado NEW al estado READY", newPCB.PID)
-		} else {
-			cola.Queue(proceso)
-			log.Printf("## (%d) Se crea el proceso - Estado: NEW", newPCB.PID)
-		}
-	} else {
-		// Insertar en la cola según el algoritmo configurado
-		switch variables.KernelConfig.SchedulerAlgorithm {
-		case "FIFO":
-			cola.Queue(proceso)
-		case "PCMP":
-			// TODO
-			// cola.InsertarOrdenadoPorTamanio(newPCB, tamanioProceso)
-		default:
-			log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
-		}
-		log.Printf("## (%d) Se agrega a la cola NEW", newPCB.PID)
-	}
-}
-
-func IntentarInicializarDesdeColaNew() {
-	for len(cola.ColaNew.Items) > 0 {
-		proceso, _ := cola.DequeueNew()
 		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
 			proceso.PCB.ME.TimesReady++
 			cola.SetReady(proceso.PCB)
+			log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
 			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
 		} else {
-			cola.Queue(proceso) // Reinsertar en la cola si no hay espacio
-			log.Printf("## (%d) No hay espacio en memoria, se mantiene en NEW", proceso.PCB.PID)
-			break
+			// esperar a que finalice el proceso actual para inicializar mas
+			cola.Queue(proceso) // lo agrego para que espere en la cola de new, entra primero no importa el algoritmo porque la cola está vacía
+			log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
 		}
+	} else {
+		InsertarPorAlgoritmo(proceso)
+		log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
 	}
+	proceso.PCB.ME.TimesNew++
 }
 
-// FIN REFACTOR (work in progress)
-// TODO
-// rever struct de proceso, agregarle el tamanio y el path? o mapear por el PID?
-// agregar PCMP para planificar y evitar el switch
+func InsertarPorAlgoritmo(proceso structs.Proceso) {
+	switch variables.KernelConfig.SchedulerAlgorithm {
+	case "FIFO":
+		cola.Queue(proceso)
+	case "PMCP":
+		PMCP.InsertarOrdenadoPorTamanio(proceso)
+	default:
+		log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
+	}
+}
 
 func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error bool) {
 	// URL del endpoint
@@ -199,6 +104,21 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error 
 		return false
 	} else {
 		return true
+	}
+}
+
+func IntentarInicializarDesdeColaNew() {
+	for len(cola.ColaNew.Items) > 0 {
+		proceso, _ := cola.DequeueNew()
+		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
+			proceso.PCB.ME.TimesReady++
+			cola.SetReady(proceso.PCB)
+			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
+		} else {
+			cola.Queue(proceso) // Reinsertar en la cola si no hay espacio
+			log.Printf("## (%d) No hay espacio en memoria, se mantiene en NEW", proceso.PCB.PID)
+			break
+		}
 	}
 }
 
@@ -287,3 +207,33 @@ func FinalizarProceso(pid uint) {
 		//loggear metricas de estado
 	}
 }
+
+//esto estaba en planificar proceso, no sé dónde ponerlo así que lo dejo acá
+/*// Intentar mover procesos de READY a EXEC (corto plazo)
+// FIFO
+	if len(cola.ColaReady.Items) != 0 {
+
+		switch variables.KernelConfig.SchedulerAlgorithm {
+		case "FIFO":
+			proceso, ok := cola.Dequeue(cola.ColaReady)
+			if ok {
+				proceso.ME.TimesExec++ // Incrementar la métrica de estado EXEC
+				cola.SetExec(proceso)
+				log.Printf("## (%d) Pasa del estado READY al estado EXEC", proceso.PID)
+
+				// Enviar el proceso a CPU
+				interfazProceso := globals.InterfazProceso{
+					PID: proceso.PID,
+					PC:  proceso.PC,
+				}
+				EnviarInterfazProceso(interfazProceso)
+			}
+
+		case "SJF":
+			// TODO: lógica algoritmo SJF
+		case "SRT":
+			// TODO: lógica algoritmo SRT
+		default:
+			log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
+		}
+	}*/

@@ -44,7 +44,7 @@ func main() {
 	)
 
 	//===============Planifico el archivo pasado por parámetro================//
-	funciones.PlanificarProceso(procesoInicial, tamanioProceso)
+	funciones.InicializarYPlanificarProceso(procesoInicial, tamanioProceso)
 
 	//===============Envío de mensajes y peticiones================//
 	//globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")

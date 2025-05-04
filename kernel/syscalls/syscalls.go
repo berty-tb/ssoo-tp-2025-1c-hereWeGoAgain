@@ -8,14 +8,25 @@ import (
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
-	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/handlerIO"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
-func INIT_PROC(archivoPseudocodigo string, tamanioProceso uint) {
-	funciones.PlanificarProceso(archivoPseudocodigo, tamanioProceso)
+func INIT_PROC(path string, size uint) structs.Proceso {
+	newPCB := structs.PCB{
+		PID: variables.PIDLibre,
+		PC:  0,
+		ME:  structs.MetricasEstado{},
+		MT:  structs.MetricasTemporales{},
+	}
+	proceso := structs.Proceso{
+		PCB:  newPCB,
+		Path: path,
+		Size: size,
+	}
+	variables.PIDLibre++
+	return proceso
 }
 
 func DUMP_MEMORY(pcb structs.PCB) {
