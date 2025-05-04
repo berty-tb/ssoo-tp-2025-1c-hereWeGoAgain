@@ -6,6 +6,8 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
+// TODO
+// REFACTOR para manejar struct proceso en vez de PCB? investigar
 type Cola struct {
 	Items []structs.PCB
 }

@@ -1,5 +1,11 @@
 package structs
 
+type Proceso struct {
+	PCB
+	path    string
+	tamanio uint
+}
+
 type PCB struct {
 	PID uint
 	PC  uint
