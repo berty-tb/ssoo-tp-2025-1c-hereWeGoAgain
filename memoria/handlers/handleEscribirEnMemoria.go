@@ -29,11 +29,11 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 	}
 
 	valores, err := io.ReadAll(r.Body)
-	defer r.Body.Close()
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, "No se pudo leer el cuerpo del request")
 		return
 	}
+	defer r.Body.Close()
 
 	if len(valores) == 0 {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "No se recibió ningún valor para escribir")
@@ -50,7 +50,7 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 		variables.UserMemory.Memory[direccionFisica+i] = b
 	}
 
-	log.Printf("##PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, len(valores))
+	log.Printf("##PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Datos: %s", PID, direccionFisica, len(valores), string(valores))
 
 	jsonR.RespondWithJSON(w, http.StatusOK, "OK")
 }

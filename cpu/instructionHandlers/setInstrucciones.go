@@ -1,6 +1,8 @@
-package funciones
+package instructionHandlers
 
-import "github.com/sisoputnfrba/tp-golang/utils/globals"
+import (
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
+)
 
 var SetDeInstrucciones = map[string]globals.Instruccion{
 	"NOOP": {
