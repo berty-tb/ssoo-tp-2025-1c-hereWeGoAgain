@@ -5,10 +5,10 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
-func Planificar(pcb structs.PCB) {
+func Planificar(proceso structs.Proceso) {
 	// Se agrega el PCB a la cola de NEW en la última posición
 	// Este planificador no hace nada mas que eso, siempre corresponde el ingreso a la cola de NEW
-	cola.Queue(pcb)
+	cola.Queue(proceso)
 }
 
 // función más completa para FIFO, incluye:

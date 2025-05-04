@@ -12,7 +12,11 @@ type Cola struct {
 	Items []structs.PCB
 }
 
-var ColaNew Cola
+type ColaConInfo struct {
+	Items []structs.Proceso
+}
+
+var ColaNew ColaConInfo
 var ColaReady Cola
 var ColaExec Cola
 var ColaExit Cola
@@ -20,18 +24,29 @@ var ColaBlocked Cola
 var ColaSuspBlocked Cola
 var ColaSuspReady Cola
 
-func Queue(pcb structs.PCB) {
-	ColaNew.Items = append(ColaNew.Items, pcb)
-	pcb.ME.TimesNew++
+func Queue(proceso structs.Proceso) {
+	ColaNew.Items = append(ColaNew.Items, proceso)
+	proceso.PCB.ME.TimesNew++
 } //no devuelve nada, solo agrega el proceso a la cola de new
 
-func Dequeue(colaProcesos Cola) (structs.PCB, bool) {
-	if len(colaProcesos.Items) == 0 {
+func DequeueNew() (structs.Proceso, bool) {
+	if len(ColaNew.Items) == 0 {
 		log.Println("Cola vacía")
+		return structs.Proceso{}, false
+	}
+	item := ColaNew.Items[len(ColaNew.Items)-1]
+	ColaNew.Items = ColaNew.Items[:len(ColaNew.Items)-1] // Elimina el último elemento
+	return item, true
+	// Retorna el último elemento y true si pudo hacerse el dequeue
+}
+
+func Dequeue(unaCola Cola) (structs.PCB, bool) {
+	if len(unaCola.Items) == 0 {
+		log.Println("cola vacía")
 		return structs.PCB{}, false
 	}
-	item := colaProcesos.Items[len(colaProcesos.Items)-1]
-	colaProcesos.Items = colaProcesos.Items[:len(colaProcesos.Items)-1] // Elimina el último elemento
+	item := unaCola.Items[len(unaCola.Items)-1]
+	unaCola.Items = unaCola.Items[:len(unaCola.Items)-1] // Elimina el último elemento
 	return item, true
 	// Retorna el último elemento y true si pudo hacerse el dequeue
 }

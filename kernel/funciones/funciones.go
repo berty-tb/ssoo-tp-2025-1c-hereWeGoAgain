@@ -111,22 +111,27 @@ func AgregarAColaNew(pathProceso string, tamanioProceso uint) {
 		ME:  structs.MetricasEstado{},
 		MT:  structs.MetricasTemporales{},
 	}
+	proceso := structs.Proceso{
+		PCB:  newPCB,
+		Path: pathProceso,
+		Size: tamanioProceso,
+	}
 	variables.PIDLibre++
 	newPCB.ME.TimesNew++
 	if len(cola.ColaNew.Items) == 0 {
 		if !SolicitarMemoria(pathProceso, tamanioProceso, newPCB.PID) {
 			newPCB.ME.TimesReady++
-			cola.SetReady(newPCB)
+			cola.SetReady(proceso.PCB)
 			log.Printf("## (%d) Pasa del estado NEW al estado READY", newPCB.PID)
 		} else {
-			cola.Queue(newPCB)
+			cola.Queue(proceso)
 			log.Printf("## (%d) Se crea el proceso - Estado: NEW", newPCB.PID)
 		}
 	} else {
 		// Insertar en la cola según el algoritmo configurado
 		switch variables.KernelConfig.SchedulerAlgorithm {
 		case "FIFO":
-			cola.Queue(newPCB)
+			cola.Queue(proceso)
 		case "PCMP":
 			// TODO
 			// cola.InsertarOrdenadoPorTamanio(newPCB, tamanioProceso)
@@ -138,10 +143,18 @@ func AgregarAColaNew(pathProceso string, tamanioProceso uint) {
 }
 
 func IntentarInicializarDesdeColaNew() {
-	// TODO
-	// lo que esta en cola new intentar pasarlo a ready solicitando memoria
-	// algo del estilo:
-	// proceso, _ := cola.Dequeue(cola.ColaNew) y tratar de inicializar ese proceso
+	for len(cola.ColaNew.Items) > 0 {
+		proceso, _ := cola.DequeueNew()
+		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
+			proceso.PCB.ME.TimesReady++
+			cola.SetReady(proceso.PCB)
+			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
+		} else {
+			cola.Queue(proceso) // Reinsertar en la cola si no hay espacio
+			log.Printf("## (%d) No hay espacio en memoria, se mantiene en NEW", proceso.PCB.PID)
+			break
+		}
+	}
 }
 
 // FIN REFACTOR (work in progress)
@@ -264,8 +277,8 @@ func FinalizarProceso(pid uint) {
 			// capaz tendría que guardarla antes, por algo están en new o en suspready
 		}
 		if len(cola.ColaNew.Items) != 0 {
-			newProcess, _ := cola.Dequeue(cola.ColaNew)
-			cola.SetReady(newProcess)
+			newProcess, _ := cola.DequeueNew()
+			cola.SetReady(newProcess.PCB)
 			// TODO
 			// cómo podría llamar a PlanificarProceso?
 			// PlanificarProceso(newProcess path, newProcess tamanio) de dónde saco esa info?
