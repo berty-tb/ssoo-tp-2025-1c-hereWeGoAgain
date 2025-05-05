@@ -97,9 +97,8 @@ type InstruccionDecodificada struct {
 	PC          uint
 }
 type PeticionIO struct {
-	PID  uint   `json:"PID"`
-	Name string `json:"Name"`
-	Time int    `json:"Time"`
+	PID  uint `json:"PID"`
+	Time int  `json:"Time"`
 }
 
 type InstructionsFIle struct {

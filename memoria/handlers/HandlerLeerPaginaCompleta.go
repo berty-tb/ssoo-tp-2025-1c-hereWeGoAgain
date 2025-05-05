@@ -1,11 +1,12 @@
 package handlers
 
 import (
-	"github.com/sisoputnfrba/tp-golang/memoria/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"log"
 	"net/http"
 	"strconv"
+
+	"github.com/sisoputnfrba/tp-golang/memoria/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
 func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {

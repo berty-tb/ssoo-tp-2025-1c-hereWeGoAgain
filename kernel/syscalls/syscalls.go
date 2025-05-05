@@ -55,7 +55,7 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 	tiempoStr := query.Get("tiempo")
 	tiempo, err := strconv.Atoi(tiempoStr)
 	if err != nil {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Tiempo inválido")
 		return
 	}
 	pidStr := query.Get("PID")

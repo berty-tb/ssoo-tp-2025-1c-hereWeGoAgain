@@ -3,12 +3,13 @@ package instructionHandlers
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
-	"github.com/sisoputnfrba/tp-golang/cpu/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 	"net/http"
 	"strconv"
+
+	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
 func ReadHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
@@ -36,6 +37,9 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argu
 	if err != nil {
 		return fmt.Errorf("error escribiendo en memoria: %v", err)
 	}
+
+	valor := interfazProceso.PC + 1
+	modificarPC(interfazProceso.PID, valor)
 
 	// log obligatorio
 	log.Printf("PID: <%d> - Acción: LEER - Dirección Física: <%d> - Valor: <%s>", interfazProceso.PID, direccionFisica, string(valorLeido))

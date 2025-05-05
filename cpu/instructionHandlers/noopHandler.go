@@ -1,12 +1,16 @@
 package instructionHandlers
 
 import (
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
+
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
 func NoopHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
 	log.Printf("Ejecutando NOOP...")
-	interfazProceso.PC++
+
+	valor := interfazProceso.PC + 1
+	modificarPC(interfazProceso.PID, valor)
+
 	return nil
 }

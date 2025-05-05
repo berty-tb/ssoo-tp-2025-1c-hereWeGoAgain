@@ -122,7 +122,8 @@ func RecibirInterfazCPU(w http.ResponseWriter, r *http.Request) {
 func EnviarInterfazProceso(interfaz_proceso globals.InterfazProceso, id_cpu string) {
 	// Creación de la URL
 	puerto_cpu := variables.InstanciasCPU[id_cpu].Puerto
-	url := fmt.Sprintf("http://localhost:%v/procesos", puerto_cpu)
+	ip_cpu := variables.InstanciasCPU[id_cpu].IP
+	url := fmt.Sprintf("http://%v:%v/procesos", ip_cpu, puerto_cpu)
 
 	// Serialización de la interfaz
 	bodyBytes, err := json.Marshal(interfaz_proceso)

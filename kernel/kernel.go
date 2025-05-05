@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
+	"github.com/sisoputnfrba/tp-golang/kernel/handlers"
 	"github.com/sisoputnfrba/tp-golang/kernel/syscalls"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
@@ -57,6 +58,7 @@ func main() {
 	mux.HandleFunc("POST /conectarInterfaz", funciones.RecibirInfoIO)
 	mux.HandleFunc("POST /finIO", funciones.HandleFinIO)
 	mux.HandleFunc("/message", globals.RecibirMensaje)
+	mux.HandleFunc("POST /modificarPC", handlers.HandlerModificarPC)
 	mux.HandleFunc("POST /conectarInterfazCPU", funciones.RecibirInterfazCPU)
 	mux.HandleFunc("POST /syscall/IO", syscalls.HandlerIO)
 	mux.HandleFunc("POST /syscall/INIT_PROC", syscalls.HandlerINIT_PROC)

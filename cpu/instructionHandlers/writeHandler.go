@@ -3,13 +3,14 @@ package instructionHandlers
 import (
 	"bytes"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
-	"github.com/sisoputnfrba/tp-golang/cpu/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"io"
 	"log"
 	"net/http"
 	"strconv"
+
+	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
 func WriteHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
@@ -30,6 +31,9 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Arg
 	if err != nil {
 		return fmt.Errorf("error enviando solicitud de escritura: %v", err)
 	}
+
+	valor := interfazProceso.PC + 1
+	modificarPC(interfazProceso.PID, valor)
 
 	log.Printf("PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%d> - Valor: <%s>", interfazProceso.PID, direccionFisica, datos)
 	return nil
