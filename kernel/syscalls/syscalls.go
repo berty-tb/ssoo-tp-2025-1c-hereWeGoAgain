@@ -8,12 +8,13 @@ import (
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
+	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/handlerIO"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
-func INIT_PROC(path string, size uint) structs.Proceso {
+func INIT_PROC(path string, size uint) {
 	newPCB := structs.PCB{
 		PID: variables.PIDLibre,
 		PC:  0,
@@ -26,7 +27,7 @@ func INIT_PROC(path string, size uint) structs.Proceso {
 		Size: size,
 	}
 	variables.PIDLibre++
-	return proceso
+	funciones.AgregarAColaNew(proceso)
 }
 
 func DUMP_MEMORY(pcb structs.PCB) {
@@ -40,7 +41,7 @@ func DUMP_MEMORY(pcb structs.PCB) {
 }
 
 func IO(io string, useTime uint, proceso *structs.PCB) {
-	if !ioExiste(io) {
+	if !funciones.IOExiste(io) {
 		log.Printf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", io, proceso.PID)
 		cola.SetExit(*proceso) // mueve el proceso al estado EXIT
 		return
@@ -82,11 +83,4 @@ func SolicitarDumpMemoria(pid uint) error {
 		return fmt.Errorf("el módulo de memoria devolvió un código de estado no exitoso: %d", resp.StatusCode)
 	}
 	return nil
-}
-
-func ioExiste(io string) bool {
-	// verificar si el módulo de IO existe en el map de variables de kernel
-	_, existe := variables.IOmodules[io]
-	return existe
-	// TODO
 }

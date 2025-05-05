@@ -11,7 +11,6 @@ import (
 
 	"github.com/sisoputnfrba/tp-golang/kernel/PMCP"
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
-	"github.com/sisoputnfrba/tp-golang/kernel/syscalls"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
@@ -30,11 +29,6 @@ func EsperarInicio() {
 	fmt.Println("Presione Enter para iniciar")
 	fmt.Scanln()
 	fmt.Println("Inicialización exitosa")
-}
-
-func InicializarYPlanificarProceso(pathProceso string, tamanioProceso uint) {
-	proceso := syscalls.INIT_PROC(pathProceso, tamanioProceso)
-	AgregarAColaNew(proceso)
 }
 
 func AgregarAColaNew(proceso structs.Proceso) {
@@ -206,6 +200,13 @@ func FinalizarProceso(pid uint) {
 		}
 		//loggear metricas de estado
 	}
+}
+
+func IOExiste(io string) bool {
+	// verificar si el módulo de IO existe en el map de variables de kernel
+	_, existe := variables.IOmodules[io]
+	return existe
+	// TODO
 }
 
 //esto estaba en planificar proceso, no sé dónde ponerlo así que lo dejo acá

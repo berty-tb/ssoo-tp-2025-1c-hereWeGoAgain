@@ -9,6 +9,7 @@ import (
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/handlerIO"
+	"github.com/sisoputnfrba/tp-golang/kernel/syscalls"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
@@ -18,17 +19,17 @@ func main() {
 	//===============Arrancamos el logger================//
 	logs.ConfigurarLogger("kernel.log")
 
-	//===============Verificamos que el módulo pueda iniciarse================//
+	//===============Verificamos y esperamos el inicio================//
 	funciones.VerificarEIniciar()
 
-	var procesoInicial string = os.Args[1]
-	tamanioProcesoTemp, err := strconv.ParseUint(os.Args[2], 10, 32) //base 10, 32 bits
+	var pathProcesoInicial string = os.Args[1]
+	sizeProcesoInicialTemp, err := strconv.ParseUint(os.Args[2], 10, 32) //base 10, 32 bits
 	if err != nil {
 		log.Fatalf("Error: El tamaño del proceso debe ser un número entero válido. %v", err)
 	}
-	tamanioProceso := uint(tamanioProcesoTemp)
-	fmt.Printf("El archivo de pseudocódigo es: %s\n", procesoInicial)
-	fmt.Printf("El tamaño del proceso es: %d\n", tamanioProceso)
+	sizeProcesoInicial := uint(sizeProcesoInicialTemp)
+	fmt.Printf("El archivo de pseudocódigo es: %s\n", pathProcesoInicial)
+	fmt.Printf("El tamaño del proceso es: %d\n", sizeProcesoInicial)
 
 	//===============Iniciamos la configuración================//
 	globals.IniciarConfig("config/kernelConfig.json", &variables.KernelConfig)
@@ -44,7 +45,7 @@ func main() {
 	)
 
 	//===============Planifico el archivo pasado por parámetro================//
-	funciones.InicializarYPlanificarProceso(procesoInicial, tamanioProceso)
+	syscalls.INIT_PROC(pathProcesoInicial, sizeProcesoInicial)
 
 	//===============Envío de mensajes y peticiones================//
 	//globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "Hola desde Kernel")
