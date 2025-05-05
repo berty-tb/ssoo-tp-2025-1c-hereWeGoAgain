@@ -35,4 +35,10 @@ var SetDeInstrucciones = map[string]globals.Instruccion{
 		Handler:            IOHandler,
 		RequiereTraduccion: false,
 	},
+	"INIT_PROC": {
+		Codigo:             "INIT_PROC",
+		Argumentos:         []string{"archivoPseudocodigo", "tamanioProceso"},
+		Handler:            INIT_PROC_Handler,
+		RequiereTraduccion: false,
+	},
 }

@@ -6,15 +6,36 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
+func HandlerINIT_PROC(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+
+	archivoPseudocodigo := query.Get("archivo")
+	tamanioProcesoStr := query.Get("tamanio")
+	tamanioProceso, err := strconv.Atoi(tamanioProcesoStr)
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Tamaño de proceso inválido")
+		return
+	}
+
+	if archivoPseudocodigo == "" {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Archivo de pseudocódigo inválido")
+		return
+	}
+
+	INIT_PROC(archivoPseudocodigo, uint(tamanioProceso))
+}
+
 func INIT_PROC(archivoPseudocodigo string, tamanioProceso uint) {
-	funciones.PlanificarProceso(archivoPseudocodigo, tamanioProceso)
+	funciones.PlanificarProceso(archivoPseudocodigo, tamanioProceso) // Revisar bien como funciona esto
 }
 
 func DUMP_MEMORY(pcb structs.PCB) {
@@ -25,6 +46,39 @@ func DUMP_MEMORY(pcb structs.PCB) {
 	cola.SetExit(pcb)
 	// en caso contrario:
 	cola.SetReady(pcb)
+}
+
+func HandlerIO(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+
+	io := query.Get("dispositivo")
+	tiempoStr := query.Get("tiempo")
+	tiempo, err := strconv.Atoi(tiempoStr)
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
+		return
+	}
+	pidStr := query.Get("PID")
+	pid, err := strconv.Atoi(pidStr)
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
+		return
+	}
+	pcStr := query.Get("PC")
+	pc, err := strconv.Atoi(pcStr)
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "PC inválido")
+		return
+	}
+
+	proceso, err := funciones.BuscarPCB(uint(pid))
+	if err != nil {
+		log.Printf("No se encontró el proceso con PID %d", pid)
+		return
+	}
+	proceso.PC = uint(pc)
+
+	IO(io, uint(tiempo), proceso)
 }
 
 func IO(io string, useTime uint, proceso *structs.PCB) {
