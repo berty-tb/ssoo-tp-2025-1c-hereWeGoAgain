@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
 type Kernel struct {
@@ -77,16 +79,83 @@ type InterfazProceso struct {
 	PC  uint `json:"pc"`
 }
 
-type RespuestaInstruccion struct {
-	PID         uint   `json:"PID"`
-	PC          uint   `json:"PC"`
-	Instruccion string `json:"Instruccion"`
+type Instruccion struct {
+	Codigo             string
+	Argumentos         []string
+	Handler            func(Cpu *CPU, interfazProceso InterfazProceso, Argumentos []string) error
+	RequiereTraduccion bool
 }
 
+type RespuestaInstruccion struct {
+	InterfazProceso InterfazProceso `json:"InterfazProceso"`
+	Instruccion     string          `json:"Instruccion"`
+}
+
+type InstruccionDecodificada struct {
+	Instruccion Instruccion
+	PID         uint
+	PC          uint
+}
 type PeticionIO struct {
+	PID  uint `json:"PID"`
+	Time int  `json:"Time"`
+}
+
+type InstructionsFIle struct {
 	PID  uint   `json:"PID"`
-	Name string `json:"Name"`
-	Time int    `json:"Time"`
+	Path string `json:"Path"`
+	Size uint   `json:"Size"`
+}
+
+type InitProcess struct {
+	PID         uint           `json:"PID"`
+	Estado      structs.Estado `json:"Estado"`
+	TablaRaizID uint           `json:"tablaRaiz"`
+}
+
+type Proceso struct {
+	PID         uint
+	TablaRaizID int // ID de la raíz
+}
+
+type UserMemory struct {
+	Memory []byte // Representa el espacio contiguo de memoria de usuario
+}
+
+type SwapFile struct {
+	Bitmap []bool // Bitmap que indica si una página está en SWAP
+	Pages  []Page // Lista de páginas que están almacenadas en SWAP
+}
+
+type EntradaTablaPagina struct {
+	NumeroMarco    int          // Número de marco (frame) si es último nivel
+	SiguienteNivel *TablaPagina // Puntero a la tabla de siguiente nivel
+	Presente       bool         // ¿Está en memoria?
+	Modificado     bool         // ¿Fue modificado?
+}
+
+type TablaPagina struct {
+	Entradas []*EntradaTablaPagina
+}
+
+type Page struct {
+	PID          int    // ID del proceso
+	swapPosition int    // Número de frame o posición de la página en SWAP
+	Data         []byte // Datos de la página (aunque podría ser un puntero a una página de memoria)
+}
+
+type ProcessMetrics struct {
+	AccessToPageTables int // Número de accesos a las tablas de páginas
+	InstructionsSent   int // Número de instrucciones solicitadas
+	SwapOperations     int // Número de bajadas/subidas a SWAP
+	MemoryReads        int // Número de lecturas de memoria
+	MemoryWrites       int // Número de escrituras en memoria
+}
+
+type Frame struct {
+	ID      int
+	Ocupado bool
+	PID     uint
 }
 
 /*============Configs.json============*/

@@ -11,6 +11,8 @@ import (
 	"github.com/sisoputnfrba/tp-golang/kernel/handlerCPU"
 	"github.com/sisoputnfrba/tp-golang/kernel/handlerIO"
 	"github.com/sisoputnfrba/tp-golang/kernel/syscalls"
+	"github.com/sisoputnfrba/tp-golang/kernel/handlers"
+	"github.com/sisoputnfrba/tp-golang/kernel/syscalls"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
@@ -59,10 +61,15 @@ func main() {
 	mux.HandleFunc("POST /conectarInterfaz", handlerIO.RecibirInfoIO)
 	mux.HandleFunc("POST /finIO", handlerIO.HandleFinIO)
 	mux.HandleFunc("/message", globals.RecibirMensaje)
+	mux.HandleFunc("POST /modificarPC", handlers.HandlerModificarPC)
+	mux.HandleFunc("POST /conectarInterfazCPU", funciones.RecibirInterfazCPU)
+	mux.HandleFunc("POST /syscall/IO", syscalls.HandlerIO)
+	mux.HandleFunc("POST /syscall/INIT_PROC", syscalls.HandlerINIT_PROC)
 	mux.HandleFunc("POST /conectarInterfazCPU", handlerCPU.RecibirInterfazCPU)
 
 	//===============Iniciar servidor================//
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
+	log.Println("Instancias de CPU: ", variables.InstanciasCPU)
 
 	err = globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
 	if err != nil {

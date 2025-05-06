@@ -1,0 +1,64 @@
+package instructionHandlers
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"strconv"
+
+	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
+)
+
+func WriteHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+	direccionLogica := Argumentos[0]
+	datos := Argumentos[1]
+
+	direccionLog, err := strconv.ParseUint(direccionLogica, 10, 32)
+	if err != nil {
+		return fmt.Errorf("error parsing dirección lógica: %v", err)
+	}
+
+	direccionFisica, err := funciones.SolicitarDireccionFisica(interfazProceso.PID, uint(direccionLog))
+	if err != nil {
+		return fmt.Errorf("error traduciendo dirección lógica: %v", err)
+	}
+
+	err = enviarSolicitudDeEscritura(interfazProceso.PID, direccionFisica, []byte(datos))
+	if err != nil {
+		return fmt.Errorf("error enviando solicitud de escritura: %v", err)
+	}
+
+	valor := interfazProceso.PC + 1
+	modificarPC(interfazProceso.PID, valor)
+
+	log.Printf("PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%d> - Valor: <%s>", interfazProceso.PID, direccionFisica, datos)
+	return nil
+}
+
+func enviarSolicitudDeEscritura(PID uint, direccionFisica uint, valor []byte) error {
+	url := fmt.Sprintf("http://%s:%d/escritura?PID=%d&direccionFisica=%d",
+		variables.CPUConfig.IpMemory,
+		variables.CPUConfig.PortMemory,
+		PID,
+		direccionFisica,
+	)
+
+	resp, err := http.Post(url, "application/octet-stream", bytes.NewBuffer(valor))
+	if err != nil {
+		log.Printf("Error enviando solicitud de escritura: %v", err)
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		bodyBytes, _ := io.ReadAll(resp.Body)
+		log.Printf("Error en respuesta de escritura: %s - Detalles: %s", resp.Status, string(bodyBytes))
+		return fmt.Errorf("error en respuesta de escritura: %s", resp.Status)
+	}
+
+	return nil
+}

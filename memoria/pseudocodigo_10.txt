@@ -1,6 +1,4 @@
-LOAD A
-ADD B
-STORE C
-JUMP 10
-NO_OP
-EXIT
+WRITE 0  HOLAA
+READ 0 5
+IO IOdisp1 0
+INIT_PROC pseudocodigo_10.txt 4

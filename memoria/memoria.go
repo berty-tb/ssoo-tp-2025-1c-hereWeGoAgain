@@ -1,10 +1,12 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 
-	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
+	"github.com/sisoputnfrba/tp-golang/memoria/handlers"
+
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
@@ -18,21 +20,25 @@ func main() {
 	mux := http.NewServeMux()
 	log.Println("Memoria iniciada en el puerto", variables.MemoryConfig.PortMemory)
 
-	instrucciones := make(map[uint][]string)
-
-	/*// Precarga de instrucciones de prueba
-	instrucciones[1] = []string{
-		"NOOP",    // PC = 0
-		"IO 3000", // PC = 1
-		"EXIT",    // PC = 2
+	variables.UserMemory = &globals.UserMemory{
+		Memory: make([]byte, variables.MemoryConfig.MemorySize),
 	}
 
-	//fmt.Println(instrucciones)*/ //saco la prueba para que no queden cosas hardcodeadas en el tag del check 1
+	variables.BitMap = make([]bool, variables.MemoryConfig.MemorySize/variables.MemoryConfig.PageSize)
+
+	fmt.Println(variables.Instrucciones)
 
 	//--------ENDPOINTS--------//
-	mux.HandleFunc("PUT /process", funciones.HandlerIniciarProceso(instrucciones))
-	mux.HandleFunc("GET /instrucciones", funciones.HandleInstructionRequest(instrucciones))
-	mux.HandleFunc("/message", globals.RecibirMensaje)
+	mux.HandleFunc("PUT /process", handlers.HandlerIniciarProceso(variables.Instrucciones))
+	mux.HandleFunc("GET /instrucciones", handlers.HandleInstructionRequest(variables.Instrucciones))
+	mux.HandleFunc("GET /tabla-siguiente", handlers.HandleObtenerTabla)
+	mux.HandleFunc("GET /acceso-tablas", handlers.HandlerAccesoTabla)
+	mux.HandleFunc("GET /lectura", handlers.HandlerLecturaMemoria)
+	mux.HandleFunc("GET /lecturaCompleta", handlers.HandlerLeerPaginaCompleta)
+	mux.HandleFunc("POST /escritura", handlers.HandlerEscrituraMemoria)
+	mux.HandleFunc("POST /escrituraCompleta", handlers.HandlerActualizarPagina)
+	mux.HandleFunc("GET /resolverDireccionFisica", handlers.HandlerResolverDireccionFisica)
+	//TODO: mux.HandleFunc("POST /dump", funciones.HandleDumpProccess)
 
 	//Iniciar servidor
 	err := globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)

@@ -8,10 +8,12 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/sisoputnfrba/tp-golang/kernel/FIFO"
 	"github.com/sisoputnfrba/tp-golang/kernel/PMCP"
 	"github.com/sisoputnfrba/tp-golang/kernel/cola"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
@@ -100,6 +102,58 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error 
 	}
 }
 
+func RecibirInterfazCPU(w http.ResponseWriter, r *http.Request) {
+	var interfaz globals.InterfazCPU
+	err := json.NewDecoder(r.Body).Decode(&interfaz)
+	if err != nil {
+		http.Error(w, "Error al decodificar el body", http.StatusBadRequest)
+		return
+	}
+
+	// Chequear posibles problemas de sincronización al utilizar el map en
+	// donde el Kernel almacena las instancias de CPU conectadas
+
+	variables.InstanciasCPU[interfaz.ID] = globals.InterfazCPU{
+		ID:     interfaz.ID,
+		IP:     interfaz.IP,
+		Puerto: interfaz.Puerto,
+	}
+
+	log.Printf("Kernel - CPU `%s` conectada desde IP: %s, Puerto: %d", interfaz.ID, interfaz.IP, interfaz.Puerto)
+	log.Printf("Instancias de CPU actualizadas: %+v", variables.InstanciasCPU)
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Handshake con CPU recibido correctamente"))
+}
+
+func EnviarInterfazProceso(interfaz_proceso globals.InterfazProceso, id_cpu string) {
+	// Creación de la URL
+	puerto_cpu := variables.InstanciasCPU[id_cpu].Puerto
+	ip_cpu := variables.InstanciasCPU[id_cpu].IP
+	url := fmt.Sprintf("http://%v:%v/procesos", ip_cpu, puerto_cpu)
+
+	// Serialización de la interfaz
+	bodyBytes, err := json.Marshal(interfaz_proceso)
+	if err != nil {
+		log.Fatalf("Error al serializar la interfaz del proceso")
+	}
+
+	req, err := http.NewRequest("POST", url, bytes.NewBuffer(bodyBytes))
+	if err != nil {
+		log.Fatalf("Error al crear la request")
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := variables.KernelClient.Do(req)
+	if err != nil {
+		log.Fatalf("Error al hacer la request!!!!")
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		log.Fatalf("Error en la respuesta de la request: %v", resp.StatusCode)
+	}
+}
+
 func IntentarInicializarDesdeColaNew() {
 	for len(cola.ColaNew.Items) > 0 {
 		proceso, _ := cola.DequeueNew()
@@ -115,7 +169,6 @@ func IntentarInicializarDesdeColaNew() {
 	}
 }
 
-// TODO: refactorizar
 func FinalizarProceso(pid uint) {
 	globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "FinalizarProceso") // avisar a memoria
 	var confirmacion bool
