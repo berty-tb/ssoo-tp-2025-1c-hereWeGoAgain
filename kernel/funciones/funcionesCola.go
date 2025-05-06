@@ -1,9 +1,8 @@
-package cola
+package funciones
 
 import (
-	"log"
-
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
+	"log"
 )
 
 // TODO

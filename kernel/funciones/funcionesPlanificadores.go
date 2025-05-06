@@ -1,14 +1,12 @@
-package FIFO
+package funciones
 
-import (
-	"github.com/sisoputnfrba/tp-golang/kernel/cola"
-	"github.com/sisoputnfrba/tp-golang/utils/structs"
-)
+import "github.com/sisoputnfrba/tp-golang/utils/structs"
 
+// ////////////////////////////////////// FIFO ////////////////////////////////////////
 func Planificar(proceso structs.Proceso) {
 	// Se agrega el PCB a la cola de NEW en la última posición
 	// Este planificador no hace nada mas que eso, siempre corresponde el ingreso a la cola de NEW
-	cola.Queue(proceso)
+	Queue(proceso)
 }
 
 // función más completa para FIFO, incluye:
@@ -34,3 +32,12 @@ func Planificar(pcb structs.PCB) {
 		}
 	}
 } */
+
+// ////////////////////////////////////// PMCP ////////////////////////////////////////
+func InsertarOrdenadoPorTamanio(proceso structs.Proceso) {
+	index := 0
+	for index < len(ColaNew.Items) && ColaNew.Items[index].Size < proceso.Size {
+		index++
+	}
+	ColaNew.Items = append(ColaNew.Items[:index], append([]structs.Proceso{proceso}, ColaNew.Items[index:]...)...)
+}

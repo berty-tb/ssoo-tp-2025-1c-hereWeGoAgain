@@ -22,7 +22,6 @@ func AsignarNombreInterfaz(name string) string {
 	return name
 }
 
-// Conectar a Kernel
 func ConectarKernel(name string) {
 	var interfaz = globals.InterfazIO{Name: name, IP: variables.IOConfig.IpIO, Puerto: variables.IOConfig.PortIO}
 

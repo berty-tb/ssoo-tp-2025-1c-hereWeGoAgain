@@ -1,29 +1,15 @@
-package handlerCPU
+package funciones
 
 import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 	"net/http"
 	"time"
-
-	"github.com/sisoputnfrba/tp-golang/kernel/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
-
-func RecibirInterfazCPU(w http.ResponseWriter, r *http.Request) {
-	var interfaz globals.InterfazCPU
-	err := json.NewDecoder(r.Body).Decode(&interfaz)
-	if err != nil {
-		http.Error(w, "Error al decodificar el body", http.StatusBadRequest)
-		return
-	}
-
-	log.Printf("Kernel - CPU `%s` conectada desde IP: %s, Puerto: %d", interfaz.ID, interfaz.IP, interfaz.Puerto)
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Handshake con CPU recibido correctamente"))
-}
 
 func EnviarInterfazProceso(interfaz_proceso globals.InterfazProceso) {
 	url := fmt.Sprintf("http://localhost:%v/procesos", variables.KernelConfig.PortCPU)
