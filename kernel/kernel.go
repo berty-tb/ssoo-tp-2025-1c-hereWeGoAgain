@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
+	"github.com/sisoputnfrba/tp-golang/kernel/handlerCPU"
 	"github.com/sisoputnfrba/tp-golang/kernel/handlerIO"
 	"github.com/sisoputnfrba/tp-golang/kernel/syscalls"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -58,7 +59,7 @@ func main() {
 	mux.HandleFunc("POST /conectarInterfaz", handlerIO.RecibirInfoIO)
 	mux.HandleFunc("POST /finIO", handlerIO.HandleFinIO)
 	mux.HandleFunc("/message", globals.RecibirMensaje)
-	mux.HandleFunc("POST /conectarInterfazCPU", funciones.RecibirInterfazCPU)
+	mux.HandleFunc("POST /conectarInterfazCPU", handlerCPU.RecibirInterfazCPU)
 
 	//===============Iniciar servidor================//
 	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
