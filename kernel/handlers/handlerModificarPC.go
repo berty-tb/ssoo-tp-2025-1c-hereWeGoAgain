@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"net/http"
@@ -36,6 +37,8 @@ func HandlerModificarPC(w http.ResponseWriter, r *http.Request) {
 	}
 
 	PCBAsociado.PC = uint(valorUint)
+
+	fmt.Print("soy caca dos")
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"message": "PC modified successfully"})
 }

@@ -8,9 +8,9 @@ import (
 )
 
 func modificarPC(PID uint, valor uint) error {
-	url := fmt.Sprintf("http://%s:%d/modificarPC?PID=%d?Valor=%d", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, PID, valor)
+	url := fmt.Sprintf("http://%s:%d/modificarPC?PID=%d&Valor=%d", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, PID, valor)
 
-	resp, err := http.Post(url, "application/json", nil)
+	resp, err := http.Post(url, "", nil)
 	if err != nil {
 		return fmt.Errorf("error enviando solicitud de modificar PC: %v", err)
 	}

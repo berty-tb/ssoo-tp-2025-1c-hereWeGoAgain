@@ -9,7 +9,6 @@ import (
 	"os"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
@@ -19,7 +18,7 @@ func VerificarEIniciar() {
 		fmt.Println("Debe pasar 2 argumentos para el inicio de este módulo. Uso: ./programa <argumento1> <argumento2>")
 		log.Fatal("Faltan argumentos")
 	}
-	EsperarInicio()
+	//EsperarInicio()
 }
 
 func EsperarInicio() {
@@ -31,20 +30,18 @@ func EsperarInicio() {
 func AgregarAColaNew(proceso structs.Proceso) {
 	if len(ColaNew.Items) == 0 {
 		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
-			proceso.PCB.ME.TimesReady++
+			setNew(proceso)
 			SetReady(proceso.PCB)
-			log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
 			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
 		} else {
 			// esperar a que finalice el proceso actual para inicializar mas
 			Queue(proceso) // lo agrego para que espere en la cola de new, entra primero no importa el algoritmo porque la cola está vacía
-			log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
+			setNew(proceso)
 		}
 	} else {
 		InsertarPorAlgoritmo(proceso)
-		log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
+		setNew(proceso)
 	}
-	proceso.PCB.ME.TimesNew++
 }
 
 func InsertarPorAlgoritmo(proceso structs.Proceso) {
@@ -59,10 +56,8 @@ func InsertarPorAlgoritmo(proceso structs.Proceso) {
 }
 
 func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error bool) {
-	// URL del endpoint
 	url := fmt.Sprintf("http://%s:%d/process", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory)
 
-	// Crear el cuerpo de la solicitud
 	requestBody := map[string]interface{}{
 		"PID":     pid,
 		"Path":    pathProceso,
@@ -102,7 +97,6 @@ func IntentarInicializarDesdeColaNew() {
 	for len(ColaNew.Items) > 0 {
 		proceso, _ := DequeueNew()
 		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
-			proceso.PCB.ME.TimesReady++
 			SetReady(proceso.PCB)
 			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
 		} else {
@@ -113,7 +107,15 @@ func IntentarInicializarDesdeColaNew() {
 	}
 }
 
-func FinalizarProceso(pid uint) {
+func IOExiste(io string) bool {
+	// verificar si el módulo de IO existe en el map de variables de kernel
+	_, existe := variables.IOmodules[io]
+	return existe
+}
+
+// TODO
+
+/*func FinalizarProceso(pid uint) {
 	globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "FinalizarProceso") // avisar a memoria
 	var confirmacion bool
 	var procesoEliminado bool //esto lo llena la memoria cuando responde
@@ -131,7 +133,7 @@ func FinalizarProceso(pid uint) {
 		}
 		if len(ColaSuspReady.Items) != 0 {
 			newProcess, _ := Dequeue(ColaSuspReady)
-			SetReady(newProcess)
+			SetReady(&newProcess)
 			// TODO
 			// cómo podría llamar a PlanificarProceso?
 			// PlanificarProceso(newProcess path, newProcess tamanio) de dónde saco esa info?
@@ -147,19 +149,7 @@ func FinalizarProceso(pid uint) {
 		}
 		//loggear metricas de estado
 	}
-}
-
-func IOExiste(io string) bool {
-	// verificar si el módulo de IO existe en el map de variables de kernel
-	_, existe := variables.IOmodules[io]
-	return existe
-	// TODO
-}
-
-//func BuscarPCB(pcb uint) structs.PCB {
-// TODO
-//}
-
+}*/
 //esto estaba en planificar proceso, no sé dónde ponerlo así que lo dejo acá
 /*// Intentar mover procesos de READY a EXEC (corto plazo)
 // FIFO

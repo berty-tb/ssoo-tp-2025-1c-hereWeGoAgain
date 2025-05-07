@@ -1,6 +1,7 @@
 package instructionHandlers
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -10,40 +11,59 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func IOHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
-	if len(Argumentos) < 2 {
-		return fmt.Errorf("argumentos insuficientes para la syscall IO")
+// IOHandler maneja la syscall IO con los argumentos recibidos por el proceso.
+func IOHandler(cpu *globals.CPU, proceso globals.InterfazProceso, args []string) error {
+	if len(args) < 2 {
+		return errors.New("la syscall IO requiere al menos 2 argumentos: dispositivo y tiempo")
 	}
 
-	dispositivo := Argumentos[0]
-	tiempo, err := strconv.Atoi(Argumentos[1])
+	dispositivo := args[0]
+	tiempo, err := parsearTiempo(args[1])
 	if err != nil {
-		return fmt.Errorf("error al convertir el tiempo: %v", err)
+		return fmt.Errorf("tiempo inválido para syscall IO: %w", err)
 	}
 
-	err = enviarSyscallIO(dispositivo, uint(tiempo), interfazProceso)
-	if err != nil {
-		return fmt.Errorf("error al enviar syscall IO: %v", err)
+	if err := realizarSyscallIO(dispositivo, tiempo, proceso); err != nil {
+		return fmt.Errorf("fallo al realizar syscall IO: %w", err)
 	}
 
-	valor := interfazProceso.PC + 1
-	modificarPC(interfazProceso.PID, valor)
+	nuevoPC := proceso.PC + 1
+	if err := modificarPC(proceso.PID, nuevoPC); err != nil {
+		return fmt.Errorf("fallo al modificar el PC del proceso: %w", err)
+	}
+
 	return nil
 }
 
-func enviarSyscallIO(dispositivo string, tiempo uint, interfazProceso globals.InterfazProceso) error {
-	url := fmt.Sprintf("http://%s:%d/syscall/IO?dispositivo=%s&tiempo=%d&PID=%d&PC=%d", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, dispositivo, tiempo, interfazProceso.PID, interfazProceso.PC)
+func parsearTiempo(valor string) (uint, error) {
+	tiempo, err := strconv.Atoi(valor)
+	if err != nil || tiempo < 0 {
+		return 0, errors.New("debe ser un entero positivo")
+	}
+	return uint(tiempo), nil
+}
 
-	resp, err := http.Post(url, "application/octet-stream", nil)
+// realizarSyscallIO construye y envía la solicitud HTTP de syscall IO al Kernel.
+func realizarSyscallIO(dispositivo string, tiempo uint, proceso globals.InterfazProceso) error {
+	url := fmt.Sprintf(
+		"http://%s:%d/syscall/IO?dispositivo=%s&tiempo=%d&PID=%d",
+		variables.CPUConfig.IpKernel,
+		variables.CPUConfig.PortKernel,
+		dispositivo,
+		tiempo,
+		proceso.PID,
+	)
+
+	resp, err := http.Post(url, "", nil)
 	if err != nil {
-		log.Printf("Error enviando solicitud de IO: %v", err)
+		log.Printf("Error al enviar solicitud IO al kernel: %v", err)
 		return err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("Error en la respuesta de IO: %s", resp.Status)
-		return fmt.Errorf("error en la respuesta de IO: %s", resp.Status)
+		log.Printf("Kernel respondió con error en syscall IO: %s", resp.Status)
+		return fmt.Errorf("respuesta no exitosa del kernel: %s", resp.Status)
 	}
 
 	return nil

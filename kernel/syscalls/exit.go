@@ -1,0 +1,5 @@
+package syscalls
+
+func EXIT() {
+
+}

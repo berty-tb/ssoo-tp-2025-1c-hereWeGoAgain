@@ -1,7 +1,7 @@
 package structs
 
 type Proceso struct {
-	PCB  PCB
+	PCB  *PCB
 	Path string
 	Size uint
 }

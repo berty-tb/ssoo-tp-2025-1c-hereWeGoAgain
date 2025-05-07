@@ -1,4 +1,5 @@
 WRITE 0  HOLAA
 READ 0 5
-IO IOdisp1 0
+IO io_1 10000
+GOTO 100
 INIT_PROC pseudocodigo_10.txt 4

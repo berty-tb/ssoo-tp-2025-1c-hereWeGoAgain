@@ -24,12 +24,12 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Desconexión de IO recibida para el módulo: %s", body.Name)
 
 	if proceso := variables.IOExecuting[body.Name]; proceso != nil {
-		funciones.SetExit(*proceso)
+		funciones.SetExit(proceso)
 		log.Printf("Proceso %d movido a EXIT por desconexión de IO '%s'", proceso.PID, body.Name)
 	}
 
 	for _, proceso := range variables.IOBlockedCola[body.Name] {
-		funciones.SetExit(*proceso)
+		funciones.SetExit(proceso)
 		log.Printf("Proceso %d movido a EXIT por desconexión de IO '%s'", proceso.PID, body.Name)
 	}
 

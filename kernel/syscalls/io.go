@@ -10,7 +10,7 @@ import (
 func IO(io string, useTime uint, proceso *structs.PCB) {
 	if !funciones.IOExiste(io) {
 		log.Printf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", io, proceso.PID)
-		funciones.SetExit(*proceso)
+		funciones.SetExit(proceso)
 		return
 	}
 
@@ -18,7 +18,7 @@ func IO(io string, useTime uint, proceso *structs.PCB) {
 		log.Printf("El módulo de IO %s está ocupado. Enviando proceso %d a BLOCKED", io, proceso.PID)
 
 		variables.IOBlockedCola[io] = append(variables.IOBlockedCola[io], proceso)
-		funciones.SetBlocked(*proceso)
+		funciones.SetBlocked(proceso)
 		return
 	}
 

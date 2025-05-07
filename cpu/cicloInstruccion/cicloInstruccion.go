@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"net/http"
 )
 
@@ -35,6 +36,5 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Proceso recibido"))
+	jsonR.RespondWithJSON(w, http.StatusOK, "Procesos recibido")
 }

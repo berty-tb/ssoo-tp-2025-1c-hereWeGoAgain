@@ -7,7 +7,7 @@ import (
 )
 
 func InitProc(path string, size uint) {
-	newPCB := structs.PCB{
+	newPCB := &structs.PCB{
 		PID: variables.PIDLibre,
 		PC:  0,
 		ME:  structs.MetricasEstado{},
@@ -18,6 +18,7 @@ func InitProc(path string, size uint) {
 		Path: path,
 		Size: size,
 	}
+
 	variables.PIDLibre++
 	funciones.AgregarAColaNew(proceso)
 }

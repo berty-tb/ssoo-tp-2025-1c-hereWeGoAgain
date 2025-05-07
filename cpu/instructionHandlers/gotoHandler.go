@@ -2,20 +2,27 @@ package instructionHandlers
 
 import (
 	"fmt"
-	"log"
 	"strconv"
 
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
 func GotoHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
-	direccion_destino, err := strconv.ParseUint(Argumentos[0], 10, 32)
+	programCounter, err := strconv.ParseUint(Argumentos[0], 10, 32)
 	if err != nil {
 		return fmt.Errorf("error parsing Argumentos[0] to uint: %v", err)
 	}
 
-	modificarPC(interfazProceso.PID, uint(direccion_destino))
+	fmt.Println("PID PRE GOTO: ", interfazProceso.PID)
+	fmt.Println("PC PRE GOTO: ", interfazProceso.PC)
 
-	log.Printf("Ejecutando GOTO a la dirección %d", direccion_destino)
+	err = modificarPC(interfazProceso.PID, uint(programCounter))
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("PID POST GOTO: ", interfazProceso.PID)
+	fmt.Println("PC POST GOTO: ", interfazProceso.PC)
+	
 	return nil
 }

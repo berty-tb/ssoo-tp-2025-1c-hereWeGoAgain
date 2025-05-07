@@ -24,4 +24,6 @@ func HandlerinitProc(w http.ResponseWriter, r *http.Request) {
 	}
 
 	syscalls.InitProc(archivoPseudocodigo, uint(tamanioProceso))
+
+	jsonR.RespondWithJSON(w, http.StatusOK, "Proceso inicializado correctamente")
 }

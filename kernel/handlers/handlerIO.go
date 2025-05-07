@@ -14,7 +14,6 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 	io := query.Get("dispositivo")
 	tiempoStr := query.Get("tiempo")
 	pidStr := query.Get("PID")
-	pcStr := query.Get("PC")
 
 	tiempo, err := strconv.Atoi(tiempoStr)
 	if err != nil {
@@ -28,15 +27,19 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pc, err := strconv.Atoi(pcStr)
-	if err != nil {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "PC inválido")
+	proceso, ok := variables.PCBAsociados[uint(pid)]
+
+	if !ok {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "El proceso no existe")
 		return
 	}
 
-	proceso := variables.PCBAsociados[uint(pid)]
+	_, ok = variables.IOmodules[io]
 
-	proceso.PC = uint(pc)
+	if !ok {
+		jsonR.RespondWithJSON(w, http.StatusBadRequest, "No se encuentra el dispositivo")
+		return
+	}
 
 	syscalls.IO(io, uint(tiempo), proceso)
 }

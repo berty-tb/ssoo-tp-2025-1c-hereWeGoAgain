@@ -21,8 +21,6 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Printf("Fin de IO recibido para PID: %d", body.PID)
-
 	var ioName string
 	for name, proceso := range variables.IOExecuting {
 		if proceso != nil && proceso.PID == uint(body.PID) {
@@ -33,7 +31,7 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 
 	if ioName == "" {
 		log.Printf("No se encontró la instancia IO para el PID %d", body.PID)
-		w.WriteHeader(http.StatusNotFound)
+		jsonR.RespondWithJSON(w, http.StatusNotFound, map[string]string{"status": "error", "message": "Proceso no encontrado en IO"})
 		return
 	}
 
