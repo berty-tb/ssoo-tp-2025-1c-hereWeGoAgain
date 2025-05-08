@@ -1,6 +1,0 @@
-LOAD S
-ADD S
-STORE S
-JUMP 10
-NO_OP
-

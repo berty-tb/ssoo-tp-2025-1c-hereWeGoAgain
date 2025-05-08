@@ -30,14 +30,16 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 
 		if !funciones.HayMemoriaParaProceso(params.Size) {
 			jsonR.RespondWithError(w, http.StatusBadRequest, fmt.Sprintf("No hay memoria suficiente para el proceso %d", params.PID))
+			return
 		}
 
 		err = funciones.LeerPseudocodigo(params.PID, params.Path, instrucciones)
 		if err != nil {
 			jsonR.RespondWithError(w, 400, err.Error())
+			return
 		}
 
-		tablaID, err := funciones.CrearTablasParaProceso(params.PID)
+		err = funciones.CrearTablasParaProceso(params.PID)
 
 		if err != nil {
 			jsonR.RespondWithError(w, http.StatusInternalServerError, fmt.Sprintf("Error al crear tablas para el proceso %d: %s", params.PID, err.Error()))
@@ -46,7 +48,7 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 
 		log.Printf("## PID: %d - Proceso Creado - Tamaño: %d\n", params.PID, params.Size)
 
-		var process = globals.InitProcess{PID: params.PID, Estado: "NEW", TablaRaizID: uint(tablaID)}
+		var process = globals.InitProcess{PID: params.PID, Estado: "NEW", TablaRaiz: variables.Procesos[params.PID].TablaRaiz}
 
 		jsonR.RespondWithJSON(w, http.StatusOK, process)
 	}

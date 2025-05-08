@@ -2,27 +2,27 @@ package funciones
 
 import (
 	"fmt"
+	"log"
 	"math"
 
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-// CrearTablasParaProceso crea la tabla raíz para un nuevo proceso.
-// Las tablas hijas se crean a demanda.
-func CrearTablasParaProceso(pid uint) (tablaID int, err error) {
-	tablaID = CrearTabla()
+// CrearTablasParaProceso crea una nueva tabla de páginas vacía.
+func CrearTablasParaProceso(pid uint) error {
+	tablaRaiz := CrearTabla() // Crea una tabla vacía
 
-	variables.Procesos[pid] = globals.Proceso{
-		PID:         pid,
-		TablaRaizID: tablaID,
+	variables.Procesos[pid] = &globals.Proceso{
+		PID:       pid,
+		TablaRaiz: tablaRaiz,
 	}
 
-	return tablaID, nil
+	return nil
 }
 
-// CrearTabla crea una nueva tabla de páginas vacía.
-func CrearTabla() int {
+// CrearTabla Crea una tabla vacía
+func CrearTabla() *globals.TablaPagina {
 	tabla := &globals.TablaPagina{
 		Entradas: make([]*globals.EntradaTablaPagina, variables.MemoryConfig.EntriesPerPage),
 	}
@@ -36,11 +36,7 @@ func CrearTabla() int {
 		}
 	}
 
-	tablaID := variables.TablaIDCounter
-	variables.Tablas[tablaID] = tabla
-	variables.TablaIDCounter++
-
-	return tablaID
+	return tabla
 }
 
 // ResolverDireccionFisica traduce una dirección lógica en una dirección física real.
@@ -50,7 +46,7 @@ func ResolverDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
 		return 0, fmt.Errorf("proceso %d no encontrado", pid)
 	}
 
-	tablaActual := variables.Tablas[proceso.TablaRaizID]
+	tablaActual := proceso.TablaRaiz
 	indices, desplazamiento := TraducirDireccionLogica(direccionLogica)
 	tamanioPagina := variables.MemoryConfig.PageSize
 
@@ -61,14 +57,12 @@ func ResolverDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
 
 		entrada := tablaActual.Entradas[indice]
 
-		// Si no está presente, puede implicar un page fault o asignación
 		if !entrada.Presente {
 			if nivel < variables.MemoryConfig.NumberOfLevels-1 {
-				nuevaTablaID := CrearTabla()
-				entrada.SiguienteNivel = variables.Tablas[nuevaTablaID]
+				nuevaTabla := CrearTabla()
+				entrada.SiguienteNivel = nuevaTabla
 				entrada.Presente = true
 			} else {
-				// Último nivel: asignar marco si no hay
 				marco, err := AsignarMarco()
 				if err != nil {
 					return 0, fmt.Errorf("no se pudo asignar marco: %v", err)
@@ -84,6 +78,7 @@ func ResolverDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
 			return uint(entrada.NumeroMarco)*uint(tamanioPagina) + desplazamiento, nil
 		}
 	}
+
 	return 0, fmt.Errorf("falló la resolución de dirección")
 }
 
@@ -102,6 +97,7 @@ func TraducirDireccionLogica(direccionLogica uint) (indices []int, desplazamient
 		divisor := uint(math.Pow(float64(entradasPorTabla), float64(exp)))
 		indices[x] = int(nroPagina/divisor) % entradasPorTabla
 	}
+	log.Printf("Dirección lógica: %d -> Indices: %v, Desplazamiento: %d", direccionLogica, indices, desplazamiento)
 
 	return indices, desplazamiento
 }
@@ -138,4 +134,64 @@ func LiberarMarco(nroMarco int) {
 	if nroMarco >= 0 && nroMarco < len(variables.BitMap) {
 		variables.BitMap[nroMarco] = false
 	}
+}
+
+func SuspenderPagina(pid uint, nroPagina uint, entrada *globals.EntradaTablaPagina) error {
+	pageSize := variables.MemoryConfig.PageSize
+	marco := entrada.NumeroMarco
+	inicio := marco * pageSize
+	fin := inicio + pageSize
+
+	if inicio >= len(variables.UserMemory.Memory) || fin > len(variables.UserMemory.Memory) {
+		return fmt.Errorf("marco %d fuera de rango", marco)
+	}
+
+	contenido := make([]byte, pageSize)
+	copy(contenido, variables.UserMemory.Memory[inicio:fin])
+
+	err := EscribirPaginaASwap(pid, nroPagina, contenido)
+	if err != nil {
+		return fmt.Errorf("error escribiendo página %d en SWAP: %v", nroPagina, err)
+	}
+
+	LiberarMarco(marco)
+	entrada.Presente = false
+	entrada.NumeroMarco = -1
+
+	return nil
+}
+
+func CalcularNroPagina(indices []int, entradasPorNivel int) int {
+	total := 0
+	niveles := len(indices)
+
+	for i, val := range indices {
+		exp := niveles - (i + 1)
+		total += val * int(math.Pow(float64(entradasPorNivel), float64(exp)))
+	}
+
+	return total
+}
+
+func RecorrerYSuspenderPaginas(pid uint, tabla *globals.TablaPagina, nivel int, indices []int) error {
+	for i, entrada := range tabla.Entradas {
+		if nivel < variables.MemoryConfig.NumberOfLevels-1 {
+			if entrada.SiguienteNivel != nil {
+				err := RecorrerYSuspenderPaginas(pid, entrada.SiguienteNivel, nivel+1, append(indices, i))
+				if err != nil {
+					return err
+				}
+			}
+		} else {
+			if entrada.Presente {
+				nroPagina := CalcularNroPagina(append(indices, i), variables.MemoryConfig.EntriesPerPage)
+				fmt.Println(nroPagina)
+				err := SuspenderPagina(pid, uint(nroPagina), entrada)
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
 }

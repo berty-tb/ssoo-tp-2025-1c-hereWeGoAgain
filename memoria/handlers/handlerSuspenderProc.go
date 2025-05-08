@@ -1,0 +1,40 @@
+package handlers
+
+import (
+	"fmt"
+	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
+	"github.com/sisoputnfrba/tp-golang/memoria/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
+	"net/http"
+	"strconv"
+)
+
+func HandlerSuspenderProceso(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	pidStr := query.Get("PID")
+
+	pid, err := strconv.Atoi(pidStr)
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
+		return
+	}
+
+	err = SuspenderProceso(uint(pid))
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	jsonR.RespondWithJSON(w, http.StatusOK, "Proceso suspendido correctamente")
+}
+
+func SuspenderProceso(pid uint) error {
+	proceso, ok := variables.Procesos[pid]
+	if !ok {
+		return fmt.Errorf("proceso %d no encontrado", pid)
+	}
+
+	tablaRaiz := proceso.TablaRaiz
+
+	return funciones.RecorrerYSuspenderPaginas(pid, tablaRaiz, 0, []int{})
+}

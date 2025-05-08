@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 	"log"
 	"net/http"
 
@@ -14,7 +15,6 @@ import (
 
 func main() {
 	logs.ConfigurarLogger("memoria.log")
-	// Iniciar configuración
 	globals.IniciarConfig("config/memoriaConfig.json", &variables.MemoryConfig)
 
 	mux := http.NewServeMux()
@@ -26,6 +26,10 @@ func main() {
 
 	variables.BitMap = make([]bool, variables.MemoryConfig.MemorySize/variables.MemoryConfig.PageSize)
 
+	err := funciones.InitSwap()
+	if err != nil {
+		return
+	}
 	fmt.Println(variables.Instrucciones)
 
 	//--------ENDPOINTS--------//
@@ -38,10 +42,11 @@ func main() {
 	mux.HandleFunc("POST /escritura", handlers.HandlerEscrituraMemoria)
 	mux.HandleFunc("POST /escrituraCompleta", handlers.HandlerActualizarPagina)
 	mux.HandleFunc("GET /resolverDireccionFisica", handlers.HandlerResolverDireccionFisica)
+	mux.HandleFunc("GET /suspender", handlers.HandlerSuspenderProceso)
+	mux.HandleFunc("POST /leerSwap", handlers.HandlerLeerSwap)
 	//TODO: mux.HandleFunc("POST /dump", funciones.HandleDumpProccess)
 
-	//Iniciar servidor
-	err := globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
+	err = globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar la Memoria: %v", err)
 		return

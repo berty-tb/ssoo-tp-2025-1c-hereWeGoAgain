@@ -40,7 +40,6 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Validación opcional de overflow de memoria
 	if direccionFisica+len(valores) > len(variables.UserMemory.Memory) {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "La escritura excede los límites de memoria")
 		return

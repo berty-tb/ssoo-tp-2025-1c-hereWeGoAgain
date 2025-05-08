@@ -14,14 +14,7 @@ func HandlerAccesoTabla(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 
 	PIDstr := query.Get("PID")
-	idTablaNivel1Str := query.Get("idTablaNivel1")
 	direccionFisicaStr := query.Get("direccionFisica")
-
-	idTablaNivel1, err := strconv.Atoi(idTablaNivel1Str)
-	if err != nil {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "idTablaNivel1 inválido")
-		return
-	}
 
 	direccionFisica, err := strconv.ParseUint(direccionFisicaStr, 10, 64)
 	if err != nil {
@@ -35,7 +28,7 @@ func HandlerAccesoTabla(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	marco, err := AccederATablaPaginasDesdeFisica(uint(PID), idTablaNivel1, uint(direccionFisica))
+	marco, err := AccederATablaPaginasDesdeFisica(uint(PID), uint(direccionFisica))
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -44,17 +37,13 @@ func HandlerAccesoTabla(w http.ResponseWriter, r *http.Request) {
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]int{"marco": marco})
 }
 
-func AccederATablaPaginasDesdeFisica(PID uint, idTablaNivel1 int, direccionFisica uint) (int, error) {
+func AccederATablaPaginasDesdeFisica(PID uint, direccionFisica uint) (int, error) {
 	tamanioPagina := uint(variables.MemoryConfig.PageSize)
 	numeroPagina := direccionFisica / tamanioPagina
 
 	indices, _ := funciones.TraducirDireccionLogica(numeroPagina)
-	tablaActual := variables.Tablas[idTablaNivel1]
-
-	if tablaActual == nil {
-		return -1, fmt.Errorf("tabla con ID %d no existe", idTablaNivel1)
-	}
-
+	tablaActual := variables.Procesos[PID].TablaRaiz
+	
 	for nivel, indice := range indices {
 		// Simulamos el retardo de acceso a cada nivel
 		time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
@@ -67,8 +56,8 @@ func AccederATablaPaginasDesdeFisica(PID uint, idTablaNivel1 int, direccionFisic
 
 		if nivel < variables.MemoryConfig.NumberOfLevels-1 {
 			if entrada.SiguienteNivel == nil {
-				nuevaTablaID := funciones.CrearTabla()
-				entrada.SiguienteNivel = variables.Tablas[nuevaTablaID]
+				nuevaTabla := funciones.CrearTabla()
+				entrada.SiguienteNivel = nuevaTabla
 				entrada.Presente = true
 			}
 			tablaActual = entrada.SiguienteNivel

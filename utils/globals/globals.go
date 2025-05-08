@@ -108,23 +108,22 @@ type InstructionsFIle struct {
 }
 
 type InitProcess struct {
-	PID         uint           `json:"PID"`
-	Estado      structs.Estado `json:"Estado"`
-	TablaRaizID uint           `json:"tablaRaiz"`
+	PID       uint           `json:"PID"`
+	Estado    structs.Estado `json:"Estado"`
+	TablaRaiz *TablaPagina   `json:"tablaRaiz"`
 }
 
 type Proceso struct {
-	PID         uint
-	TablaRaizID int // ID de la raíz
+	PID       uint
+	TablaRaiz *TablaPagina
 }
 
 type UserMemory struct {
 	Memory []byte // Representa el espacio contiguo de memoria de usuario
 }
 
-type SwapFile struct {
-	Bitmap []bool // Bitmap que indica si una página está en SWAP
-	Pages  []Page // Lista de páginas que están almacenadas en SWAP
+type EntradaSwap struct {
+	Offset int
 }
 
 type EntradaTablaPagina struct {
@@ -158,7 +157,7 @@ type Frame struct {
 	PID     uint
 }
 
-/*============Configs.json============*/
+// DecoderConfig /*============Configs.json============*/
 func DecoderConfig(filePath string, configJson interface{}) error {
 	configFile, err := os.Open(filePath)
 	if err != nil {
@@ -188,8 +187,8 @@ func IniciarConfig(filePath string, configJson interface{}) {
 	}
 }
 
-/*============Levantar servidor============*/
-//Pasamos puerto y mux -> Se debe crear el mux cuando se llame a la funcion
+// IniciarServidor /*============Levantar servidor============*/
+// Pasamos puerto y mux -> Se debe crear el mux cuando se llame a la funcion
 // mux es el enrutador que maneja las solicitudes HTTP
 // mux := http.NewServeMux() // Crear un nuevo ServeMux
 func IniciarServidor(puerto int, mux *http.ServeMux) error {
@@ -203,7 +202,7 @@ func IniciarServidor(puerto int, mux *http.ServeMux) error {
 	return nil
 }
 
-/*============Enviar mensaje al servidor============*/
+// EnviarMensaje /*============Enviar mensaje al servidor============*/
 func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
 	mensaje := Message{Mensaje: mensajeTxt}
 	body, err := json.Marshal(mensaje) //Convertir una estructura de Go en una secuencia de bytes JSON
@@ -221,7 +220,7 @@ func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
 	log.Printf("respuesta del servidor: %s", resp.Status)
 }
 
-/*============Recibir mensaje de cliente============*/
+// RecibirMensaje /*============Recibir mensaje de cliente============*/
 func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(r.Body)
 
@@ -242,7 +241,7 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("ok"))
 }
 
-/*============Verificar si un archivo existe en tal ruta============*/
+// ArchivoExiste /*============Verificar si un archivo existe en tal ruta============*/
 func ArchivoExiste(path string) bool {
 	_, err := os.Stat(path)    // verifica si el archivo existe
 	return !os.IsNotExist(err) // devuelve true si el archivo existe
