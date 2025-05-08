@@ -43,6 +43,7 @@ func main() {
 	mux.HandleFunc("POST /escrituraCompleta", handlers.HandlerActualizarPagina)
 	mux.HandleFunc("GET /resolverDireccionFisica", handlers.HandlerResolverDireccionFisica)
 	mux.HandleFunc("GET /suspender", handlers.HandlerSuspenderProceso)
+	mux.HandleFunc("POST /des-suspender", handlers.HandlerDesSuspenderProceso)
 	mux.HandleFunc("POST /leerSwap", handlers.HandlerLeerSwap)
 	//TODO: mux.HandleFunc("POST /dump", funciones.HandleDumpProccess)
 
