@@ -116,6 +116,7 @@ type InitProcess struct {
 type Proceso struct {
 	PID       uint
 	TablaRaiz *TablaPagina
+	Metricas  ProcessMetrics
 }
 
 type UserMemory struct {
@@ -147,6 +148,7 @@ type ProcessMetrics struct {
 	AccessToPageTables int // Número de accesos a las tablas de páginas
 	InstructionsSent   int // Número de instrucciones solicitadas
 	SwapOperations     int // Número de bajadas/subidas a SWAP
+	UserMemoryUploads  int // Número de subidas a memoria de usuario
 	MemoryReads        int // Número de lecturas de memoria
 	MemoryWrites       int // Número de escrituras en memoria
 }

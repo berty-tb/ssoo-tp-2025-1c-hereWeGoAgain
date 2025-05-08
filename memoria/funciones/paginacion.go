@@ -16,6 +16,7 @@ func CrearTablasParaProceso(pid uint) error {
 	variables.Procesos[pid] = &globals.Proceso{
 		PID:       pid,
 		TablaRaiz: tablaRaiz,
+		Metricas:  globals.ProcessMetrics{},
 	}
 
 	return nil
@@ -128,6 +129,19 @@ func AsignarMarco() (int, error) {
 		}
 	}
 	return -1, fmt.Errorf("no hay marcos libres disponibles")
+}
+
+func LiberarTablaPaginas(tabla *globals.TablaPagina) {
+	for _, entrada := range tabla.Entradas {
+		if entrada.Presente {
+			if entrada.SiguienteNivel != nil {
+				LiberarTablaPaginas(entrada.SiguienteNivel)
+			} else {
+				LiberarMarco(entrada.NumeroMarco)
+			}
+			entrada.Presente = false
+		}
+	}
 }
 
 func LiberarMarco(nroMarco int) {

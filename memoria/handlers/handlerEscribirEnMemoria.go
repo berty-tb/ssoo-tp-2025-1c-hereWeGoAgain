@@ -50,6 +50,7 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 	}
 
 	log.Printf("##PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Datos: %s", PID, direccionFisica, len(valores), string(valores))
+	variables.Procesos[uint(PID)].Metricas.MemoryWrites++
 
 	jsonR.RespondWithJSON(w, http.StatusOK, "OK")
 }

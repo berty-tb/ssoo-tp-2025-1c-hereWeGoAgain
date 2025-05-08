@@ -45,6 +45,7 @@ func main() {
 	mux.HandleFunc("GET /suspender", handlers.HandlerSuspenderProceso)
 	mux.HandleFunc("POST /des-suspender", handlers.HandlerDesSuspenderProceso)
 	mux.HandleFunc("POST /leerSwap", handlers.HandlerLeerSwap)
+	mux.HandleFunc("POST /finalizarProceso", handlers.HandlerFinalizarProceso)
 	//TODO: mux.HandleFunc("POST /dump", funciones.HandleDumpProccess)
 
 	err = globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)

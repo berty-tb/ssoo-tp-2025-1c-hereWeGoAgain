@@ -58,5 +58,7 @@ func HandlerDesSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	delete(variables.SwapTable, uint(pid))
 
 	log.Printf("##PID: %d - Proceso des-suspendido correctamente", pid)
+	variables.Procesos[uint(pid)].Metricas.UserMemoryUploads++
+	
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"mensaje": "Proceso des-suspendido correctamente"})
 }

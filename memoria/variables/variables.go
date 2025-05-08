@@ -10,7 +10,6 @@ var MemoryConfig globals.Memory
 var Procesos = make(map[uint]*globals.Proceso)
 
 var UserMemory *globals.UserMemory
-var Marcos []globals.Frame
 var BitMap []bool
 var Instrucciones = make(map[uint][]string)
 var Metricas = make(map[uint]globals.ProcessMetrics)

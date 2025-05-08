@@ -25,6 +25,8 @@ func HandlerSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.Procesos[uint(pid)].Metricas.SwapOperations++
+
 	jsonR.RespondWithJSON(w, http.StatusOK, "Proceso suspendido correctamente")
 }
 

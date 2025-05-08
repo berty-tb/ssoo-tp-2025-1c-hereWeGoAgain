@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"log"
 	"net/http"
 	"strconv"
@@ -41,6 +42,7 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 
 		//log obligatorio
 		log.Printf("##PID: %v - Obtener instruccion: %v - Instrucción: %v\n", pid, pc, instruccion)
+		variables.Procesos[uint(pid)].Metricas.InstructionsSent++
 
 		answer := globals.RespuestaInstruccion{
 			InterfazProceso: globals.InterfazProceso{

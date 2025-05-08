@@ -46,6 +46,7 @@ func HandlerLecturaMemoria(w http.ResponseWriter, r *http.Request) {
 	valor := memoria[inicio:final]
 
 	log.Printf("##PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, tamanio)
+	variables.Procesos[uint(PID)].Metricas.MemoryReads++
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"valor": string(valor)})
 }
