@@ -2,15 +2,16 @@ package main
 
 import (
 	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"strconv"
+
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/handlers"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
-	"log"
-	"net/http"
-	"os"
-	"strconv"
 )
 
 func main() {
@@ -51,6 +52,7 @@ func main() {
 	mux.HandleFunc("POST /conectarInterfazCPU", handlers.HandleInterfazCPU)
 	mux.HandleFunc("POST /syscall/IO", handlers.HandlerIO)
 	mux.HandleFunc("POST /syscall/INIT_PROC", handlers.HandlerinitProc)
+	mux.HandleFunc("POST /syscall/DUMP_MEMORY", handlers.HandlerDumpMemory)
 	mux.HandleFunc("POST /", handlers.HandleDesconectarIO)
 	mux.HandleFunc("POST /printPC", handlers.HandlePrintPC)
 
