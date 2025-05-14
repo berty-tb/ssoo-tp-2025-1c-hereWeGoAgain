@@ -21,4 +21,5 @@ var IOBlockedCola = make(map[string][]*structs.PCB) // Cola de bloqueados por mÃ
 
 var InstanciasCPU = make(map[string]globals.InterfazCPU)
 
-var PCBAsociados = make(map[uint]*structs.PCB) // Mapa para asociar PID a PCB
+var PCBAsociados = make(map[uint]*structs.PCB)        //Le das un PID -> te devuelve el PCB asociado
+var ProcesoAsociados = make(map[uint]structs.Proceso) //Le das un PID -> te devuelve el Proceso (recordar: tiene path y size)

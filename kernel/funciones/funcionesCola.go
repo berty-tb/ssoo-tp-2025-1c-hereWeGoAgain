@@ -1,9 +1,9 @@
 package funciones
 
 import (
-	"github.com/sisoputnfrba/tp-golang/kernel/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/structs"
 	"log"
+
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
 // TODO
@@ -31,7 +31,6 @@ func Queue(proceso structs.Proceso) {
 
 func setNew(proceso structs.Proceso) {
 	proceso.PCB.ME.TimesNew++
-	variables.PCBAsociados[proceso.PCB.PID] = proceso.PCB
 	log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
 }
 
