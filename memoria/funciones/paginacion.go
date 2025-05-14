@@ -209,3 +209,21 @@ func RecorrerYSuspenderPaginas(pid uint, tabla *globals.TablaPagina, nivel int, 
 	}
 	return nil
 }
+
+func ObtenerMarcosDesdeTabla(tabla *globals.TablaPagina) []int {
+	var marcos []int
+	recorrerTablaRecursivamente(tabla, &marcos)
+	return marcos
+}
+
+func recorrerTablaRecursivamente(tabla *globals.TablaPagina, marcos *[]int) {
+	for _, entrada := range tabla.Entradas {
+		if entrada.Presente {
+			if entrada.SiguienteNivel != nil {
+				recorrerTablaRecursivamente(entrada.SiguienteNivel, marcos)
+			} else {
+				*marcos = append(*marcos, entrada.NumeroMarco)
+			}
+		}
+	}
+}

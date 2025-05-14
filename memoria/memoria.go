@@ -2,10 +2,9 @@ package main
 
 import (
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 	"log"
 	"net/http"
-
-	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 
 	"github.com/sisoputnfrba/tp-golang/memoria/handlers"
 
@@ -47,7 +46,7 @@ func main() {
 	mux.HandleFunc("POST /des-suspender", handlers.HandlerDesSuspenderProceso)
 	mux.HandleFunc("POST /leerSwap", handlers.HandlerLeerSwap)
 	mux.HandleFunc("POST /finalizarProceso", handlers.HandlerFinalizarProceso)
-	// Endpoint para DumpMemory
+	mux.HandleFunc("POST /dump", handlers.HandleMemoryDump)
 
 	err = globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
 	if err != nil {
