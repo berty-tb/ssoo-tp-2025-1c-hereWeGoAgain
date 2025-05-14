@@ -23,7 +23,6 @@ func DumpMemoryHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso
 	}
 
 	return nil
-
 }
 
 func realizarSyscallDumpMemory(interfazProceso globals.InterfazProceso) error {

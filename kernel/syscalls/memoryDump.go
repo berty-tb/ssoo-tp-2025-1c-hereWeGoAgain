@@ -6,6 +6,11 @@ import (
 )
 
 func DumpMemory(pcb structs.PCB) {
+	// TODO
 	funciones.SetExit(&pcb)
 	funciones.SetReady(&pcb)
+}
+
+func SolicitarDumpMemoryAMemoria() {
+	// TODO
 }
