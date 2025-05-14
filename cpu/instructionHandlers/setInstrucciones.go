@@ -41,4 +41,10 @@ var SetDeInstrucciones = map[string]globals.Instruccion{
 		Handler:            INIT_PROC_Handler,
 		RequiereTraduccion: false,
 	},
+	"DUMP_MEMORY": {
+		Codigo:             "DUMP_MEMORY",
+		Argumentos:         []string{},
+		Handler:            DumpMemoryHandler,
+		RequiereTraduccion: false,
+	},
 }
