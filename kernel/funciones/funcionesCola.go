@@ -26,10 +26,9 @@ var ColaSuspReady Cola
 
 func Queue(proceso structs.Proceso) {
 	ColaNew.Items = append(ColaNew.Items, proceso)
-	proceso.PCB.ME.TimesNew++
 } //no devuelve nada, solo agrega el proceso a la cola de new
 
-func setNew(proceso structs.Proceso) {
+func SetNew(proceso structs.Proceso) {
 	proceso.PCB.ME.TimesNew++
 	log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
 }

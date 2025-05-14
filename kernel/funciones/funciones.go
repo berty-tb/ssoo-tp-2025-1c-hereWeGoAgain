@@ -14,17 +14,17 @@ import (
 func AgregarAColaNew(proceso structs.Proceso) {
 	if len(ColaNew.Items) == 0 {
 		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
-			setNew(proceso)
+			SetNew(proceso)
 			SetReady(proceso.PCB)
 			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
 		} else {
 			// esperar a que finalice el proceso actual para inicializar mas
 			Queue(proceso) // lo agrego para que espere en la cola de new, entra primero no importa el algoritmo porque la cola está vacía
-			setNew(proceso)
+			SetNew(proceso)
 		}
 	} else {
 		InsertarPorAlgoritmo(proceso)
-		setNew(proceso)
+		SetNew(proceso)
 	}
 }
 
@@ -85,6 +85,7 @@ func IntentarInicializarDesdeColaNew() {
 			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
 		} else {
 			Queue(proceso) // Reinsertar en la cola si no hay espacio
+			proceso.PCB.ME.TimesNew++
 			log.Printf("## (%d) No hay espacio en memoria, se mantiene en NEW", proceso.PCB.PID)
 			break
 		}
@@ -134,6 +135,8 @@ func IOExiste(io string) bool {
 		//loggear metricas de estado
 	}
 }*/
+
+//TODO
 //esto estaba en planificar proceso, no sé dónde ponerlo así que lo dejo acá
 /*// Intentar mover procesos de READY a EXEC (corto plazo)
 // FIFO
