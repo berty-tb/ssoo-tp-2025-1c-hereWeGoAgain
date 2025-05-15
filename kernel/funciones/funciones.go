@@ -77,6 +77,43 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error 
 	}
 }
 
+func IOExiste(io string) bool {
+	// verificar si el módulo de IO existe en el map de variables de kernel
+	_, existe := variables.IOmodules[io]
+	return existe
+}
+
+func FinalizarProceso(pid uint) {
+	log.Printf("Iniciando finalización del proceso con PID: %d", pid)
+
+	// TODO: informar y esperar confirmación de Memoria
+	var confirmacion bool = true // Simulo la confirmación con esto por ahora, habria que implementar el envio a memoria
+	if !confirmacion {
+		log.Fatalf("Error: Memoria no confirmó la finalización del proceso con PID: %d", pid)
+		return
+	}
+	log.Println("Memoria confirmó la finalización del proceso.")
+
+	// acá elimino el PCB de la lista de procesos activos
+	// igual da lo mismo, los PID no se repiten nunca
+	for i, pcb := range variables.PCBsActivos {
+		if pcb.PID == pid {
+			variables.PCBsActivos = append(variables.PCBsActivos[:i], variables.PCBsActivos[i+1:]...)
+			log.Printf("PCB del proceso con PID: %d liberado correctamente.", pid)
+			break
+		}
+		log.Fatalf("No se encontró el proceso con PID: %d, no pudo eliminarse", pid)
+	}
+
+	if !IntentarInicializarDesdeColaSuspReady() {
+		IntentarInicializarDesdeColaNew()
+	}
+
+	LoggearMetricasDeEstado(pid)
+
+	log.Printf("Finalización del proceso con PID %d completada.", pid)
+}
+
 func IntentarInicializarDesdeColaNew() {
 	for len(ColaNew.Items) > 0 {
 		proceso, _ := DequeueNew()
@@ -92,51 +129,42 @@ func IntentarInicializarDesdeColaNew() {
 	}
 }
 
-func IOExiste(io string) bool {
-	// verificar si el módulo de IO existe en el map de variables de kernel
-	_, existe := variables.IOmodules[io]
-	return existe
+func IntentarInicializarDesdeColaSuspReady() bool {
+	if len(ColaSuspReady.Items) > 0 {
+		newProcess, _ := Dequeue(ColaSuspReady)
+		//TODO: pedir a memoria que dessuspenda el proceso
+		var confirmacion bool = true // Simulo la confirmación con esto por ahora, habria que implementar el envio a memoria
+		if !confirmacion {
+			log.Printf("Error: Memoria no confirmó la dessuspención del proceso con PID: %d", newProcess.PID)
+			return false
+		}
+		SetReady(&newProcess)
+		log.Printf("Proceso con PID %d movido de SUSP. READY a READY.", newProcess.PID)
+		return true
+	}
+	return false
 }
 
-// TODO
-
-/*func FinalizarProceso(pid uint) {
-	globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "FinalizarProceso") // avisar a memoria
-	var confirmacion bool
-	var procesoEliminado bool //esto lo llena la memoria cuando responde
-	if confirmacion {
-		// Liberar PCB asociado
-		for i, pcb := range variables.PCBsActivos {
-			if pcb.PID == pid {
-				variables.PCBsActivos = append(variables.PCBsActivos[:i], variables.PCBsActivos[i+1:]...)
-				procesoEliminado = true
-				break
-			}
+func LoggearMetricasDeEstado(pid uint) {
+	for _, pcb := range variables.PCBsActivos {
+		if pcb.PID == pid {
+			log.Printf("## PID: %d - Métricas - NEW: %d; READY: %d; EXEC: %d; BLOCKED: %d; SUSP. READY: %d; SUSP. BLOCKED: %d; EXIT: %d",
+				pcb.PID,
+				pcb.ME.TimesNew,
+				pcb.ME.TimesReady,
+				pcb.ME.TimesExec,
+				pcb.ME.TimesBlocked,
+				pcb.ME.TimesSuspReady,
+				pcb.ME.TimesSuspBlocked,
+				pcb.ME.TimesExit,
+			)
+			return
 		}
-		if !procesoEliminado {
-			log.Fatalf("No se encontró el proceso con PID %d, no pudo eliminarse", pid)
-		}
-		if len(ColaSuspReady.Items) != 0 {
-			newProcess, _ := Dequeue(ColaSuspReady)
-			SetReady(&newProcess)
-			// TODO
-			// cómo podría llamar a PlanificarProceso?
-			// PlanificarProceso(newProcess path, newProcess tamanio) de dónde saco esa info?
-			// capaz tendría que guardarla antes, por algo están en new o en suspready
-		}
-		if len(ColaNew.Items) != 0 {
-			newProcess, _ := DequeueNew()
-			SetReady(newProcess.PCB)
-			// TODO
-			// cómo podría llamar a PlanificarProceso?
-			// PlanificarProceso(newProcess path, newProcess tamanio) de dónde saco esa info?
-			// capaz tendría que guardarla antes, por algo están en new o en suspready
-		}
-		//loggear metricas de estado
 	}
-}*/
+	log.Printf("No se encontró un proceso activo con PID: %d", pid)
+}
 
-//TODO
+//TODO:
 //esto estaba en planificar proceso, no sé dónde ponerlo así que lo dejo acá
 /*// Intentar mover procesos de READY a EXEC (corto plazo)
 // FIFO
