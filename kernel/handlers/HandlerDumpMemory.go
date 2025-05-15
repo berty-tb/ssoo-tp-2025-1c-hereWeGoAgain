@@ -29,4 +29,5 @@ func HandlerDumpMemory(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("Petición DUMP_MEMORY recibida, notificando a memoria...\n")
 	syscalls.DumpMemory(*pcb)
+	return
 }
