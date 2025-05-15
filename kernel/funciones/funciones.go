@@ -55,7 +55,7 @@ func IOExiste(io string) bool {
 }
 
 func LoggearMetricasDeEstado(pid uint) {
-	for _, pcb := range variables.PCBsActivos {
+	for _, pcb := range variables.PCBAsociados {
 		if pcb.PID == pid {
 			log.Printf("## PID: %d - Métricas - NEW: %d; READY: %d; EXEC: %d; BLOCKED: %d; SUSP. READY: %d; SUSP. BLOCKED: %d; EXIT: %d",
 				pcb.PID,

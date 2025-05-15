@@ -48,13 +48,12 @@ func FinalizarProceso(pid uint) {
 
 	// acá elimino el PCB de la lista de procesos activos
 	// igual da lo mismo, los PID no se repiten nunca
-	for i, pcb := range variables.PCBsActivos {
-		if pcb.PID == pid {
-			variables.PCBsActivos = append(variables.PCBsActivos[:i], variables.PCBsActivos[i+1:]...)
-			log.Printf("PCB del proceso con PID: %d liberado correctamente.", pid)
-			break
-		}
-		log.Fatalf("No se encontró el proceso con PID: %d, no pudo eliminarse", pid)
+	if _, exists := variables.PCBAsociados[pid]; exists {
+		delete(variables.PCBAsociados, pid)
+		delete(variables.ProcesoAsociados, pid)
+		log.Printf("PCB del proceso con PID: %d liberado correctamente.", pid)
+	} else {
+		log.Fatalf("No se encontró el proceso con PID: %d, no pudo liberarse el PCB", pid)
 	}
 
 	if !IntentarInicializarDesdeColaSuspReady() {
