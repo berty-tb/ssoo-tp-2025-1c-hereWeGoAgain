@@ -2,18 +2,20 @@ package main
 
 import (
 	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"strconv"
+
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/handlers"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
-	"log"
-	"net/http"
-	"os"
-	"strconv"
 )
 
 func main() {
+
 	logs.ConfigurarLogger("kernel.log")
 
 	funciones.VerificarEIniciar()
