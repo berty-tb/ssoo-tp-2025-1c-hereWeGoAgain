@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 	"log"
 	"net/http"
 
@@ -26,10 +25,10 @@ func main() {
 
 	variables.BitMap = make([]bool, variables.MemoryConfig.MemorySize/variables.MemoryConfig.PageSize)
 
-	err := funciones.InitSwap()
+	/* err := funciones.InitSwap()
 	if err != nil {
 		return
-	}
+	} */
 	fmt.Println(variables.Instrucciones)
 
 	//--------ENDPOINTS--------//
