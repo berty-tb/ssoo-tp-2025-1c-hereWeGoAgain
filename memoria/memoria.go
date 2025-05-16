@@ -5,6 +5,8 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
+
 	"github.com/sisoputnfrba/tp-golang/memoria/handlers"
 
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
@@ -25,10 +27,10 @@ func main() {
 
 	variables.BitMap = make([]bool, variables.MemoryConfig.MemorySize/variables.MemoryConfig.PageSize)
 
-	/* err := funciones.InitSwap()
+	err := funciones.InitSwap()
 	if err != nil {
 		return
-	} */
+	}
 	fmt.Println(variables.Instrucciones)
 
 	//--------ENDPOINTS--------//
