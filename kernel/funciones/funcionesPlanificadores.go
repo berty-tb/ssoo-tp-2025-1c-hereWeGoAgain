@@ -25,7 +25,7 @@ func AgregarAColaNew(proceso structs.Proceso) {
 }
 
 func InsertarPorAlgoritmo(proceso structs.Proceso) {
-	switch variables.KernelConfig.SchedulerAlgorithm {
+	switch variables.KernelConfig.ReadyIngressAlgorithm {
 	case "FIFO":
 		Queue(proceso)
 	case "PMCP":
