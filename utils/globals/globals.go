@@ -13,13 +13,15 @@ import (
 )
 
 type Kernel struct {
-	IpMemory           string `json:"ip_memory"`
-	PortMemory         int    `json:"port_memory"`
-	PortKernel         int    `json:"port_kernel"`
-	PortCPU            int    `json:"port_cpu"`
-	SchedulerAlgorithm string `json:"scheduler_algorithm"`
-	SuspensionTime     int    `json:"suspension_time"`
-	LogLevel           string `json:"log_level"`
+	IpMemory              string `json:"ip_memory"`
+	PortMemory            int    `json:"port_memory"`
+	PortKernel            int    `json:"port_kernel"`
+	PortCPU               int    `json:"port_cpu"`
+	SchedulerAlgorithm    string `json:"scheduler_algorithm"`
+	ReadyIngressAlgorithm string `json:"ready_ingress_algorithm"`
+	Alpha                 int    `json:"alpha"`
+	SuspensionTime        int    `json:"suspension_time"`
+	LogLevel              string `json:"log_level"`
 }
 
 type IO struct {
