@@ -62,11 +62,7 @@ func EnviarAExec() {
 func InsertarPorAlgoritmoCP() *structs.PCB { // Devuelve un puntero al proceso a ejecutar
 	switch variables.KernelConfig.SchedulerAlgorithm {
 	case "FIFO":
-		proceso, ok := Dequeue(ColaReady)
-		if !ok {
-			log.Println("Error al hacer el dequeue de READY")
-			return nil
-		}
+		proceso, _ := Dequeue(ColaReady) // Sólo entra acá si hay procesos en READY
 		return &proceso
 	case "SJF":
 		// TODO: lógica algoritmo SJF
