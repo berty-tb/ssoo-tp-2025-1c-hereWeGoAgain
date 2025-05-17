@@ -72,34 +72,3 @@ func LoggearMetricasDeEstado(pid uint) {
 	}
 	log.Printf("No se encontró un proceso activo con PID: %d", pid)
 }
-
-//TODO:
-//esto estaba en planificar proceso, no sé dónde ponerlo así que lo dejo acá
-/*// Intentar mover procesos de READY a EXEC (corto plazo)
-// FIFO
-	if len(cola.ColaReady.Items) != 0 {
-
-		switch variables.KernelConfig.SchedulerAlgorithm {
-		case "FIFO":
-			proceso, ok := cola.Dequeue(cola.ColaReady)
-			if ok {
-				proceso.ME.TimesExec++ // Incrementar la métrica de estado EXEC
-				cola.SetExec(proceso)
-				log.Printf("## (%d) Pasa del estado READY al estado EXEC", proceso.PID)
-
-				// Enviar el proceso a CPU
-				interfazProceso := globals.InterfazProceso{
-					PID: proceso.PID,
-					PC:  proceso.PC,
-				}
-				EnviarInterfazProceso(interfazProceso)
-			}
-
-		case "SJF":
-			// TODO: lógica algoritmo SJF
-		case "SRT":
-			// TODO: lógica algoritmo SRT
-		default:
-			log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
-		}
-	}*/
