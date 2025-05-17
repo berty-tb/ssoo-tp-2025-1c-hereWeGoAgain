@@ -4,6 +4,7 @@ import (
 	"log"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
@@ -19,12 +20,12 @@ func AgregarAColaNew(proceso structs.Proceso) {
 			SetNew(proceso)
 		}
 	} else {
-		InsertarPorAlgoritmo(proceso)
+		InsertarPorAlgoritmoLP(proceso)
 		SetNew(proceso)
 	}
 }
 
-func InsertarPorAlgoritmo(proceso structs.Proceso) {
+func InsertarPorAlgoritmoLP(proceso structs.Proceso) {
 	switch variables.KernelConfig.ReadyIngressAlgorithm {
 	case "FIFO":
 		Queue(proceso)
@@ -33,6 +34,48 @@ func InsertarPorAlgoritmo(proceso structs.Proceso) {
 	default:
 		log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
 	}
+}
+
+func EnviarAExec() {
+	if len(ColaReady.Items) == 0 {
+		log.Println("No hay procesos en READY para ejecutar")
+		return
+	}
+
+	procesoAEjecutar := InsertarPorAlgoritmoCP()
+	if procesoAEjecutar == nil {
+		return
+	}
+
+	SetExec(procesoAEjecutar)
+	procesoAEjecutar.ME.TimesExec++
+	log.Printf("## (%d) Pasa del estado READY al estado EXEC", procesoAEjecutar.PID)
+
+	// Enviar el proceso CPU
+	interfazProceso := globals.InterfazProceso{
+		PID: procesoAEjecutar.PID,
+		PC:  procesoAEjecutar.PC,
+	}
+	EnviarInterfazProceso(interfazProceso)
+}
+
+func InsertarPorAlgoritmoCP() *structs.PCB { // Devuelve un puntero al proceso a ejecutar
+	switch variables.KernelConfig.SchedulerAlgorithm {
+	case "FIFO":
+		proceso, ok := Dequeue(ColaReady)
+		if !ok {
+			log.Println("Error al hacer el dequeue de READY")
+			return nil
+		}
+		return &proceso
+	case "SJF":
+		// TODO: lógica algoritmo SJF
+	case "SRT":
+		// TODO: lógica algoritmo SRT
+	default:
+		log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
+	}
+	return nil
 }
 
 func FinalizarProceso(pid uint) {
