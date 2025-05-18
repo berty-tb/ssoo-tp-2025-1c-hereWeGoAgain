@@ -14,13 +14,12 @@ func EnviarAExec() {
 		return
 	}
 
-	procesoAEjecutar := InsertarPorAlgoritmoCP()
+	procesoAEjecutar := ObtenerPorAlgoritmoCP()
 	if procesoAEjecutar == nil { // TODO: manejar el error
 		return
 	}
 
 	SetExec(procesoAEjecutar)
-	procesoAEjecutar.ME.TimesExec++
 	log.Printf("## (%d) Pasa del estado READY al estado EXEC", procesoAEjecutar.PID)
 
 	// Enviar el proceso CPU
@@ -29,9 +28,10 @@ func EnviarAExec() {
 		PC:  procesoAEjecutar.PC,
 	}
 	EnviarInterfazProceso(interfazProceso)
+	// TODO: esperar devolucion de interfaz + motivo y proseguir con la ejecucion
 }
 
-func InsertarPorAlgoritmoCP() *structs.PCB { // Devuelve un puntero al proceso a ejecutar
+func ObtenerPorAlgoritmoCP() *structs.PCB { // Devuelve un puntero al proceso a ejecutar
 	switch variables.KernelConfig.SchedulerAlgorithm {
 	case "FIFO":
 		proceso, _ := Dequeue(ColaReady) // Sólo entra acá si hay procesos en READY
