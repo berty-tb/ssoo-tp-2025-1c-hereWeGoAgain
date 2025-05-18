@@ -28,7 +28,31 @@ func EnviarAExec() {
 		PC:  procesoAEjecutar.PC,
 	}
 	EnviarInterfazProceso(interfazProceso)
-	// TODO: esperar devolucion de interfaz + motivo y proseguir con la ejecucion
+
+	// esperar la respuesta del cpu (esto bloquea hasta que llega algo por el canal)
+	respuesta := <-globals.CanalRespuestaCPU
+
+	ProcesarMotivoDevolucion(respuesta)
+}
+
+func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
+	switch respuesta.Motivo {
+	//estos son ejemplos, no es la funcionalidad final
+	case "EXIT":
+		delete(ProcesosEnEjecucion, respuesta.PID)
+		FinalizarProceso(respuesta.PID)
+	case "BLOCKED":
+		delete(ProcesosEnEjecucion, respuesta.PID)
+		SetBlocked(variables.PCBAsociados[respuesta.PID])
+	case "PROXIMA_INSTRUCCION":
+		interfazProceso := globals.InterfazProceso{
+			PID: respuesta.PID,
+			PC:  respuesta.PC + 1, //TODO:el cpu lo incrementa por si mismo cuando devuelve? como manejaria el goto?
+		}
+		EnviarInterfazProceso(interfazProceso)
+	default:
+		log.Printf("Motivo desconocido de la CPU: %s", respuesta.Motivo)
+	}
 }
 
 func ObtenerPorAlgoritmoCP() *structs.PCB { // Devuelve un puntero al proceso a ejecutar

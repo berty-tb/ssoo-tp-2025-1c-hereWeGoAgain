@@ -18,11 +18,12 @@ type ColaConInfo struct {
 
 var ColaNew ColaConInfo
 var ColaReady Cola
-var ColaExec Cola
 var ColaExit Cola
 var ColaBlocked Cola
 var ColaSuspBlocked Cola
 var ColaSuspReady Cola
+
+var ProcesosEnEjecucion map[uint]*structs.PCB // Mapa de procesos en ejecución por PID
 
 func Queue(proceso structs.Proceso) {
 	ColaNew.Items = append(ColaNew.Items, proceso)
@@ -63,7 +64,7 @@ func SetReady(pcb *structs.PCB) {
 }
 
 func SetExec(pcb *structs.PCB) {
-	ColaExec.Items = append(ColaExec.Items, pcb)
+	ProcesosEnEjecucion[pcb.PID] = pcb
 	pcb.ME.TimesExec++
 }
 

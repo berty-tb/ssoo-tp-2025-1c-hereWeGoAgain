@@ -161,6 +161,19 @@ type Frame struct {
 	PID     uint
 }
 
+type RespuestaCPU struct {
+	PID    uint
+	PC     uint
+	Motivo string
+}
+
+/*============Canales para comunicar modulos a través de go routines============*/
+var CanalRespuestaCPU chan RespuestaCPU
+
+func InitCanales() {
+	CanalRespuestaCPU = make(chan RespuestaCPU)
+}
+
 // DecoderConfig /*============Configs.json============*/
 func DecoderConfig(filePath string, configJson interface{}) error {
 	configFile, err := os.Open(filePath)
