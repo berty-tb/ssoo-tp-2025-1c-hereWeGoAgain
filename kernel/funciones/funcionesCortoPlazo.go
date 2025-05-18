@@ -38,12 +38,15 @@ func EnviarAExec() {
 func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	switch respuesta.Motivo {
 	//estos son ejemplos, no es la funcionalidad final
+	//pero la idea es representar qué pasa cuando el motivo implica replanificar
 	case "EXIT":
 		delete(ProcesosEnEjecucion, respuesta.PID)
-		FinalizarProceso(respuesta.PID)
+		FinalizarProceso(respuesta.PID) //esto igual se tendría que manejar con la syscall y acá hacer algún arreglo para que replanifique cuando eso esté hecho
+		EnviarAExec()
 	case "BLOCKED":
 		delete(ProcesosEnEjecucion, respuesta.PID)
 		SetBlocked(variables.PCBAsociados[respuesta.PID])
+		EnviarAExec()
 	case "PROXIMA_INSTRUCCION":
 		interfazProceso := globals.InterfazProceso{
 			PID: respuesta.PID,
