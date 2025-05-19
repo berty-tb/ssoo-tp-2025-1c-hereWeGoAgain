@@ -1,10 +1,11 @@
 package syscalls
 
 import (
+	"log"
+
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
-	"log"
 )
 
 func IO(io string, useTime uint, proceso *structs.PCB) {
@@ -16,7 +17,7 @@ func IO(io string, useTime uint, proceso *structs.PCB) {
 
 	if variables.IOExecuting[io] != nil {
 		log.Printf("El módulo de IO %s está ocupado. Enviando proceso %d a BLOCKED", io, proceso.PID)
-
+		// log.Printf("## (%d) - Bloqueado por IO: %s", proceso.PID, io) [log obligatorio?]
 		variables.IOBlockedCola[io] = append(variables.IOBlockedCola[io], proceso)
 		funciones.SetBlocked(proceso)
 		return

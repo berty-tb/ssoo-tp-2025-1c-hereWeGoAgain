@@ -15,6 +15,7 @@ import (
 )
 
 func main() {
+
 	logs.ConfigurarLogger("kernel.log")
 
 	funciones.VerificarEIniciar()

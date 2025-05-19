@@ -1,9 +1,9 @@
 package funciones
 
 import (
-	"github.com/sisoputnfrba/tp-golang/kernel/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/structs"
 	"log"
+
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
 // TODO
@@ -18,20 +18,19 @@ type ColaConInfo struct {
 
 var ColaNew ColaConInfo
 var ColaReady Cola
-var ColaExec Cola
 var ColaExit Cola
 var ColaBlocked Cola
 var ColaSuspBlocked Cola
 var ColaSuspReady Cola
 
+var ProcesosEnEjecucion map[uint]*structs.PCB // Mapa de procesos en ejecución por PID
+
 func Queue(proceso structs.Proceso) {
 	ColaNew.Items = append(ColaNew.Items, proceso)
-	proceso.PCB.ME.TimesNew++
-} //no devuelve nada, solo agrega el proceso a la cola de new
+} // No devuelve nada, solo agrega el proceso a la cola de NEW
 
-func setNew(proceso structs.Proceso) {
+func SetNew(proceso structs.Proceso) {
 	proceso.PCB.ME.TimesNew++
-	variables.PCBAsociados[proceso.PCB.PID] = proceso.PCB
 	log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
 }
 
@@ -65,7 +64,7 @@ func SetReady(pcb *structs.PCB) {
 }
 
 func SetExec(pcb *structs.PCB) {
-	ColaExec.Items = append(ColaExec.Items, pcb)
+	ProcesosEnEjecucion[pcb.PID] = pcb
 	pcb.ME.TimesExec++
 }
 
