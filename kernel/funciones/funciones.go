@@ -48,6 +48,23 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error 
 	}
 }
 
+func FinalizarEnMemoria(pid uint) (error bool) {
+	url := fmt.Sprintf("http://%s:%d/finalizarProceso?PID=%d", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, pid)
+
+	resp, err := http.Post(url, "application/json", nil)
+	if err != nil {
+		log.Fatalf("Error al enviar la solicitud HTTP: %v", err)
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusOK {
+		return true
+	} else {
+		return false
+	}
+}
+
 func IOExiste(io string) bool {
 	// verificar si el módulo de IO existe en el map de variables de kernel
 	_, existe := variables.IOmodules[io]

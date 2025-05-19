@@ -38,16 +38,13 @@ func InsertarPorAlgoritmoLP(proceso structs.Proceso) {
 func FinalizarProceso(pid uint) {
 	log.Printf("Iniciando finalización del proceso con PID: %d", pid)
 
-	// TODO: informar y esperar confirmación de Memoria
-	var confirmacion bool = true // Simulo la confirmación con esto por ahora, habria que implementar el envio a memoria
+	var confirmacion bool = FinalizarEnMemoria(pid)
 	if !confirmacion {
 		log.Fatalf("Error: Memoria no confirmó la finalización del proceso con PID: %d", pid)
 		return
 	}
 	log.Println("Memoria confirmó la finalización del proceso.")
 
-	// acá elimino el PCB de la lista de procesos activos
-	// igual da lo mismo, los PID no se repiten nunca
 	if _, exists := variables.PCBAsociados[pid]; exists {
 		delete(variables.PCBAsociados, pid)
 		delete(variables.ProcesoAsociados, pid)

@@ -49,7 +49,7 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	case "PROXIMA_INSTRUCCION":
 		interfazProceso := globals.InterfazProceso{
 			PID: respuesta.PID,
-			PC:  respuesta.PC + 1, //TODO:el cpu lo incrementa por si mismo cuando devuelve? como manejaria el goto?
+			PC:  respuesta.PC,
 		}
 		EnviarInterfazProceso(interfazProceso)
 	default:
@@ -57,7 +57,6 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	}
 }
 
-// TODO: ver que pasa con lo que está en blocked
 func ObtenerPorAlgoritmoCP() *structs.PCB { // Devuelve un puntero al proceso a ejecutar
 	switch variables.KernelConfig.SchedulerAlgorithm {
 	case "FIFO":
