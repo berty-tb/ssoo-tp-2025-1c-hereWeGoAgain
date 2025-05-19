@@ -15,14 +15,13 @@ func EnviarAExec() {
 	}
 
 	procesoAEjecutar := ObtenerPorAlgoritmoCP()
-	if procesoAEjecutar == nil { // TODO: manejar el error
+	if procesoAEjecutar == nil {
 		return
 	}
 
 	SetExec(procesoAEjecutar)
 	log.Printf("## (%d) Pasa del estado READY al estado EXEC", procesoAEjecutar.PID)
 
-	// Enviar el proceso CPU
 	interfazProceso := globals.InterfazProceso{
 		PID: procesoAEjecutar.PID,
 		PC:  procesoAEjecutar.PC,
@@ -58,10 +57,11 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	}
 }
 
+// TODO: ver que pasa con lo que está en blocked
 func ObtenerPorAlgoritmoCP() *structs.PCB { // Devuelve un puntero al proceso a ejecutar
 	switch variables.KernelConfig.SchedulerAlgorithm {
 	case "FIFO":
-		proceso, _ := Dequeue(ColaReady) // Sólo entra acá si hay procesos en READY
+		proceso, _ := Dequeue(ColaReady)
 		return &proceso
 	case "SJF":
 		// TODO: lógica algoritmo SJF
