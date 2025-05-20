@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"net/http"
 	"strconv"
 )
@@ -10,18 +12,17 @@ func HandlerExit(w http.ResponseWriter, r *http.Request) {
 	pidStr := query.Get("PID")
 
 	if pidStr == "" {
-		http.Error(w, "PID no proporcionado", http.StatusBadRequest)
+		jsonR.RespondWithError(w, http.StatusBadRequest, "PID no proporcionado")
 		return
 	}
 
 	PID, err := strconv.Atoi(pidStr)
 	if err != nil {
-		http.Error(w, "PID inválido", http.StatusBadRequest)
+		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
 		return
 	}
 
-	funciones.
+	funciones.FinalizarProceso(uint(PID))
 
-
+	jsonR.RespondWithJSON(w, http.StatusOK, PID)
 }
-
