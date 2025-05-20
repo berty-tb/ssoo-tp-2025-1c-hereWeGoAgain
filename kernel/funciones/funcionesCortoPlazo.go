@@ -18,7 +18,7 @@ func EnviarAExec() {
 	if procesoAEjecutar == nil {
 		return
 	}
-
+	
 	SetExec(procesoAEjecutar)
 	log.Printf("## (%d) Pasa del estado READY al estado EXEC", procesoAEjecutar.PID)
 

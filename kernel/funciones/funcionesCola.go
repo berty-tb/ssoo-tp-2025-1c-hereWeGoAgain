@@ -23,7 +23,7 @@ var ColaBlocked Cola
 var ColaSuspBlocked Cola
 var ColaSuspReady Cola
 
-var ProcesosEnEjecucion map[uint]*structs.PCB // Mapa de procesos en ejecución por PID
+var ProcesosEnEjecucion = make(map[uint]*structs.PCB) // Mapa de procesos en ejecución por PID
 
 func Queue(proceso structs.Proceso) {
 	ColaNew.Items = append(ColaNew.Items, proceso)
@@ -61,6 +61,7 @@ func Dequeue(unaCola Cola) (structs.PCB, bool) {
 func SetReady(pcb *structs.PCB) {
 	ColaReady.Items = append(ColaReady.Items, pcb)
 	pcb.ME.TimesReady++
+	EnviarAExec()
 }
 
 func SetExec(pcb *structs.PCB) {

@@ -11,8 +11,8 @@ func AgregarAColaNew(proceso structs.Proceso) {
 	if len(ColaNew.Items) == 0 {
 		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
 			SetNew(proceso)
-			SetReady(proceso.PCB)
 			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
+			SetReady(proceso.PCB)
 		} else {
 			// esperar a que finalice el proceso actual para inicializar mas
 			Queue(proceso) // lo agrego para que espere en la cola de new, entra primero no importa el algoritmo porque la cola está vacía
