@@ -13,15 +13,15 @@ import (
 )
 
 type Kernel struct {
-	IpMemory              string `json:"ip_memory"`
-	PortMemory            int    `json:"port_memory"`
-	PortKernel            int    `json:"port_kernel"`
-	PortCPU               int    `json:"port_cpu"`
-	SchedulerAlgorithm    string `json:"scheduler_algorithm"`
-	ReadyIngressAlgorithm string `json:"ready_ingress_algorithm"`
-	Alpha                 int    `json:"alpha"`
-	SuspensionTime        int    `json:"suspension_time"`
-	LogLevel              string `json:"log_level"`
+	IpMemory              string  `json:"ip_memory"`
+	PortMemory            int     `json:"port_memory"`
+	PortKernel            int     `json:"port_kernel"`
+	PortCPU               int     `json:"port_cpu"`
+	SchedulerAlgorithm    string  `json:"scheduler_algorithm"`
+	ReadyIngressAlgorithm string  `json:"ready_ingress_algorithm"`
+	Alpha                 float32 `json:"alpha"`
+	SuspensionTime        int     `json:"suspension_time"`
+	LogLevel              string  `json:"log_level"`
 }
 
 type IO struct {
@@ -162,16 +162,9 @@ type Frame struct {
 }
 
 type RespuestaCPU struct {
-	PID    uint
-	PC     uint
-	Motivo string
-}
-
-/*============Canales para comunicar modulos a través de go routines============*/
-var CanalRespuestaCPU chan RespuestaCPU
-
-func InitCanales() {
-	CanalRespuestaCPU = make(chan RespuestaCPU)
+	PID    uint   `json:"pid"`
+	PC     uint   `json:"pc"`
+	Motivo string `json:"motivo"`
 }
 
 // DecoderConfig /*============Configs.json============*/

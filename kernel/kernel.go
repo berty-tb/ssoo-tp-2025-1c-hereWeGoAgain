@@ -57,10 +57,8 @@ func main() {
 	mux.HandleFunc("POST /syscall/EXIT", handlers.HandlerExit)
 	mux.HandleFunc("POST /", handlers.HandleDesconectarIO)
 	mux.HandleFunc("POST /printPC", handlers.HandlePrintPC)
-
-	log.Println("Kernel iniciado en el puerto", variables.KernelConfig.PortKernel)
-	log.Println("Instancias de CPU: ", variables.InstanciasCPU)
-
+	mux.HandleFunc("POST /respuestaCPU", handlers.RecibirRespuestaCPU())
+	
 	err = globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar el Kernel: %v", err)

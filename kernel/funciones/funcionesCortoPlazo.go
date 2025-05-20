@@ -18,20 +18,11 @@ func EnviarAExec() {
 	if procesoAEjecutar == nil {
 		return
 	}
-	
+
 	SetExec(procesoAEjecutar)
 	log.Printf("## (%d) Pasa del estado READY al estado EXEC", procesoAEjecutar.PID)
 
-	interfazProceso := globals.InterfazProceso{
-		PID: procesoAEjecutar.PID,
-		PC:  procesoAEjecutar.PC,
-	}
-	EnviarInterfazProceso(interfazProceso)
-
-	// esperar la respuesta del cpu (esto bloquea hasta que llega algo por el canal)
-	respuesta := <-globals.CanalRespuestaCPU
-
-	ProcesarMotivoDevolucion(respuesta)
+	EnviarInterfazProceso(procesoAEjecutar.PID)
 }
 
 func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
@@ -47,11 +38,7 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		SetBlocked(variables.PCBAsociados[respuesta.PID])
 		EnviarAExec()
 	case "PROXIMA_INSTRUCCION":
-		interfazProceso := globals.InterfazProceso{
-			PID: respuesta.PID,
-			PC:  respuesta.PC,
-		}
-		EnviarInterfazProceso(interfazProceso)
+		EnviarInterfazProceso(respuesta.PID)
 	default:
 		log.Printf("Motivo desconocido de la CPU: %s", respuesta.Motivo)
 	}

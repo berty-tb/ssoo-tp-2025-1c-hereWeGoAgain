@@ -50,7 +50,7 @@ var SetDeInstrucciones = map[string]globals.Instruccion{
 	"EXIT": {
 		Codigo:             "EXIT",
 		Argumentos:         []string{},
-		Handler:            exitHandler,
+		Handler:            ExitHandler,
 		RequiereTraduccion: false,
 	},
 }

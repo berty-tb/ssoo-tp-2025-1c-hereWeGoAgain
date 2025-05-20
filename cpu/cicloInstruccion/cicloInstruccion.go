@@ -3,6 +3,7 @@ package cicloInstruccion
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"net/http"
@@ -42,7 +43,11 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 		Motivo: "PROXIMA_INSTRUCCION",
 	}
 
-	globals.CanalRespuestaCPU <- respuesta
-
+	err = funciones.EnviarRespuestaAKernel(respuesta)
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusInternalServerError, "Error enviando respuesta a Kernel")
+		return
+	}
+	
 	jsonR.RespondWithJSON(w, http.StatusOK, "Procesos recibido")
 }

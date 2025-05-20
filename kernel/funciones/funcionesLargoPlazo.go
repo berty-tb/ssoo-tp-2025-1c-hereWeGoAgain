@@ -36,28 +36,28 @@ func InsertarPorAlgoritmoLP(proceso structs.Proceso) {
 }
 
 func FinalizarProceso(pid uint) {
-	log.Printf("Iniciando finalización del proceso con PID: %d", pid)
+	log.Printf("[Kernel] Iniciando finalización del proceso con PID: %d", pid)
 
-	var confirmacion bool = FinalizarEnMemoria(pid)
+	confirmacion := FinalizarEnMemoria(pid)
 	if !confirmacion {
-		log.Fatalf("Error: Memoria no confirmó la finalización del proceso con PID: %d", pid)
+		log.Printf("[ERROR] Memoria no confirmó la finalización del proceso con PID: %d", pid)
 		return
 	}
-	log.Println("Memoria confirmó la finalización del proceso.")
-
+	log.Println("[OK] Memoria confirmó la finalización del proceso.")
+	LoggearMetricasDeEstado(pid)
+	// Liberar estructuras administrativas
 	if _, exists := variables.PCBAsociados[pid]; exists {
 		delete(variables.PCBAsociados, pid)
 		delete(variables.ProcesoAsociados, pid)
 		log.Printf("PCB del proceso con PID: %d liberado correctamente.", pid)
 	} else {
-		log.Fatalf("No se encontró el proceso con PID: %d, no pudo liberarse el PCB", pid)
+		log.Printf("[WARNING] No se encontró el PCB para el PID: %d, probablemente ya estaba liberado.", pid)
 	}
 
+	// Intentar inicializar otro proceso
 	if !IntentarInicializarDesdeColaSuspReady() {
 		IntentarInicializarDesdeColaNew()
 	}
-
-	LoggearMetricasDeEstado(pid)
 
 	log.Printf("Finalización del proceso con PID %d completada.", pid)
 }

@@ -12,8 +12,15 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func EnviarInterfazProceso(interfaz_proceso globals.InterfazProceso) {
+func EnviarInterfazProceso(pid uint) {
 	url := fmt.Sprintf("http://localhost:%v/procesos", variables.KernelConfig.PortCPU)
+
+	proceso := variables.PCBAsociados[pid]
+	
+	interfaz_proceso := globals.InterfazProceso{
+		PID: proceso.PID,
+		PC:  proceso.PC,
+	}
 
 	bodyBytes, err := json.Marshal(interfaz_proceso)
 	if err != nil {

@@ -3,6 +3,7 @@ package handlers
 import (
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
+	"log"
 	"net/http"
 	"strconv"
 )
@@ -16,13 +17,18 @@ func HandlerExit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	PID, err := strconv.Atoi(pidStr)
+	pidInt, err := strconv.ParseUint(pidStr, 10, 32)
 	if err != nil {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
+		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido (no es uint válido)")
 		return
 	}
+	PID := uint(pidInt)
 
-	funciones.FinalizarProceso(uint(PID))
+	log.Printf("Recibida syscall EXIT para PID: %d", PID)
+	funciones.FinalizarProceso(PID)
 
-	jsonR.RespondWithJSON(w, http.StatusOK, PID)
+	jsonR.RespondWithJSON(w, http.StatusOK, map[string]any{
+		"pid":    PID,
+		"status": "proceso finalizado correctamente",
+	})
 }
