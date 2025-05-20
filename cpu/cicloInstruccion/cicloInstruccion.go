@@ -3,9 +3,11 @@ package cicloInstruccion
 import (
 	"encoding/json"
 	"fmt"
+	"log"
+	"net/http"
+
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
-	"net/http"
 )
 
 func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
@@ -32,7 +34,8 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 	err = Execute(instruccionDecodificada, interfazProceso)
 	if err != nil {
-		http.Error(w, "Error decodificando JSON", http.StatusBadRequest)
+		log.Printf("%v\n", err)
+		http.Error(w, "Error al ejecutar la instrucción", http.StatusBadRequest)
 		return
 	}
 
