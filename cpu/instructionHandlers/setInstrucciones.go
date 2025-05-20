@@ -47,4 +47,10 @@ var SetDeInstrucciones = map[string]globals.Instruccion{
 		Handler:            DumpMemoryHandler,
 		RequiereTraduccion: false,
 	},
+	"EXIT": {
+		Codigo:             "EXIT",
+		Argumentos:         []string{},
+		Handler:            exitHandler,
+		RequiereTraduccion: false,
+	},
 }

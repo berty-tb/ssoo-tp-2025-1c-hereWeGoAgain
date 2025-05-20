@@ -53,6 +53,7 @@ func main() {
 	mux.HandleFunc("POST /syscall/IO", handlers.HandlerIO)
 	mux.HandleFunc("POST /syscall/INIT_PROC", handlers.HandlerinitProc)
 	mux.HandleFunc("POST /syscall/DUMP_MEMORY", handlers.HandlerDumpMemory)
+	mux.HandleFunc("POST /syscall/EXIT", handlers.HandlerExit)
 	mux.HandleFunc("POST /", handlers.HandleDesconectarIO)
 	mux.HandleFunc("POST /printPC", handlers.HandlePrintPC)
 
