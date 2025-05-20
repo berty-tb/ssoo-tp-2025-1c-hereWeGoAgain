@@ -8,36 +8,7 @@ import (
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
-
-func AgregarAColaNew(proceso structs.Proceso) {
-	if len(ColaNew.Items) == 0 {
-		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
-			setNew(proceso)
-			SetReady(proceso.PCB)
-			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
-		} else {
-			// esperar a que finalice el proceso actual para inicializar mas
-			Queue(proceso) // lo agrego para que espere en la cola de new, entra primero no importa el algoritmo porque la cola está vacía
-			setNew(proceso)
-		}
-	} else {
-		InsertarPorAlgoritmo(proceso)
-		setNew(proceso)
-	}
-}
-
-func InsertarPorAlgoritmo(proceso structs.Proceso) {
-	switch variables.KernelConfig.SchedulerAlgorithm {
-	case "FIFO":
-		Queue(proceso)
-	case "PMCP":
-		InsertarOrdenadoPorTamanio(proceso)
-	default:
-		log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
-	}
-}
 
 func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error bool) {
 	url := fmt.Sprintf("http://%s:%d/process", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory)
@@ -77,17 +48,20 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error 
 	}
 }
 
-func IntentarInicializarDesdeColaNew() {
-	for len(ColaNew.Items) > 0 {
-		proceso, _ := DequeueNew()
-		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
-			SetReady(proceso.PCB)
-			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
-		} else {
-			Queue(proceso) // Reinsertar en la cola si no hay espacio
-			log.Printf("## (%d) No hay espacio en memoria, se mantiene en NEW", proceso.PCB.PID)
-			break
-		}
+func FinalizarEnMemoria(pid uint) (error bool) {
+	url := fmt.Sprintf("http://%s:%d/finalizarProceso?PID=%d", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, pid)
+
+	resp, err := http.Post(url, "application/json", nil)
+	if err != nil {
+		log.Fatalf("Error al enviar la solicitud HTTP: %v", err)
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusOK {
+		return true
+	} else {
+		return false
 	}
 }
 
@@ -97,69 +71,21 @@ func IOExiste(io string) bool {
 	return existe
 }
 
-// TODO
-
-/*func FinalizarProceso(pid uint) {
-	globals.EnviarMensaje(variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, "FinalizarProceso") // avisar a memoria
-	var confirmacion bool
-	var procesoEliminado bool //esto lo llena la memoria cuando responde
-	if confirmacion {
-		// Liberar PCB asociado
-		for i, pcb := range variables.PCBsActivos {
-			if pcb.PID == pid {
-				variables.PCBsActivos = append(variables.PCBsActivos[:i], variables.PCBsActivos[i+1:]...)
-				procesoEliminado = true
-				break
-			}
+func LoggearMetricasDeEstado(pid uint) {
+	for _, pcb := range variables.PCBAsociados {
+		if pcb.PID == pid {
+			log.Printf("## PID: %d - Métricas - NEW: %d; READY: %d; EXEC: %d; BLOCKED: %d; SUSP. READY: %d; SUSP. BLOCKED: %d; EXIT: %d",
+				pcb.PID,
+				pcb.ME.TimesNew,
+				pcb.ME.TimesReady,
+				pcb.ME.TimesExec,
+				pcb.ME.TimesBlocked,
+				pcb.ME.TimesSuspReady,
+				pcb.ME.TimesSuspBlocked,
+				pcb.ME.TimesExit,
+			)
+			return
 		}
-		if !procesoEliminado {
-			log.Fatalf("No se encontró el proceso con PID %d, no pudo eliminarse", pid)
-		}
-		if len(ColaSuspReady.Items) != 0 {
-			newProcess, _ := Dequeue(ColaSuspReady)
-			SetReady(&newProcess)
-			// TODO
-			// cómo podría llamar a PlanificarProceso?
-			// PlanificarProceso(newProcess path, newProcess tamanio) de dónde saco esa info?
-			// capaz tendría que guardarla antes, por algo están en new o en suspready
-		}
-		if len(ColaNew.Items) != 0 {
-			newProcess, _ := DequeueNew()
-			SetReady(newProcess.PCB)
-			// TODO
-			// cómo podría llamar a PlanificarProceso?
-			// PlanificarProceso(newProcess path, newProcess tamanio) de dónde saco esa info?
-			// capaz tendría que guardarla antes, por algo están en new o en suspready
-		}
-		//loggear metricas de estado
 	}
-}*/
-//esto estaba en planificar proceso, no sé dónde ponerlo así que lo dejo acá
-/*// Intentar mover procesos de READY a EXEC (corto plazo)
-// FIFO
-	if len(cola.ColaReady.Items) != 0 {
-
-		switch variables.KernelConfig.SchedulerAlgorithm {
-		case "FIFO":
-			proceso, ok := cola.Dequeue(cola.ColaReady)
-			if ok {
-				proceso.ME.TimesExec++ // Incrementar la métrica de estado EXEC
-				cola.SetExec(proceso)
-				log.Printf("## (%d) Pasa del estado READY al estado EXEC", proceso.PID)
-
-				// Enviar el proceso a CPU
-				interfazProceso := globals.InterfazProceso{
-					PID: proceso.PID,
-					PC:  proceso.PC,
-				}
-				EnviarInterfazProceso(interfazProceso)
-			}
-
-		case "SJF":
-			// TODO: lógica algoritmo SJF
-		case "SRT":
-			// TODO: lógica algoritmo SRT
-		default:
-			log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
-		}
-	}*/
+	log.Printf("No se encontró un proceso activo con PID: %d", pid)
+}

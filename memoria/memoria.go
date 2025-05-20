@@ -2,9 +2,10 @@ package main
 
 import (
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 	"log"
 	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 
 	"github.com/sisoputnfrba/tp-golang/memoria/handlers"
 

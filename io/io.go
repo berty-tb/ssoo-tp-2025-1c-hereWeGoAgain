@@ -16,10 +16,9 @@ func main() {
 
 	logs.ConfigurarLogger("io.log")
 
-	// Iniciar configuración
 	globals.IniciarConfig("config/ioConfig.json", &variables.IOConfig)
 
-	//Toma el nombre de la interfaz pasado por argumento
+	// Verifica si se pasó un argumento
 	name := os.Args[1]
 	nameOK := funciones.AsignarNombreInterfaz(name)
 
@@ -31,7 +30,6 @@ func main() {
 		log.Fatalf("El archivo de configuración para la interfaz %s no existe en la ruta: %s", nameOK, rutaConfig)
 	}
 
-	// Cargar configuración
 	globals.IniciarConfig(rutaConfig, &variables.IOConfig)
 	log.Printf("IO '%s' Config: %v, %v, %v, %v, %v\n",
 		nameOK,
@@ -42,11 +40,12 @@ func main() {
 		variables.IOConfig.LogLevel,
 	)
 
+	//==================Rutas==================//
 	mux := http.NewServeMux()
 
 	funciones.ConectarKernel(nameOK)
 
-	//---------ENDPOINTS---------//
+	//===============ENDPOINTS================//
 	mux.HandleFunc("POST /peticionIO", funciones.HandleKernelRequests)
 
 	err := globals.IniciarServidor(variables.IOConfig.PortIO, mux)

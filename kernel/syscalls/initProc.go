@@ -20,5 +20,7 @@ func InitProc(path string, size uint) {
 	}
 
 	variables.PIDLibre++
+	variables.ProcesoAsociados[proceso.PCB.PID] = proceso
+	variables.PCBAsociados[proceso.PCB.PID] = proceso.PCB
 	funciones.AgregarAColaNew(proceso)
 }

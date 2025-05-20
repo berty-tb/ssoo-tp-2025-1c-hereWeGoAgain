@@ -15,6 +15,7 @@ import (
 )
 
 func main() {
+
 	logs.ConfigurarLogger("kernel.log")
 
 	funciones.VerificarEIniciar()
@@ -40,7 +41,7 @@ func main() {
 		variables.KernelConfig.SuspensionTime,
 	)
 
-	//	syscalls.InitProc(pathProcesoInicial, sizeProcesoInicial)
+	//syscalls.InitProc(pathProcesoInicial, sizeProcesoInicial)
 
 	//===============Rutas================//
 	mux := http.NewServeMux()

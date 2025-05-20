@@ -36,5 +36,13 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	respuesta := globals.RespuestaCPU{
+		PID:    interfazProceso.PID,
+		PC:     interfazProceso.PC,
+		Motivo: "PROXIMA_INSTRUCCION",
+	}
+
+	globals.CanalRespuestaCPU <- respuesta
+
 	jsonR.RespondWithJSON(w, http.StatusOK, "Procesos recibido")
 }
