@@ -10,7 +10,6 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
-// Handler para manejar la petición de un DUMP_MEMORY proveniente de CPU
 func HandlerDumpMemory(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	pidStr := query.Get("PID")
