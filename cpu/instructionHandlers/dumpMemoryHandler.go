@@ -26,15 +26,16 @@ func DumpMemoryHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso
 }
 
 func realizarSyscallDumpMemory(interfazProceso globals.InterfazProceso) error {
-	url := fmt.Sprintf("https://%v:%v/syscalls/DUMP_MEMORY?PID=%v",
+	pid := interfazProceso.PID
+
+	url := fmt.Sprintf("http://%v:%v/syscall/DUMP_MEMORY?PID=%v",
 		variables.CPUConfig.IpKernel,
 		variables.CPUConfig.PortKernel,
-		interfazProceso)
-
-	// Chequear el 2do parámetro
+		pid)
+	
 	resp, err := http.Post(url, "", nil)
 	if err != nil {
-		log.Printf("Error al enviar solicitud DUMP_MEMORY al kernel: %v", err)
+		log.Printf("Error al enviar solicitud DUMP_MEMORY al kernel!!: %v", err)
 		return err
 	}
 	defer resp.Body.Close()

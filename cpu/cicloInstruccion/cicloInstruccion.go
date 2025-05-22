@@ -33,7 +33,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 	err = Execute(instruccionDecodificada, interfazProceso)
 	if err != nil {
-		http.Error(w, "Error decodificando JSON", http.StatusBadRequest)
+		http.Error(w, "Error al ejecutar la instrucción", http.StatusBadRequest)
 		return
 	}
 
@@ -48,6 +48,6 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, "Error enviando respuesta a Kernel")
 		return
 	}
-	
+
 	jsonR.RespondWithJSON(w, http.StatusOK, "Procesos recibido")
 }

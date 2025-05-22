@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"log"
 	"net/http"
 	"strconv"
 
@@ -19,11 +20,13 @@ func HandlerDumpMemory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	proceso, ok := variables.PCBAsociados[uint(pid)]
+	pcb, ok := variables.PCBAsociados[uint(pid)]
 	if !ok {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "El proceso no existe")
 		return
 	}
 
-	syscalls.DumpMemory(*proceso)
+	log.Printf("Petición DUMP_MEMORY recibida, notificando a memoria...\n")
+	syscalls.DumpMemory(*pcb)
+	return
 }
