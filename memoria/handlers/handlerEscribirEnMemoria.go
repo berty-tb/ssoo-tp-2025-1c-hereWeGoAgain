@@ -23,6 +23,15 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 	}
 	PID := uint(PIDu64)
 
+	variables.ProcesosMutex.RLock()
+	proceso, exits := variables.Procesos[PID]
+	variables.ProcesosMutex.RUnlock()
+
+	if !exits {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "No hay proceso asociado al PID")
+		return
+	}
+
 	direccionFisica, err := strconv.Atoi(direccionStr)
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Dirección física inválida")
@@ -53,10 +62,7 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 	log.Printf("##PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Datos: %s", PID, direccionFisica, len(valores), string(valores))
 
 	variables.ProcesosMutex.Lock()
-	proceso, existe := variables.Procesos[PID]
-	if existe {
-		proceso.Metricas.MemoryWrites++
-	}
+	proceso.Metricas.MemoryWrites++
 	variables.ProcesosMutex.Unlock()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"resultado": "OK"})

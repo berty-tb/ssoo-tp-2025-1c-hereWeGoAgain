@@ -16,55 +16,59 @@ func HandlerActualizarPagina(w http.ResponseWriter, r *http.Request) {
 	PIDstr := query.Get("PID")
 	direccionStr := query.Get("direccionFisica")
 
-	PID, err := strconv.Atoi(PIDstr)
-
+	PIDu64, err := strconv.ParseUint(PIDstr, 10, 32)
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
 		return
 	}
+	PID := uint(PIDu64)
 
 	variables.ProcesosMutex.RLock()
-	_, ok := variables.Procesos[uint(PID)]
+	proceso, ok := variables.Procesos[PID]
 	variables.ProcesosMutex.RUnlock()
-	
+
 	if !ok {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "No hay proceso asociado al PID")
 		return
 	}
 
-	direccionFisica, err := strconv.Atoi(direccionStr)
+	dirFisica, err := strconv.ParseUint(direccionStr, 10, 32)
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Dirección física inválida")
 		return
 	}
+	direccionFisica := uint(dirFisica)
 
 	tamanioPagina := variables.MemoryConfig.PageSize
-	if direccionFisica%tamanioPagina != 0 {
+	if direccionFisica%uint(tamanioPagina) != 0 {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "La dirección física no está alineada al inicio de una página")
 		return
 	}
 
 	body, err := io.ReadAll(r.Body)
+	defer r.Body.Close()
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, "Error al leer el cuerpo de la solicitud")
 		return
 	}
-	defer r.Body.Close()
 
 	if len(body) != tamanioPagina {
 		jsonR.RespondWithError(w, http.StatusBadRequest, fmt.Sprintf("Se esperaban %d bytes, pero se recibieron %d", tamanioPagina, len(body)))
 		return
 	}
 
-	// Verificamos que no nos pasemos del límite de memoria
-	if direccionFisica+tamanioPagina > len(variables.UserMemory.Memory) {
+	if direccionFisica+uint(tamanioPagina) > uint(len(variables.UserMemory.Memory)) {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "La escritura excede el tamaño de la memoria")
 		return
 	}
 
 	copy(variables.UserMemory.Memory[direccionFisica:], body)
 
-	log.Printf("##PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, len(body))
+	variables.ProcesosMutex.Lock()
+	proceso.Metricas.MemoryWrites++
+	variables.ProcesosMutex.Unlock()
+
+	log.Printf("##PID: %d - Escritura página - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, len(body))
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"estado": "OK"})
 }

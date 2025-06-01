@@ -50,21 +50,27 @@ func EscribirPaginaASwap(pid uint, nroPagina uint, contenido []byte) error {
 
 	return nil
 }
+
 func LeerPaginaDeSwap(pid uint, nroPagina uint) ([]byte, error) {
-	entrada, ok := variables.SwapTable[pid][nroPagina]
-	if !ok {
-		return nil, fmt.Errorf("la página %d del proceso %d no está en SWAP", nroPagina, pid)
-	}
-
 	pageSize := variables.MemoryConfig.PageSize
-	contenido := make([]byte, pageSize)
 
-	_, err := variables.SwapFile.ReadAt(contenido, int64(entrada.Offset))
-	if err != nil {
-		return nil, fmt.Errorf("error al leer la página desde el archivo swap: %v", err)
+	variables.SwapMutex.RLock()
+	entrada, ok := variables.SwapTable[pid][nroPagina]
+	variables.SwapMutex.RUnlock()
+
+	if !ok {
+		return nil, fmt.Errorf("la página %d del proceso %d no se encuentra en swap", nroPagina, pid)
 	}
 
-	return contenido, nil
+	buf := make([]byte, pageSize)
+	variables.SwapMutex.RLock()
+	_, err := variables.SwapFile.ReadAt(buf, int64(entrada.Offset))
+	variables.SwapMutex.RUnlock()
+
+	if err != nil {
+		return nil, fmt.Errorf("error al leer página swap: %v", err)
+	}
+	return buf, nil
 }
 
 func EliminarPaginaDeSwap(pid uint, nroPagina uint) error {
@@ -79,16 +85,6 @@ func EliminarPaginaDeSwap(pid uint, nroPagina uint) error {
 	if len(variables.SwapTable[pid]) == 0 {
 		delete(variables.SwapTable, pid)
 	}
-
-	// Aquí podríamos marcar la página como libre en el archivo SWAP
-	// Si tienes un sistema de bitmap para gestionar el espacio libre, lo actualizas aquí.
-	// Por ahora, dejamos un comentario ya que no tienes ese sistema implementado.
-
-	// Si estás usando un bitmap o cualquier otro sistema de gestión de espacio,
-	// podrías hacer algo como:
-	// variables.SwapFile.Bitmap[entrada.Offset] = false
-
-	// Si no estás utilizando un sistema de bitmap, este paso no es necesario.
 
 	return nil
 }

@@ -25,7 +25,10 @@ func LeerPseudocodigo(pid uint, path string, memoria map[uint][]string) error {
 
 	fmt.Printf("[DEBUG] PID: %d - Instrucciones cargadas (%d): %v\n", pid, len(instrucciones), instrucciones)
 
+	variables.MemoriaMutex.Lock()
 	memoria[pid] = instrucciones
+	variables.MemoriaMutex.Unlock()
+
 	return nil
 }
 

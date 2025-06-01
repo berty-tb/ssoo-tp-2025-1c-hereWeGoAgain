@@ -20,4 +20,5 @@ var (
 	ProcesosMutex       sync.RWMutex
 	FramesOcupadosMutex sync.RWMutex
 	SwapMutex           sync.RWMutex
+	MemoriaMutex        sync.RWMutex
 )

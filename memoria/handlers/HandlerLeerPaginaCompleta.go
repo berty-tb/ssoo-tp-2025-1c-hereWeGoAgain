@@ -23,6 +23,15 @@ func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
 	}
 
 	variables.ProcesosMutex.RLock()
+	proceso, exits := variables.Procesos[uint(PID)]
+	variables.ProcesosMutex.RUnlock()
+
+	if !exits {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "No hay proceso asociado al PID")
+		return
+	}
+
+	variables.ProcesosMutex.RLock()
 	_, ok := variables.Procesos[uint(PID)]
 	variables.ProcesosMutex.RUnlock()
 	if !ok {
@@ -38,7 +47,6 @@ func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
 
 	tamPagina := variables.MemoryConfig.PageSize
 
-	// Verificar que sea la dirección del inicio de la página
 	if dirFisica%tamPagina != 0 {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "La dirección no corresponde al inicio de una página")
 		return
@@ -54,6 +62,10 @@ func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
 	pagina := mem[dirFisica : dirFisica+tamPagina]
 
 	log.Printf("##PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", PID, dirFisica, len(pagina))
+
+	variables.ProcesosMutex.Lock()
+	proceso.Metricas.MemoryReads++
+	variables.ProcesosMutex.Unlock()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"pagina": string(pagina)})
 }

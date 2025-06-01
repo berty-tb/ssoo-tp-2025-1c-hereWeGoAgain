@@ -11,7 +11,6 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
-/*HandleInstructionRequest Manejar pedido de instruccion de la CPU*/
 func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
@@ -27,7 +26,10 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 			return
 		}
 
+		variables.MemoriaMutex.RLock()
 		instrucciones, ok := memoria[uint(pid)]
+		variables.MemoriaMutex.RUnlock()
+
 		if !ok {
 			jsonR.RespondWithError(w, http.StatusNotFound, fmt.Sprintf("No se encontró el PID %d", pid))
 			return
@@ -38,13 +40,16 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 			return
 		}
 
+		variables.ProcesosMutex.Lock()
+		proceso, ok := variables.Procesos[uint(pid)]
+		if ok && proceso != nil {
+			proceso.Metricas.InstructionsSent++
+		}
+		variables.ProcesosMutex.Unlock()
+
 		instruccion := instrucciones[pc]
 
-		//log obligatorio
 		log.Printf("##PID: %v - Obtener instruccion: %v - Instrucción: %v\n", pid, pc, instruccion)
-		variables.ProcesosMutex.Lock()
-		variables.Procesos[uint(pid)].Metricas.InstructionsSent++
-		variables.ProcesosMutex.Unlock()
 
 		answer := globals.RespuestaInstruccion{
 			InterfazProceso: globals.InterfazProceso{

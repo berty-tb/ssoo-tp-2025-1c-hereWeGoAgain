@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
 
@@ -31,7 +30,6 @@ func main() {
 	if err != nil {
 		return
 	}
-	fmt.Println(variables.Instrucciones)
 
 	//--------ENDPOINTS--------//
 	mux.HandleFunc("PUT /process", handlers.HandlerIniciarProceso(variables.Instrucciones))
