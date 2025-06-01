@@ -25,13 +25,18 @@ func HandlerSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.ProcesosMutex.Lock()
 	variables.Procesos[uint(pid)].Metricas.SwapOperations++
+	variables.ProcesosMutex.Unlock()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, "Proceso suspendido correctamente")
 }
 
 func SuspenderProceso(pid uint) error {
+	variables.ProcesosMutex.RLock()
 	proceso, ok := variables.Procesos[pid]
+	variables.ProcesosMutex.RUnlock()
+
 	if !ok {
 		return fmt.Errorf("proceso %d no encontrado", pid)
 	}

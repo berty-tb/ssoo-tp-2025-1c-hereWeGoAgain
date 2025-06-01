@@ -19,7 +19,9 @@ func HandlerFinalizarProceso(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.ProcesosMutex.RLock()
 	proceso, ok := variables.Procesos[uint(pid)]
+	variables.ProcesosMutex.RUnlock()
 	if !ok {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "No hay proceso asociado al PID")
 		return
@@ -30,7 +32,7 @@ func HandlerFinalizarProceso(w http.ResponseWriter, r *http.Request) {
 	if _, ok := variables.SwapTable[uint(pid)]; ok {
 		delete(variables.SwapTable, uint(pid))
 	}
-	
+
 	log.Printf("## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
 		pid,
 		proceso.Metricas.AccessToPageTables,
@@ -41,7 +43,9 @@ func HandlerFinalizarProceso(w http.ResponseWriter, r *http.Request) {
 		proceso.Metricas.MemoryWrites,
 	)
 
+	variables.ProcesosMutex.Lock()
 	delete(variables.Procesos, uint(pid))
+	variables.ProcesosMutex.Unlock()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, "Proceso finalizado correctamente")
 }

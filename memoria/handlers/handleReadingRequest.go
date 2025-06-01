@@ -43,10 +43,19 @@ func HandlerLecturaMemoria(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.ProcesosMutex.Lock()
+	proceso, existe := variables.Procesos[uint(PID)]
+	if !existe {
+		variables.ProcesosMutex.Unlock()
+		jsonR.RespondWithError(w, http.StatusBadRequest, "PID no encontrado")
+		return
+	}
+	proceso.Metricas.MemoryReads++
+	variables.ProcesosMutex.Unlock()
+
 	valor := memoria[inicio:final]
 
 	log.Printf("##PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, tamanio)
-	variables.Procesos[uint(PID)].Metricas.MemoryReads++
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"valor": string(valor)})
 }

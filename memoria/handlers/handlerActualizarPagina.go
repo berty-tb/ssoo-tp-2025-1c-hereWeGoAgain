@@ -23,7 +23,10 @@ func HandlerActualizarPagina(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.ProcesosMutex.RLock()
 	_, ok := variables.Procesos[uint(PID)]
+	variables.ProcesosMutex.RUnlock()
+	
 	if !ok {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "No hay proceso asociado al PID")
 		return

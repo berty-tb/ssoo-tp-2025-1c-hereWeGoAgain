@@ -33,7 +33,10 @@ func HandleMemoryDump(w http.ResponseWriter, r *http.Request) {
 	defer file.Close()
 
 	tamanioPagina := variables.MemoryConfig.PageSize
+	variables.ProcesosMutex.RLock()
 	proceso := variables.Procesos[uint(PID)]
+	variables.ProcesosMutex.RUnlock()
+	
 	marcos := funciones.ObtenerMarcosDesdeTabla(proceso.TablaRaiz)
 
 	for _, marco := range marcos {

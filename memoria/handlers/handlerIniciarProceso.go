@@ -11,7 +11,6 @@ import (
 	"net/http"
 )
 
-// HandlerIniciarProceso Iniciar proceso
 func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		decoder := json.NewDecoder(r.Body)
@@ -21,9 +20,14 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 
 		if err != nil {
 			jsonR.RespondWithError(w, 400, "Error al decodificar el mensaje")
+			return
 		}
 
-		if _, existe := variables.Procesos[params.PID]; existe {
+		variables.ProcesosMutex.RLock()
+		_, existe := variables.Procesos[params.PID]
+		variables.ProcesosMutex.RUnlock()
+
+		if existe {
 			jsonR.RespondWithError(w, http.StatusBadRequest, "El PID ya esta asociado a un proceso")
 			return
 		}
@@ -48,7 +52,11 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 
 		log.Printf("## PID: %d - Proceso Creado - Tamaño: %d\n", params.PID, params.Size)
 
-		var process = globals.InitProcess{PID: params.PID, Estado: "NEW", TablaRaiz: variables.Procesos[params.PID].TablaRaiz}
+		variables.ProcesosMutex.RLock()
+		tablaRaiz := variables.Procesos[params.PID].TablaRaiz
+		variables.ProcesosMutex.RUnlock()
+		
+		var process = globals.InitProcess{PID: params.PID, Estado: "NEW", TablaRaiz: tablaRaiz}
 
 		jsonR.RespondWithJSON(w, http.StatusOK, process)
 	}

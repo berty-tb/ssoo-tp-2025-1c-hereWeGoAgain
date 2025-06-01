@@ -42,7 +42,9 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 
 		//log obligatorio
 		log.Printf("##PID: %v - Obtener instruccion: %v - Instrucción: %v\n", pid, pc, instruccion)
+		variables.ProcesosMutex.Lock()
 		variables.Procesos[uint(pid)].Metricas.InstructionsSent++
+		variables.ProcesosMutex.Unlock()
 
 		answer := globals.RespuestaInstruccion{
 			InterfazProceso: globals.InterfazProceso{

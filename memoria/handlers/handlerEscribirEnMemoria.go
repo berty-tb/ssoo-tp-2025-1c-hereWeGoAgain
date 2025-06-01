@@ -16,11 +16,12 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 	PIDstr := query.Get("PID")
 	direccionStr := query.Get("direccionFisica")
 
-	PID, err := strconv.Atoi(PIDstr)
+	PIDu64, err := strconv.ParseUint(PIDstr, 10, 32)
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
 		return
 	}
+	PID := uint(PIDu64)
 
 	direccionFisica, err := strconv.Atoi(direccionStr)
 	if err != nil {
@@ -40,7 +41,7 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if direccionFisica+len(valores) > len(variables.UserMemory.Memory) {
+	if direccionFisica < 0 || direccionFisica+len(valores) > len(variables.UserMemory.Memory) {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "La escritura excede los límites de memoria")
 		return
 	}
@@ -50,7 +51,13 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 	}
 
 	log.Printf("##PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Datos: %s", PID, direccionFisica, len(valores), string(valores))
-	variables.Procesos[uint(PID)].Metricas.MemoryWrites++
 
-	jsonR.RespondWithJSON(w, http.StatusOK, "OK")
+	variables.ProcesosMutex.Lock()
+	proceso, existe := variables.Procesos[PID]
+	if existe {
+		proceso.Metricas.MemoryWrites++
+	}
+	variables.ProcesosMutex.Unlock()
+
+	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"resultado": "OK"})
 }

@@ -35,19 +35,20 @@ func main() {
 
 	//--------ENDPOINTS--------//
 	mux.HandleFunc("PUT /process", handlers.HandlerIniciarProceso(variables.Instrucciones))
-	mux.HandleFunc("GET /instrucciones", handlers.HandleInstructionRequest(variables.Instrucciones))
-	mux.HandleFunc("GET /tabla-siguiente", handlers.HandleObtenerTabla)
-	mux.HandleFunc("GET /acceso-tablas", handlers.HandlerAccesoTabla)
-	mux.HandleFunc("GET /lectura", handlers.HandlerLecturaMemoria)
-	mux.HandleFunc("GET /lecturaCompleta", handlers.HandlerLeerPaginaCompleta)
-	mux.HandleFunc("POST /escritura", handlers.HandlerEscrituraMemoria)
-	mux.HandleFunc("POST /escrituraCompleta", handlers.HandlerActualizarPagina)
-	mux.HandleFunc("GET /resolverDireccionFisica", handlers.HandlerResolverDireccionFisica)
 	mux.HandleFunc("GET /suspender", handlers.HandlerSuspenderProceso)
 	mux.HandleFunc("POST /des-suspender", handlers.HandlerDesSuspenderProceso)
-	mux.HandleFunc("POST /leerSwap", handlers.HandlerLeerSwap)
 	mux.HandleFunc("POST /finalizarProceso", handlers.HandlerFinalizarProceso)
+	mux.HandleFunc("GET /acceso-tablas", handlers.HandlerAccesoTabla)
+	mux.HandleFunc("GET /lectura", handlers.HandlerLecturaMemoria)
+	mux.HandleFunc("POST /escritura", handlers.HandlerEscrituraMemoria)
+	mux.HandleFunc("GET /lecturaCompleta", handlers.HandlerLeerPaginaCompleta)
+	mux.HandleFunc("POST /escrituraCompleta", handlers.HandlerActualizarPagina)
 	mux.HandleFunc("POST /dump", handlers.HandleMemoryDump)
+
+	mux.HandleFunc("GET /instrucciones", handlers.HandleInstructionRequest(variables.Instrucciones))
+	mux.HandleFunc("GET /tabla-siguiente", handlers.HandleObtenerTabla)
+	mux.HandleFunc("GET /resolverDireccionFisica", handlers.HandlerResolverDireccionFisica)
+	mux.HandleFunc("POST /leerSwap", handlers.HandlerLeerSwap)
 
 	err = globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
 	if err != nil {

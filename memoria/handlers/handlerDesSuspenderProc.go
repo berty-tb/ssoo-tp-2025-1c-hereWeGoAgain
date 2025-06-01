@@ -11,20 +11,22 @@ import (
 
 func HandlerDesSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
-
 	PIDstr := query.Get("PID")
 	pid, err := strconv.Atoi(PIDstr)
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
 		return
 	}
-
 	paginas, ok := variables.SwapTable[uint(pid)]
 	if !ok {
-		jsonR.RespondWithError(w, http.StatusInternalServerError, "el proceso no entradas")
+		jsonR.RespondWithError(w, http.StatusInternalServerError, "el proceso no tiene entradas en SWAP")
 		return
 	}
-
+	marcosNecesarios := len(paginas)
+	if !funciones.HayMarcosLibres(marcosNecesarios) {
+		jsonR.RespondWithError(w, http.StatusInternalServerError, "no hay marcos suficientes")
+		return
+	}
 	for nroPagina, entry := range paginas {
 		contenido := make([]byte, variables.MemoryConfig.PageSize)
 		_, err := variables.SwapFile.ReadAt(contenido, int64(entry.Offset))
@@ -38,27 +40,29 @@ func HandlerDesSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 			jsonR.RespondWithError(w, http.StatusInternalServerError, "no hay marcos suficientes")
 			return
 		}
-
 		start := marco * variables.MemoryConfig.PageSize
 		copy(variables.UserMemory.Memory[start:start+variables.MemoryConfig.PageSize], contenido)
 
 		direccionLogica := int(nroPagina) * variables.MemoryConfig.PageSize
 		indices, _ := funciones.TraducirDireccionLogica(uint(direccionLogica))
-		tabla := variables.Procesos[uint(pid)].TablaRaiz
 
-		for i := 0; i < len(indices)-1; i++ {
-			tabla = tabla.Entradas[indices[i]].SiguienteNivel
-		}
+		variables.ProcesosMutex.RLock()
+		tablaRaiz := variables.Procesos[uint(pid)].TablaRaiz
+		variables.ProcesosMutex.RUnlock()
 
-		final := tabla.Entradas[indices[len(indices)-1]]
-		final.NumeroMarco = marco
-		final.Presente = true
+		entradaHoja := funciones.ObtenerOCrearEntradaTabla(tablaRaiz, indices, variables.MemoryConfig.EntriesPerPage)
+		entradaHoja.NumeroMarco = marco
+		entradaHoja.Presente = true
+		entradaHoja.Modificado = false
+
+		delete(paginas, nroPagina)
 	}
-
 	delete(variables.SwapTable, uint(pid))
 
 	log.Printf("##PID: %d - Proceso des-suspendido correctamente", pid)
+	variables.ProcesosMutex.Lock()
 	variables.Procesos[uint(pid)].Metricas.UserMemoryUploads++
-	
+	variables.ProcesosMutex.Unlock()
+
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"mensaje": "Proceso des-suspendido correctamente"})
 }

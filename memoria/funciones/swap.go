@@ -27,12 +27,14 @@ func InitSwap() error {
 func EscribirPaginaASwap(pid uint, nroPagina uint, contenido []byte) error {
 	pageSize := variables.MemoryConfig.PageSize
 
-	if len(contenido) != int(pageSize) {
+	if len(contenido) != pageSize {
 		return fmt.Errorf("el tamaño de la página (%d) no coincide con PageSize (%d)", len(contenido), pageSize)
 	}
 
-	offset := variables.PaginaLibre
+	variables.SwapMutex.Lock()
+	defer variables.SwapMutex.Unlock()
 
+	offset := variables.PaginaLibre
 	_, err := variables.SwapFile.WriteAt(contenido, int64(offset))
 	if err != nil {
 		return fmt.Errorf("error al escribir en el archivo swap: %v", err)
@@ -41,16 +43,13 @@ func EscribirPaginaASwap(pid uint, nroPagina uint, contenido []byte) error {
 	if _, ok := variables.SwapTable[pid]; !ok {
 		variables.SwapTable[pid] = make(map[uint]globals.EntradaSwap)
 	}
-
 	variables.SwapTable[pid][nroPagina] = globals.EntradaSwap{
 		Offset: offset,
 	}
-
 	variables.PaginaLibre += pageSize
 
 	return nil
 }
-
 func LeerPaginaDeSwap(pid uint, nroPagina uint) ([]byte, error) {
 	entrada, ok := variables.SwapTable[pid][nroPagina]
 	if !ok {
