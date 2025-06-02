@@ -15,15 +15,13 @@ import (
 
 func AsignarNombreInterfaz(name string) string {
 	if name == "" {
-		log.Fatal("el nombre de la interfaz no puede estar vacío")
-		return ""
+		log.Fatal("El nombre de la interfaz no puede estar vacío")
 	}
-
 	return name
 }
 
 func ConectarKernel(name string) {
-	var interfaz = globals.InterfazIO{Name: name, IP: variables.IOConfig.IpIO, Puerto: variables.IOConfig.PortIO}
+	var interfaz = globals.BasicInterfazIO{Name: name, IP: variables.IOConfig.IpIO, Puerto: variables.IOConfig.PortIO}
 
 	body, err := json.Marshal(interfaz)
 	if err != nil {
@@ -36,7 +34,6 @@ func ConectarKernel(name string) {
 		log.Printf("Error enviando información de IO a Kernel. Ip: %s, Puerto: %d", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel)
 		return
 	}
-
 }
 
 func EnviarInterfaz(body []byte) error {
@@ -49,7 +46,6 @@ func EnviarInterfaz(body []byte) error {
 
 	defer resp.Body.Close()
 
-	log.Printf("Respuesta de Kernel: %s", resp.Status)
 	return nil
 }
 
@@ -64,16 +60,13 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("## PID: <%d> - Inicio de IO - Tiempo: <%d>", peticionIO.PID, peticionIO.Time)
 
-	// Simula el tiempo de IO
 	time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
 
 	InformarFinIO(peticionIO.PID)
 
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Petición registrada correctamente"))
+	jsonR.RespondWithJSON(w, http.StatusOK, "Fin de IO para PID: "+fmt.Sprint(peticionIO.PID))
 }
 
-// Informa al kernel el fin de la IO -- Ver endpoint en kernel
 func InformarFinIO(pid uint) {
 	body, err := json.Marshal(map[string]uint{"pid": pid})
 	if err != nil {
@@ -90,5 +83,4 @@ func InformarFinIO(pid uint) {
 	}
 	defer resp.Body.Close()
 	log.Printf("## PID: <%d> - Fin de IO", pid)
-	log.Printf("Notificación de fin de IO enviada al Kernel. Respuesta: %s", resp.Status)
 }

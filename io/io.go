@@ -18,14 +18,11 @@ func main() {
 
 	globals.IniciarConfig("config/ioConfig.json", &variables.IOConfig)
 
-	// Verifica si se pasó un argumento
 	name := os.Args[1]
 	nameOK := funciones.AsignarNombreInterfaz(name)
 
-	// Construir la ruta del archivo de configuración
 	rutaConfig := fmt.Sprintf("config/%s.json", nameOK)
 
-	// Verificar si existe el dispositivo
 	if !globals.ArchivoExiste(rutaConfig) {
 		log.Fatalf("El archivo de configuración para la interfaz %s no existe en la ruta: %s", nameOK, rutaConfig)
 	}
@@ -40,12 +37,10 @@ func main() {
 		variables.IOConfig.LogLevel,
 	)
 
-	//==================Rutas==================//
 	mux := http.NewServeMux()
 
 	funciones.ConectarKernel(nameOK)
 
-	//===============ENDPOINTS================//
 	mux.HandleFunc("POST /peticionIO", funciones.HandleKernelRequests)
 
 	err := globals.IniciarServidor(variables.IOConfig.PortIO, mux)

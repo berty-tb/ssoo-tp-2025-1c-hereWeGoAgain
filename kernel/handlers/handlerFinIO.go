@@ -1,56 +1,67 @@
 package handlers
 
 import (
-	"encoding/json"
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"log"
 	"net/http"
+	"strconv"
 )
 
 func HandleFinIO(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		PID int `json:"pid"`
-	}
-
-	err := json.NewDecoder(r.Body).Decode(&body)
-	if err != nil {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar el cuerpo")
-		log.Printf("Error al recibir fin de IO: %s", err.Error())
+	pidStr := r.URL.Query().Get("pid")
+	if pidStr == "" {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Falta el parámetro 'pid'")
+		log.Printf("Error: fin de IO sin parámetro 'pid'")
 		return
 	}
 
+	pid, err := strconv.Atoi(pidStr)
+	if err != nil {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Parámetro 'pid' inválido")
+		log.Printf("Error: parámetro 'pid' inválido: %s", pidStr)
+		return
+	}
+
+	variables.IoMutex.Lock()
+	defer variables.IoMutex.Unlock()
+
 	var ioName string
-	for name, proceso := range variables.IOExecuting {
-		if proceso != nil && proceso.PID == uint(body.PID) {
+	for name, io := range variables.IOs {
+		if io.ProcesoEnIO != nil && io.ProcesoEnIO.PID == uint(pid) {
 			ioName = name
 			break
 		}
 	}
 
 	if ioName == "" {
-		log.Printf("No se encontró la instancia IO para el PID %d", body.PID)
+		log.Printf("No se encontró la instancia IO para el PID %d", pid)
 		jsonR.RespondWithJSON(w, http.StatusNotFound, map[string]string{"status": "error", "message": "Proceso no encontrado en IO"})
 		return
 	}
 
-	proceso := variables.IOExecuting[ioName]
-	if proceso != nil {
-		proceso.ME.TimesBlocked++
+	io := variables.IOs[ioName]
+
+	if io.ProcesoEnIO != nil {
+		io.ProcesoEnIO.ME.TimesBlocked++
 	}
 
-	variables.IOExecuting[ioName] = nil
+	io.ProcesoEnIO = nil
+	io.Libre = true
 
-	if len(variables.IOBlockedCola[ioName]) > 0 {
-		proceso = variables.IOBlockedCola[ioName][0]
-		variables.IOBlockedCola[ioName] = variables.IOBlockedCola[ioName][1:]
-		funciones.EnviarSolicitudIO(variables.IOmodules[ioName], proceso.PID, int(proceso.MT.TimeSpentBlocked))
-		variables.IOExecuting[ioName] = proceso
-		log.Printf("Proceso %d movido a ejecución en IO '%s'", proceso.PID, ioName)
+	if len(io.Cola) > 0 {
+		proxProceso := io.Cola[0]
+		io.Cola = io.Cola[1:]
+		err := funciones.EnviarSolicitudIO(*io, proxProceso.Proceso.PID, proxProceso.TiempoIO)
+		if err != nil {
+			return
+		}
+		io.ProcesoEnIO = proxProceso.Proceso
+		io.Libre = false
+		log.Printf("Proceso %d movido a ejecución en IO '%s'", proxProceso.Proceso.PID, ioName)
 	} else {
 		log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
 	}
-
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

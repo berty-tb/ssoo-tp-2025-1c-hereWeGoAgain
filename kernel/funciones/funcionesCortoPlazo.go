@@ -31,8 +31,8 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	//pero la idea es representar qué pasa cuando el motivo implica replanificar
 	case "EXIT":
 		delete(ProcesosEnEjecucion, respuesta.PID)
-		FinalizarProceso(respuesta.PID) //esto igual se tendría que manejar con la syscall y acá hacer algún arreglo para que replanifique cuando eso esté hecho
-		EnviarAExec()
+		FinalizarProceso(respuesta.PID)
+		SetExit(variables.PCBAsociados[respuesta.PID])
 	case "BLOCKED":
 		delete(ProcesosEnEjecucion, respuesta.PID)
 		SetBlocked(variables.PCBAsociados[respuesta.PID])

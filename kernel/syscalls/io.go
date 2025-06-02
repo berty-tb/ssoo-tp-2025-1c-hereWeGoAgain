@@ -1,6 +1,7 @@
 package syscalls
 
 import (
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
@@ -8,25 +9,36 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
-func IO(io string, useTime uint, proceso *structs.PCB) {
-	if !funciones.IOExiste(io) {
-		log.Printf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", io, proceso.PID)
+func IO(ioName string, useTime uint, proceso *structs.PCB) {
+	variables.IoMutex.Lock()
+	defer variables.IoMutex.Unlock()
+
+	io, existe := variables.IOs[ioName]
+	if !existe {
+		log.Printf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", ioName, proceso.PID)
 		funciones.SetExit(proceso)
 		return
 	}
 
-	if variables.IOExecuting[io] != nil {
-		log.Printf("El módulo de IO %s está ocupado. Enviando proceso %d a BLOCKED", io, proceso.PID)
-		// log.Printf("## (%d) - Bloqueado por IO: %s", proceso.PID, io) [log obligatorio?]
-		variables.IOBlockedCola[io] = append(variables.IOBlockedCola[io], proceso)
-		funciones.SetBlocked(proceso)
-		return
+	entrada := &globals.EntradaColaIO{
+		Proceso:  proceso,
+		TiempoIO: int(useTime),
 	}
 
-	funciones.EnviarSolicitudIO(variables.IOmodules[io], proceso.PID, int(useTime))
-
-	variables.IOExecuting[io] = proceso
-
-	// preguntar por manejo de cola de bloqueados de la io solicitada
-	// y cómo manejar mensajes y avisos de IO para invocar esto
+	if io.Libre && io.ProcesoEnIO == nil {
+		err := funciones.EnviarSolicitudIO(*io, proceso.PID, int(useTime))
+		if err != nil {
+			log.Printf("Error enviando solicitud de IO: %v", err)
+			funciones.SetExit(proceso)
+			return
+		}
+		io.ProcesoEnIO = proceso
+		io.Libre = false
+		funciones.SetBlocked(proceso)
+		log.Printf("Proceso %d ejecutando en IO '%s' directamente (%d ms)", proceso.PID, ioName, useTime)
+	} else {
+		io.Cola = append(io.Cola, entrada)
+		funciones.SetBlocked(proceso)
+		log.Printf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, useTime)
+	}
 }

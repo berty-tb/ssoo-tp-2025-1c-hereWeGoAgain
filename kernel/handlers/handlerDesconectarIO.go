@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"encoding/json"
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
@@ -10,32 +9,38 @@ import (
 )
 
 func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Name string `json:"name"`
-	}
-
-	err := json.NewDecoder(r.Body).Decode(&body)
-	if err != nil {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar el cuerpo")
-		log.Printf("Error al recibir desconexión de IO: %s", err.Error())
+	name := r.URL.Query().Get("name")
+	if name == "" {
+		jsonR.RespondWithError(w, http.StatusBadRequest, "Falta el parámetro 'name'")
+		log.Printf("Error: desconexión de IO sin parámetro 'name'")
 		return
 	}
 
-	log.Printf("Desconexión de IO recibida para el módulo: %s", body.Name)
+	variables.IoMutex.Lock()
+	defer variables.IoMutex.Unlock()
 
-	if proceso := variables.IOExecuting[body.Name]; proceso != nil {
-		funciones.SetExit(proceso)
-		log.Printf("Proceso %d movido a EXIT por desconexión de IO '%s'", proceso.PID, body.Name)
+	io, existe := variables.IOs[name]
+	if !existe {
+		jsonR.RespondWithError(w, http.StatusNotFound, "No existe el módulo IO")
+		log.Printf("Intento de desconexión de IO inexistente: '%s'", name)
+		return
 	}
 
-	for _, proceso := range variables.IOBlockedCola[body.Name] {
-		funciones.SetExit(proceso)
-		log.Printf("Proceso %d movido a EXIT por desconexión de IO '%s'", proceso.PID, body.Name)
+	if io.ProcesoEnIO != nil {
+		if pcb, exist := variables.PCBAsociados[io.ProcesoEnIO.PID]; exist {
+			funciones.SetExit(pcb)
+			log.Printf("Proceso %d movido a EXIT por desconexión de IO '%s'", pcb.PID, name)
+		}
 	}
 
-	delete(variables.IOmodules, body.Name)
-	delete(variables.IOExecuting, body.Name)
-	delete(variables.IOBlockedCola, body.Name)
+	for _, proceso := range io.Cola {
+		if pcb, exist := variables.PCBAsociados[proceso.Proceso.PID]; exist {
+			funciones.SetExit(pcb)
+			log.Printf("Proceso %d movido a EXIT por desconexión de IO '%s'", pcb.PID, name)
+		}
+	}
+
+	delete(variables.IOs, name)
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

@@ -63,8 +63,19 @@ type Memory struct {
 type Message struct {
 	Mensaje string `json:"mensaje"`
 }
-
 type InterfazIO struct {
+	BasicInterfazIO
+	Libre       bool             `json:"Libre"`
+	ProcesoEnIO *structs.PCB     `json:"ProcesoEnIO"`
+	Cola        []*EntradaColaIO `json:"Cola"`
+}
+
+type EntradaColaIO struct {
+	Proceso  *structs.PCB
+	TiempoIO int
+}
+
+type BasicInterfazIO struct {
 	Name   string `json:"Name"`
 	IP     string `json:"Ip"`
 	Puerto int    `json:"Port"`
@@ -256,46 +267,3 @@ func ArchivoExiste(path string) bool {
 	_, err := os.Stat(path)    // verifica si el archivo existe
 	return !os.IsNotExist(err) // devuelve true si el archivo existe
 }
-
-/*============Demás funciones del tp0============*/
-/* func LeerConsola() {
-	// Leer de la consola
-	reader := bufio.NewReader(os.Stdin)
-	log.Println("Ingrese los mensajes")
-	text, _ := reader.ReadString('\n')
-	log.Print(text)
-}
-
-func GenerarYEnviarPaquete() {
-	paquete := Paquete{}
-	// Leemos y cargamos el paquete
-	log.Println("Ingrese el mensaje a enviar y presione ENTER:")
-	var mensaje string
-	fmt.Scanln(&mensaje)
-
-	// Agregamos el mensaje al paquete
-	paquete.Valores = append(paquete.Valores, mensaje)
-
-	// Log para verificar el contenido del paquete
-	log.Printf("paquete a enviar: %+v", paquete)
-
-	// Enviamos el paquete
-	EnviarPaquete(globals.ClientConfig.Ip, globals.ClientConfig.Puerto, paquete)
-	log.Printf("paquete enviado!")
-
-}
-
-func EnviarPaquete(ip string, puerto int, paquete Paquete) {
-	body, err := json.Marshal(paquete)
-	if err != nil {
-		log.Printf("error codificando mensajes: %s", err.Error())
-	}
-
-	url := fmt.Sprintf("http://%s:%d/paquetes", ip, puerto)
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
-	if err != nil {
-		log.Printf("error enviando mensajes a ip:%s puerto:%d", ip, puerto)
-	}
-
-	log.Printf("respuesta del servidor: %s", resp.Status)
-} */

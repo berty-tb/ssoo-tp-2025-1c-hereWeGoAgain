@@ -22,7 +22,6 @@ func RecibirRespuestaCPU() func(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Respuesta recibida: %+v", answer)
 
 		funciones.ProcesarMotivoDevolucion(answer)
-		log.Println("caca2")
 		jsonR.RespondWithJSON(w, http.StatusOK, answer)
 	}
 }

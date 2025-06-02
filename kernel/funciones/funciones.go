@@ -65,12 +65,6 @@ func FinalizarEnMemoria(pid uint) (error bool) {
 	}
 }
 
-func IOExiste(io string) bool {
-	// verificar si el módulo de IO existe en el map de variables de kernel
-	_, existe := variables.IOmodules[io]
-	return existe
-}
-
 func LoggearMetricasDeEstado(pid uint) {
 	for _, pcb := range variables.PCBAsociados {
 		if pcb.PID == pid {

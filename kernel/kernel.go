@@ -47,18 +47,19 @@ func main() {
 	mux := http.NewServeMux()
 
 	//===============ENDPOINTS================//
-	mux.HandleFunc("POST /conectarInterfaz", handlers.HandleInfoIO)
+	mux.HandleFunc("POST /conectarInterfaz", handlers.HandleConexionIO)
 	mux.HandleFunc("POST /finIO", handlers.HandleFinIO)
+	mux.HandleFunc("POST /", handlers.HandleDesconectarIO)
+
 	mux.HandleFunc("POST /modificarPC", handlers.HandlerModificarPC)
 	mux.HandleFunc("POST /conectarInterfazCPU", handlers.HandleInterfazCPU)
 	mux.HandleFunc("POST /syscall/IO", handlers.HandlerIO)
 	mux.HandleFunc("POST /syscall/INIT_PROC", handlers.HandlerinitProc)
 	mux.HandleFunc("POST /syscall/DUMP_MEMORY", handlers.HandlerDumpMemory)
 	mux.HandleFunc("POST /syscall/EXIT", handlers.HandlerExit)
-	mux.HandleFunc("POST /", handlers.HandleDesconectarIO)
 	mux.HandleFunc("POST /printPC", handlers.HandlePrintPC)
 	mux.HandleFunc("POST /respuestaCPU", handlers.RecibirRespuestaCPU())
-	
+
 	err = globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar el Kernel: %v", err)

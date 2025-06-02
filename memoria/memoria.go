@@ -44,10 +44,11 @@ func main() {
 	mux.HandleFunc("POST /dump", handlers.HandleMemoryDump)
 
 	mux.HandleFunc("GET /instrucciones", handlers.HandleInstructionRequest(variables.Instrucciones))
-	mux.HandleFunc("GET /tabla-siguiente", handlers.HandleObtenerTabla)
 	mux.HandleFunc("GET /resolverDireccionFisica", handlers.HandlerResolverDireccionFisica)
 	mux.HandleFunc("POST /leerSwap", handlers.HandlerLeerSwap)
 
+	mux.HandleFunc("GET /tabla-siguiente", handlers.HandleObtenerTabla)
+	
 	err = globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar la Memoria: %v", err)

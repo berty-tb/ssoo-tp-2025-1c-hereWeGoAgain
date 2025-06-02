@@ -37,10 +37,17 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var motivo string
+	if instruccionDecodificada.Codigo == "EXIT" {
+		motivo = "EXIT"
+	} else {
+		motivo = "PROXIMA_INSTRUCCION"
+	}
+
 	respuesta := globals.RespuestaCPU{
 		PID:    interfazProceso.PID,
 		PC:     interfazProceso.PC,
-		Motivo: "PROXIMA_INSTRUCCION",
+		Motivo: motivo,
 	}
 
 	err = funciones.EnviarRespuestaAKernel(respuesta)
