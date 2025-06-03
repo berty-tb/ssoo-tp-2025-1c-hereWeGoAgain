@@ -2,22 +2,20 @@ package instructionHandlers
 
 import (
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/cpu/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func ExitHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+func ExitHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Argumentos []string) error {
 	err := realizarSyscallExit(interfazProceso.PID)
 	if err != nil {
 		return fmt.Errorf("error al realizar la syscall exit: %w", err)
 	}
 
-	nuevoPC := interfazProceso.PC + 1
-	if err := modificarPC(interfazProceso.PID, nuevoPC); err != nil {
-		return fmt.Errorf("fallo al modificar el PC del proceso: %w", err)
-	}
+	(*interfazProceso).PC += 1
 
 	return nil
 }

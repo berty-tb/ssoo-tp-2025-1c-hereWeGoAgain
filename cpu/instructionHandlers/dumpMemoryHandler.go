@@ -9,18 +9,15 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func DumpMemoryHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+func DumpMemoryHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Argumentos []string) error {
 	log.Printf("Ejecutando DUMP_MEMORY...")
 
-	err := realizarSyscallDumpMemory(interfazProceso)
+	err := realizarSyscallDumpMemory(*interfazProceso)
 	if err != nil {
 		return fmt.Errorf("Error al realizar la syscall dump_memory")
 	}
 
-	nuevoPC := interfazProceso.PC + 1
-	if err := modificarPC(interfazProceso.PID, nuevoPC); err != nil {
-		return fmt.Errorf("fallo al modificar el PC del proceso: %w", err)
-	}
+	(*interfazProceso).PC += 1
 
 	return nil
 }
@@ -32,7 +29,7 @@ func realizarSyscallDumpMemory(interfazProceso globals.InterfazProceso) error {
 		variables.CPUConfig.IpKernel,
 		variables.CPUConfig.PortKernel,
 		pid)
-	
+
 	resp, err := http.Post(url, "", nil)
 	if err != nil {
 		log.Printf("Error al enviar solicitud DUMP_MEMORY al kernel!!: %v", err)

@@ -12,7 +12,7 @@ import (
 )
 
 // IOHandler maneja la syscall IO con los argumentos recibidos por el proceso.
-func IOHandler(cpu *globals.CPU, proceso globals.InterfazProceso, args []string) error {
+func IOHandler(cpu *globals.CPU, proceso *globals.InterfazProceso, args []string) error {
 	if len(args) < 2 {
 		return errors.New("la syscall IO requiere al menos 2 argumentos: dispositivo y tiempo")
 	}
@@ -23,14 +23,11 @@ func IOHandler(cpu *globals.CPU, proceso globals.InterfazProceso, args []string)
 		return fmt.Errorf("tiempo inválido para syscall IO: %w", err)
 	}
 
-	if err := realizarSyscallIO(dispositivo, tiempo, proceso); err != nil {
+	if err := realizarSyscallIO(dispositivo, tiempo, *proceso); err != nil {
 		return fmt.Errorf("fallo al realizar syscall IO: %w", err)
 	}
 
-	nuevoPC := proceso.PC + 1
-	if err := modificarPC(proceso.PID, nuevoPC); err != nil {
-		return fmt.Errorf("fallo al modificar el PC del proceso: %w", err)
-	}
+	(*proceso).PC += 1
 
 	return nil
 }

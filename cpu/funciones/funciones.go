@@ -64,7 +64,7 @@ func EnviarRespuestaAKernel(respuesta globals.RespuestaCPU) error {
 	}
 
 	url := fmt.Sprintf("http://%s:%d/respuestaCPU", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
-	
+
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonData))
 	if err != nil {
 		return err
@@ -74,3 +74,9 @@ func EnviarRespuestaAKernel(respuesta globals.RespuestaCPU) error {
 
 	return nil
 }
+
+/* func RecibirInterrupcion() {
+	// wait(Interrupcion)
+	variables.Interrpucion = true
+	// signal(Interrupcion)
+} */

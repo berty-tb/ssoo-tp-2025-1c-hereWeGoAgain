@@ -13,7 +13,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func WriteHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Argumentos []string) error {
 	direccionLogica := Argumentos[0]
 	datos := Argumentos[1]
 
@@ -22,18 +22,17 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Arg
 		return fmt.Errorf("error parsing dirección lógica: %v", err)
 	}
 
-	direccionFisica, err := funciones.SolicitarDireccionFisica(interfazProceso.PID, uint(direccionLog))
+	direccionFisica, err := funciones.SolicitarDireccionFisica((*interfazProceso).PID, uint(direccionLog))
 	if err != nil {
 		return fmt.Errorf("error traduciendo dirección lógica: %v", err)
 	}
 
-	err = enviarSolicitudDeEscritura(interfazProceso.PID, direccionFisica, []byte(datos))
+	err = enviarSolicitudDeEscritura((*interfazProceso).PID, direccionFisica, []byte(datos))
 	if err != nil {
 		return fmt.Errorf("error enviando solicitud de escritura: %v", err)
 	}
 
-	valor := interfazProceso.PC + 1
-	modificarPC(interfazProceso.PID, valor)
+	(*interfazProceso).PC += 1
 
 	log.Printf("PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%d> - Valor: <%s>", interfazProceso.PID, direccionFisica, datos)
 	return nil

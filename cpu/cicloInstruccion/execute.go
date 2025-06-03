@@ -8,7 +8,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func Execute(instruccionDecodificada globals.Instruccion, interfazProceso globals.InterfazProceso) error {
+func Execute(instruccionDecodificada globals.Instruccion, interfazProceso *globals.InterfazProceso) error {
 	// TODO: Implementar logica para ejecutar instruccion
 	cpu := &variables.CPUConfig
 
