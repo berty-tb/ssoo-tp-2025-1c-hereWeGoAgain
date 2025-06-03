@@ -42,7 +42,7 @@ func main() {
 
 	// Endpoints
 	mux.HandleFunc("POST /procesos", cicloInstruccion.RecibirInstruccionDeKernel)
-	//mux.HandleFunc("POST /interrupcion", funciones.RecibirInterrupcion)
+	mux.HandleFunc("POST /interrupcion", funciones.RecibirInterrupcion)
 
 	err := globals.IniciarServidor(variables.CPUConfig.PortCPU, mux)
 	if err != nil {

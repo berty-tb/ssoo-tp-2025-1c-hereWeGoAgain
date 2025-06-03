@@ -10,6 +10,7 @@ import (
 
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
 func VerificarEIniciar() {
@@ -75,8 +76,8 @@ func EnviarRespuestaAKernel(respuesta globals.RespuestaCPU) error {
 	return nil
 }
 
-/* func RecibirInterrupcion() {
-	// wait(Interrupcion)
-	variables.Interrpucion = true
-	// signal(Interrupcion)
-} */
+func RecibirInterrupcion(w http.ResponseWriter, r *http.Request) {
+
+	variables.Interrupcion = true
+	jsonR.RespondWithJSON(w, 200, "Interrupcion recibida correctamente")
+}

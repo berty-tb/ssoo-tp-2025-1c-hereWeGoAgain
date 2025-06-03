@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
@@ -26,30 +28,35 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 }
 
 func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
+	for !variables.Interrupcion {
 
-	fmt.Printf("ANTES DEL CICLO: PC=%d\n", interfaz.PC)
+		fmt.Printf("ANTES DEL CICLO: PC=%d\n", interfaz.PC)
 
-	instruccion, err := Fetch(interfaz)
-	if err != nil {
-		return fmt.Errorf("Error al solicitar instrucción a memoria: ", http.StatusInternalServerError)
+		instruccion, err := Fetch(interfaz)
+		if err != nil {
+			return fmt.Errorf("Error al solicitar instrucción a memoria: ", http.StatusInternalServerError)
+		}
+
+		instruccionDecodificada, err := Decode(instruccion)
+		if err != nil {
+			return fmt.Errorf("Error al decodificar la instrucción: ", http.StatusInternalServerError)
+		}
+
+		err = Execute(instruccionDecodificada, &interfaz)
+		if err != nil {
+			return fmt.Errorf("Error al ejecutar la instrucción: ", http.StatusInternalServerError)
+		}
+
+		err = CheckInterrupt(interfaz)
+		if err != nil {
+			return fmt.Errorf("Error al hacer el check interrupt: ", http.StatusInternalServerError)
+		}
+
+		fmt.Printf("Ciclo de instrucción cumplido\n")
+		fmt.Printf("FINAL DEL CICLO: PC = %d\n", interfaz.PC)
+
+		time.Sleep(1000)
 	}
 
-	instruccionDecodificada, interfazProceso, err := Decode(instruccion)
-	if err != nil {
-		return fmt.Errorf("Error al decodificar la instrucción: ", http.StatusInternalServerError)
-	}
-
-	err = Execute(instruccionDecodificada, &interfazProceso)
-	if err != nil {
-		return fmt.Errorf("Error al ejecutar la instrucción: ", http.StatusInternalServerError)
-
-	}
-
-	/*err = CheckInterrupt(interfazProceso)
-	if err != nil {
-		return fmt.Errorf("Error al hacer el check interrupt: ", http.StatusInternalServerError)
-	}*/
-	fmt.Printf("Ciclo de instrucción cumplido\n")
-	fmt.Printf("FINAL DEL CICLO: PC = %d\n", interfazProceso.PC)
 	return nil
 }
