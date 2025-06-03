@@ -81,7 +81,6 @@ func EliminarPaginaDeSwap(pid uint, nroPagina uint) error {
 
 	delete(variables.SwapTable[pid], nroPagina)
 
-	// Si ya no quedan más páginas para ese proceso, eliminamos el proceso de la SwapTable
 	if len(variables.SwapTable[pid]) == 0 {
 		delete(variables.SwapTable, pid)
 	}

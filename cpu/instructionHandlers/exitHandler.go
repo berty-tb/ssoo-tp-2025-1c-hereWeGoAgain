@@ -14,11 +14,6 @@ func ExitHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argu
 		return fmt.Errorf("error al realizar la syscall exit: %w", err)
 	}
 
-	nuevoPC := interfazProceso.PC + 1
-	if err := modificarPC(interfazProceso.PID, nuevoPC); err != nil {
-		return fmt.Errorf("fallo al modificar el PC del proceso: %w", err)
-	}
-
 	return nil
 }
 

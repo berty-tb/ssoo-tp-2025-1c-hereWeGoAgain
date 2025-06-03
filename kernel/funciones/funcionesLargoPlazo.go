@@ -54,11 +54,6 @@ func FinalizarProceso(pid uint) {
 		log.Printf("[WARNING] No se encontró el PCB para el PID: %d, probablemente ya estaba liberado.", pid)
 	}
 
-	// Intentar inicializar otro proceso
-	if !IntentarInicializarDesdeColaSuspReady() {
-		IntentarInicializarDesdeColaNew()
-	}
-
 	log.Printf("Finalización del proceso con PID %d completada.", pid)
 }
 
@@ -79,7 +74,7 @@ func IntentarInicializarDesdeColaNew() {
 
 func IntentarInicializarDesdeColaSuspReady() bool {
 	if len(ColaSuspReady.Items) > 0 {
-		newProcess, _ := Dequeue(ColaSuspReady)
+		newProcess, _ := Dequeue(&ColaSuspReady)
 		//TODO: pedir a memoria que dessuspenda el proceso
 		var confirmacion bool = true // Simulo la confirmación con esto por ahora, habria que implementar el envio a memoria
 		if !confirmacion {

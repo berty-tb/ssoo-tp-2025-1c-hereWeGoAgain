@@ -1,25 +1,2 @@
-WRITE 500  GARCIA
-READ 0 5
-READ 0 5
-IO io_1 100
-IO io_1 100
-IO io_1 100
-IO io_1 500
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
-READ 0 5
+INIT_PROC /home/utnso/tp-2025-1c-hereWeGoAgain/memoria/pseudocodigo_10.txt 1
 EXIT

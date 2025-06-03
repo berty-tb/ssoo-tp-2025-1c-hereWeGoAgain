@@ -16,6 +16,7 @@ func EnviarAExec() {
 
 	procesoAEjecutar := ObtenerPorAlgoritmoCP()
 	if procesoAEjecutar == nil {
+		log.Println("No se pudo obtener un proceso para ejecutar")
 		return
 	}
 
@@ -30,9 +31,10 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	//estos son ejemplos, no es la funcionalidad final
 	//pero la idea es representar qué pasa cuando el motivo implica replanificar
 	case "EXIT":
-		delete(ProcesosEnEjecucion, respuesta.PID)
-		FinalizarProceso(respuesta.PID)
-		SetExit(variables.PCBAsociados[respuesta.PID])
+		//delete(ProcesosEnEjecucion, respuesta.PID)
+		//SetExit(variables.PCBAsociados[respuesta.PID])
+		log.Println("me hice caca")
+		EnviarAExec()
 	case "BLOCKED":
 		delete(ProcesosEnEjecucion, respuesta.PID)
 		SetBlocked(variables.PCBAsociados[respuesta.PID])
@@ -47,8 +49,12 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 func ObtenerPorAlgoritmoCP() *structs.PCB { // Devuelve un puntero al proceso a ejecutar
 	switch variables.KernelConfig.SchedulerAlgorithm {
 	case "FIFO":
-		proceso, _ := Dequeue(ColaReady)
+		proceso, hayProceso := Dequeue(&ColaReady)
+		if !hayProceso {
+			return nil
+		}
 		return &proceso
+
 	case "SJF":
 		// TODO: lógica algoritmo SJF
 	case "SRT":

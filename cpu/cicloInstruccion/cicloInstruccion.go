@@ -6,6 +6,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
+	"log"
 	"net/http"
 )
 
@@ -31,17 +32,18 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = Execute(instruccionDecodificada, interfazProceso)
-	if err != nil {
-		http.Error(w, "Error al ejecutar la instrucción", http.StatusBadRequest)
-		return
-	}
-
 	var motivo string
+	log.Printf("Instrucciocion: %v", instruccionDecodificada.Codigo)
 	if instruccionDecodificada.Codigo == "EXIT" {
 		motivo = "EXIT"
 	} else {
 		motivo = "PROXIMA_INSTRUCCION"
+	}
+
+	err = Execute(instruccionDecodificada, interfazProceso)
+	if err != nil {
+		http.Error(w, "Error al ejecutar la instrucción", http.StatusBadRequest)
+		return
 	}
 
 	respuesta := globals.RespuestaCPU{

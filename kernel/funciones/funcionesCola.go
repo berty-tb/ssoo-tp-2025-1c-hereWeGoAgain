@@ -45,15 +45,13 @@ func DequeueNew() (structs.Proceso, bool) {
 	// Retorna el último elemento y true si pudo hacerse el dequeue
 }
 
-func Dequeue(unaCola Cola) (structs.PCB, bool) {
+func Dequeue(unaCola *Cola) (structs.PCB, bool) {
 	if len(unaCola.Items) == 0 {
-		log.Println("cola vacía")
 		return structs.PCB{}, false
 	}
 	item := unaCola.Items[len(unaCola.Items)-1]
-	unaCola.Items = unaCola.Items[:len(unaCola.Items)-1] // Elimina el último elemento
+	unaCola.Items = unaCola.Items[:len(unaCola.Items)-1]
 	return *item, true
-	// Retorna el último elemento y true si pudo hacerse el dequeue
 }
 
 // TODO

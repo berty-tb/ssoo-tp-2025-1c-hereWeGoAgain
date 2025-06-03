@@ -57,6 +57,7 @@ func EnviarInterfaz(body []byte) error {
 }
 
 func EnviarRespuestaAKernel(respuesta globals.RespuestaCPU) error {
+	log.Printf("LO QUE LE MANDO A KERNEL: %v", respuesta.Motivo)
 	jsonData, err := json.Marshal(respuesta)
 	if err != nil {
 		log.Printf("Error serializando respuesta CPU: %v", err)
@@ -64,7 +65,7 @@ func EnviarRespuestaAKernel(respuesta globals.RespuestaCPU) error {
 	}
 
 	url := fmt.Sprintf("http://%s:%d/respuestaCPU", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
-	
+
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonData))
 	if err != nil {
 		return err
