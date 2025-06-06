@@ -11,7 +11,7 @@ func AgregarAColaNew(proceso structs.Proceso) {
 	if len(ColaNew.Items) == 0 {
 		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
 			SetNew(proceso)
-			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
+			log.Printf("## (%d) Pasa del estado NEW al estado READY: ", proceso.PCB.PID)
 			SetReady(proceso.PCB)
 		} else {
 			// esperar a que finalice el proceso actual para inicializar mas

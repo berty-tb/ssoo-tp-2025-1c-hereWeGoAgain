@@ -1,6 +1,2 @@
-WRITE hola
-WRITE mi
-WRITE nombre
-WRITE es
-WRITE gonzalo
-READ 0 4
+IO io_2 1
+EXIT

@@ -11,6 +11,7 @@ import (
 
 func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	pidStr := r.URL.Query().Get("pid")
+
 	if pidStr == "" {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Falta el parámetro 'pid'")
 		log.Printf("Error: fin de IO sin parámetro 'pid'")
