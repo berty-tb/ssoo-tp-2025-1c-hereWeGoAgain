@@ -10,7 +10,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 )
 
-func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error bool) {
+func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (ok bool) {
 	url := fmt.Sprintf("http://%s:%d/process", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory)
 
 	requestBody := map[string]interface{}{
@@ -42,9 +42,9 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (error 
 
 	// Leer la respuesta
 	if resp.StatusCode == http.StatusOK {
-		return false
-	} else {
 		return true
+	} else {
+		return false
 	}
 }
 

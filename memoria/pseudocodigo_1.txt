@@ -1,2 +1,2 @@
-IO io_2 1
+IO io_2 10000
 EXIT

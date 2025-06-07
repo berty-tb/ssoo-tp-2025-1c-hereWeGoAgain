@@ -1,61 +1,100 @@
 package funciones
 
 import (
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"log"
+	"sync"
 
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
-// TODO
-// REFACTOR para manejar struct proceso en vez de PCB? investigar
-type Cola struct {
-	Items []*structs.PCB
+type PCBCompareFunc func(a, b *structs.PCB) bool
+
+type PCBQueue struct {
+	Items   []*structs.PCB
+	mu      sync.Mutex
+	Compare PCBCompareFunc
+}
+type ProcesoQueue struct {
+	Items []*structs.Proceso
+	Mu    sync.Mutex
 }
 
-type ColaConInfo struct {
-	Items []structs.Proceso
+func FIFOCompare(a, b *structs.PCB) bool { return false }
+
+// SJFCompare TODO: Implementar SJFCompare
+func SJFCompare(a, b *structs.PCB) bool { return true }
+
+var ColaNew = &ProcesoQueue{}
+var ColaReady = &PCBQueue{Compare: FIFOCompare}
+var ColaBlocked = &PCBQueue{}
+var ColaExit = &PCBQueue{}
+var ColaSuspReady = &PCBQueue{Compare: FIFOCompare}
+var ColaSuspBlocked = &PCBQueue{}
+
+func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.Compare == nil || len(q.Items) == 0 {
+		q.Items = append(q.Items, pcb)
+		return
+	}
+	idx := 0
+	for idx < len(q.Items) && q.Compare(q.Items[idx], pcb) {
+		idx++
+	}
+	q.Items = append(q.Items, nil)
+	copy(q.Items[idx+1:], q.Items[idx:])
+	q.Items[idx] = pcb
 }
 
-var ColaNew ColaConInfo
-var ColaReady Cola
-var ColaExit Cola
-var ColaBlocked Cola
-var ColaSuspBlocked Cola
-var ColaSuspReady Cola
+func (q *PCBQueue) Dequeue() (*structs.PCB, bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if len(q.Items) == 0 {
+		return nil, false
+	}
+	item := q.Items[0]
+	q.Items = q.Items[1:]
+	return item, true
+}
 
-var ProcesosEnEjecucion = make(map[uint]*structs.PCB) // Mapa de procesos en ejecución por PID
+func (q *PCBQueue) Len() int {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return len(q.Items)
+}
 
-func Queue(proceso structs.Proceso) {
-	ColaNew.Items = append(ColaNew.Items, proceso)
-} // No devuelve nada, solo agrega el proceso a la cola de NEW
+func (q *ProcesoQueue) Enqueue(proc *structs.Proceso) {
+	q.Mu.Lock()
+	defer q.Mu.Unlock()
+	q.Items = append(q.Items, proc) // FIFO puro
+}
 
+func (q *ProcesoQueue) Dequeue() (*structs.Proceso, bool) {
+	q.Mu.Lock()
+	defer q.Mu.Unlock()
+	if len(q.Items) == 0 {
+		return nil, false
+	}
+	item := q.Items[0]
+	q.Items = q.Items[1:]
+	return item, true
+}
+
+func (q *ProcesoQueue) Len() int {
+	q.Mu.Lock()
+	defer q.Mu.Unlock()
+	return len(q.Items)
+}
+
+// SetNew TODO
+// pcb.MT.TimeSpentNew = ... ??? como manejamos esto?
 func SetNew(proceso structs.Proceso) {
 	proceso.PCB.ME.TimesNew++
 	log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
 }
 
-func DequeueNew() (structs.Proceso, bool) {
-	if len(ColaNew.Items) == 0 {
-		log.Println("Cola vacía")
-		return structs.Proceso{}, false
-	}
-	item := ColaNew.Items[len(ColaNew.Items)-1]
-	ColaNew.Items = ColaNew.Items[:len(ColaNew.Items)-1] // Elimina el último elemento
-	return item, true
-	// Retorna el último elemento y true si pudo hacerse el dequeue
-}
-
-func Dequeue(unaCola *Cola) (structs.PCB, bool) {
-	if len(unaCola.Items) == 0 {
-		return structs.PCB{}, false
-	}
-	item := unaCola.Items[len(unaCola.Items)-1]
-	unaCola.Items = unaCola.Items[:len(unaCola.Items)-1]
-	return *item, true
-}
-
-// TODO
-// pcb.MT.TimeSpentNew = ... ??? como manejamos esto?
 func SetReady(pcb *structs.PCB) {
 	ColaReady.Items = append(ColaReady.Items, pcb)
 	pcb.ME.TimesReady++
@@ -63,7 +102,7 @@ func SetReady(pcb *structs.PCB) {
 }
 
 func SetExec(pcb *structs.PCB) {
-	ProcesosEnEjecucion[pcb.PID] = pcb
+	variables.ProcesosEnEjecucion[pcb.PID] = pcb
 	pcb.ME.TimesExec++
 }
 

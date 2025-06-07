@@ -33,10 +33,9 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	case "EXIT":
 		//delete(ProcesosEnEjecucion, respuesta.PID)
 		//SetExit(variables.PCBAsociados[respuesta.PID])
-		log.Println("me hice caca")
 		EnviarAExec()
 	case "BLOCKED":
-		delete(ProcesosEnEjecucion, respuesta.PID)
+		delete(variables.ProcesosEnEjecucion, respuesta.PID)
 		SetBlocked(variables.PCBAsociados[respuesta.PID])
 		EnviarAExec()
 	case "PROXIMA_INSTRUCCION":
@@ -49,12 +48,11 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 func ObtenerPorAlgoritmoCP() *structs.PCB { // Devuelve un puntero al proceso a ejecutar
 	switch variables.KernelConfig.SchedulerAlgorithm {
 	case "FIFO":
-		proceso, hayProceso := Dequeue(&ColaReady)
+		proceso, hayProceso := ColaReady.Dequeue()
 		if !hayProceso {
 			return nil
 		}
-		return &proceso
-
+		return proceso
 	case "SJF":
 		// TODO: lógica algoritmo SJF
 	case "SRT":

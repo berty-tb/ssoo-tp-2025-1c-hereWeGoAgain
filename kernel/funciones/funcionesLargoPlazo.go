@@ -7,31 +7,29 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
-func AgregarAColaNew(proceso structs.Proceso) {
-	if len(ColaNew.Items) == 0 {
-		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
-			SetNew(proceso)
-			log.Printf("## (%d) Pasa del estado NEW al estado READY: ", proceso.PCB.PID)
-			SetReady(proceso.PCB)
-		} else {
-			// esperar a que finalice el proceso actual para inicializar mas
-			Queue(proceso) // lo agrego para que espere en la cola de new, entra primero no importa el algoritmo porque la cola está vacía
-			SetNew(proceso)
+func PlanificadorLargoPlazo() {
+	for ColaSuspReady.Len() > 0 {
+		if !IntentarInicializarDesdeColaSuspReady() {
+			return
 		}
-	} else {
-		InsertarPorAlgoritmoLP(proceso)
-		SetNew(proceso)
+	}
+	for ColaNew.Len() > 0 {
+		if !IntentarInicializarDesdeColaNew() {
+			return
+		}
 	}
 }
 
-func InsertarPorAlgoritmoLP(proceso structs.Proceso) {
-	switch variables.KernelConfig.ReadyIngressAlgorithm {
-	case "FIFO":
-		Queue(proceso)
-	case "PMCP":
-		InsertarOrdenadoPorTamanio(proceso)
-	default:
-		log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
+func AgregarAColaNew(proceso structs.Proceso) {
+	if len(ColaNew.Items) == 0 && len(ColaSuspReady.Items) == 0 {
+		if SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
+			SetNew(proceso)
+			log.Printf("## (%d) Pasa del estado NEW al estado READY: ", proceso.PCB.PID)
+			SetReady(proceso.PCB)
+		}
+	} else {
+		ColaNew.Enqueue(&proceso)
+		SetNew(proceso)
 	}
 }
 
@@ -57,32 +55,40 @@ func FinalizarProceso(pid uint) {
 	log.Printf("Finalización del proceso con PID %d completada.", pid)
 }
 
-func IntentarInicializarDesdeColaNew() {
+func IntentarInicializarDesdeColaNew() bool {
 	for len(ColaNew.Items) > 0 {
-		proceso, _ := DequeueNew()
-		if !SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
+		proceso, ok := ColaNew.Dequeue()
+		if !ok {
+			break
+		}
+		if SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
 			SetReady(proceso.PCB)
 			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
+			return true
 		} else {
-			Queue(proceso) // Reinsertar en la cola si no hay espacio
+			ColaNew.Enqueue(proceso)
 			proceso.PCB.ME.TimesNew++
 			log.Printf("## (%d) No hay espacio en memoria, se mantiene en NEW", proceso.PCB.PID)
 			break
 		}
 	}
+	return false
 }
 
 func IntentarInicializarDesdeColaSuspReady() bool {
-	if len(ColaSuspReady.Items) > 0 {
-		newProcess, _ := Dequeue(&ColaSuspReady)
-		//TODO: pedir a memoria que dessuspenda el proceso
-		var confirmacion bool = true // Simulo la confirmación con esto por ahora, habria que implementar el envio a memoria
-		if !confirmacion {
-			log.Printf("Error: Memoria no confirmó la dessuspención del proceso con PID: %d", newProcess.PID)
+	if ColaSuspReady.Len() > 0 {
+		proceso, ok := ColaSuspReady.Dequeue()
+		if !ok {
 			return false
 		}
-		SetReady(&newProcess)
-		log.Printf("Proceso con PID %d movido de SUSP. READY a READY.", newProcess.PID)
+		//TODO: pedir a memoria que dessuspenda el proceso
+		var confirmacion bool = true
+		if !confirmacion {
+			log.Printf("Error: Memoria no confirmó la dessuspención del proceso con PID: %d", proceso.PID)
+			return false
+		}
+		SetReady(proceso)
+		log.Printf("Proceso con PID %d movido de SUSP. READY a READY.", proceso.PID)
 		return true
 	}
 	return false
