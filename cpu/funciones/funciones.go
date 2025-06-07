@@ -57,7 +57,6 @@ func EnviarInterfaz(body []byte) error {
 }
 
 func EnviarRespuestaAKernel(respuesta globals.RespuestaCPU) error {
-	log.Printf("LO QUE LE MANDO A KERNEL: %v", respuesta.Motivo)
 	jsonData, err := json.Marshal(respuesta)
 	if err != nil {
 		log.Printf("Error serializando respuesta CPU: %v", err)

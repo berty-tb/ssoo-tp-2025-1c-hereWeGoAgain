@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"log"
@@ -15,6 +16,10 @@ func HandleInterfazCPU(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al decodificar el body", http.StatusBadRequest)
 		return
 	}
+
+	cpuID := interfaz.ID
+	variables.InstanciasCPU[cpuID] = interfaz
+	variables.ProcesosEnEjecucion[cpuID] = nil
 
 	log.Printf("Kernel - CPU `%s` conectada desde IP: %s, Puerto: %d", interfaz.ID, interfaz.IP, interfaz.Puerto)
 

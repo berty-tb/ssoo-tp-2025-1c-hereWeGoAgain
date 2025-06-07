@@ -15,12 +15,12 @@ import (
 
 func main() {
 	funciones.VerificarEIniciar()
-	var idCpu = os.Args[1]
+	variables.IdCpu = os.Args[1]
 
-	logs.ConfigurarLogger(fmt.Sprintf("%s.log", idCpu))
+	logs.ConfigurarLogger(fmt.Sprintf("%s.log", variables.IdCpu))
 
 	// Iniciar configuración
-	globals.IniciarConfig(fmt.Sprintf("config/%s.json", idCpu), &variables.CPUConfig)
+	globals.IniciarConfig(fmt.Sprintf("config/%s.json", variables.IdCpu), &variables.CPUConfig)
 
 	log.Printf("CPU Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
 		variables.CPUConfig.PortCPU,
@@ -38,7 +38,7 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	funciones.ConectarKernel(idCpu)
+	funciones.ConectarKernel(variables.IdCpu)
 
 	// Endpoints
 	mux.HandleFunc("POST /procesos", cicloInstruccion.RecibirInstruccionDeKernel)

@@ -12,26 +12,30 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func EnviarInterfazProceso(pid uint) {
-	url := fmt.Sprintf("http://localhost:%v/procesos", variables.KernelConfig.PortCPU)
+func EnviarInterfazProceso(cpuID string, pid uint) {
+	cpu, ok := variables.InstanciasCPU[cpuID]
+	if !ok {
+		log.Fatalf("No se encontró la instancia de CPU con ID %s", cpuID)
+	}
+
+	url := fmt.Sprintf("http://%s:%d/procesos", cpu.IP, cpu.Puerto)
 
 	proceso := variables.PCBAsociados[pid]
-	
-	interfaz_proceso := globals.InterfazProceso{
+
+	interfazProceso := globals.InterfazProceso{
 		PID: proceso.PID,
 		PC:  proceso.PC,
 	}
 
-	bodyBytes, err := json.Marshal(interfaz_proceso)
+	bodyBytes, err := json.Marshal(interfazProceso)
 	if err != nil {
-		log.Fatalf("Error al serializar la interfaz del proceso")
+		log.Fatalf("Error al serializar la interfaz del proceso: %v", err)
 	}
-	// Agregué bucle para reintentar la conexión por si CPU no está disponible aún
 	for i := 0; i < 5; i++ {
 		req, err := http.NewRequest("POST", url, bytes.NewBuffer(bodyBytes))
 		if err != nil {
 			log.Printf("Error al crear la request: %v", err)
-			time.Sleep(2 * time.Second) // Esperar antes de reintentar
+			time.Sleep(2 * time.Second)
 			continue
 		}
 
@@ -40,18 +44,20 @@ func EnviarInterfazProceso(pid uint) {
 		resp, err := variables.KernelClient.Do(req)
 		if err != nil {
 			log.Printf("Reintento %d: Error al hacer la request: %v", i+1, err)
-			time.Sleep(2 * time.Second) // Esperar antes de reintentar
+			time.Sleep(2 * time.Second)
 			continue
 		}
-
+		
 		if resp.StatusCode == http.StatusOK {
-			log.Printf("Proceso enviado exitosamente a la CPU")
+			log.Printf("Proceso enviado exitosamente a la CPU %s", cpuID)
+			resp.Body.Close()
 			return
 		} else {
-			log.Printf("Reintento %d: Error en la respuesta de la request: %v", i+1, resp.StatusCode)
-			time.Sleep(2 * time.Second) // Esperar antes de reintentar
+			log.Printf("Reintento %d: Error en la respuesta de la CPU %s: %v", i+1, cpuID, resp.StatusCode)
+			resp.Body.Close()
+			time.Sleep(2 * time.Second)
 		}
 	}
 
-	log.Fatalf("No se pudo enviar el proceso a la CPU después de varios intentos")
+	log.Fatalf("No se pudo enviar el proceso a la CPU %s después de varios intentos", cpuID)
 }

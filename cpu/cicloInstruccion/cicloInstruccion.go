@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"log"
@@ -50,6 +51,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 		PID:    interfazProceso.PID,
 		PC:     interfazProceso.PC,
 		Motivo: motivo,
+		CpuId:  variables.IdCpu,
 	}
 
 	err = funciones.EnviarRespuestaAKernel(respuesta)

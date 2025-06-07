@@ -1,7 +1,6 @@
 package funciones
 
 import (
-	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"log"
 	"sync"
 
@@ -99,11 +98,6 @@ func SetReady(pcb *structs.PCB) {
 	ColaReady.Items = append(ColaReady.Items, pcb)
 	pcb.ME.TimesReady++
 	EnviarAExec()
-}
-
-func SetExec(pcb *structs.PCB) {
-	variables.ProcesosEnEjecucion[pcb.PID] = pcb
-	pcb.ME.TimesExec++
 }
 
 func SetExit(pcb *structs.PCB) {

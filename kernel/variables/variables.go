@@ -10,14 +10,13 @@ import (
 
 var KernelConfig globals.Kernel
 var KernelClient = http.Client{}
+
+var PCBAsociados = make(map[uint]*structs.PCB)
+var ProcesoAsociados = make(map[uint]structs.Proceso)
 var PIDLibre uint
 
 var IOs = make(map[string]*globals.InterfazIO)
 var IoMutex sync.RWMutex
 
 var InstanciasCPU = make(map[string]globals.InterfazCPU)
-
-var PCBAsociados = make(map[uint]*structs.PCB)        //Le das un PID -> te devuelve el PCB asociado
-var ProcesoAsociados = make(map[uint]structs.Proceso) //Le das un PID -> te devuelve el Proceso (recordar: tiene path y size)
-
-var ProcesosEnEjecucion = make(map[uint]*structs.PCB)
+var ProcesosEnEjecucion = make(map[string]*structs.PCB)

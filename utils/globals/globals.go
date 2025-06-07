@@ -176,6 +176,7 @@ type RespuestaCPU struct {
 	PID    uint   `json:"pid"`
 	PC     uint   `json:"pc"`
 	Motivo string `json:"motivo"`
+	CpuId  string `json:"cpu_id"`
 }
 
 // DecoderConfig /*============Configs.json============*/

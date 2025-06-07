@@ -9,43 +9,63 @@ import (
 )
 
 func EnviarAExec() {
+	cpusLibres := ObtenerCPUsLibres()
+
+	if len(cpusLibres) == 0 {
+		log.Println("No hay CPUs libres para ejecutar procesos")
+		return
+	}
+
 	if len(ColaReady.Items) == 0 {
 		log.Println("No hay procesos en READY para ejecutar")
 		return
 	}
 
-	procesoAEjecutar := ObtenerPorAlgoritmoCP()
-	if procesoAEjecutar == nil {
-		log.Println("No se pudo obtener un proceso para ejecutar")
-		return
+	for _, cpuID := range cpusLibres {
+		procesoAEjecutar := ObtenerPorAlgoritmoCP()
+		if procesoAEjecutar == nil {
+			log.Println("No se pudo obtener un proceso para ejecutar")
+			return
+		}
+
+		SetExecEnCPU(cpuID, procesoAEjecutar)
+		log.Printf("## (%d) Pasa del estado READY al estado EXEC en CPU %s", procesoAEjecutar.PID, cpuID)
+		EnviarInterfazProceso(cpuID, procesoAEjecutar.PID)
 	}
-
-	SetExec(procesoAEjecutar)
-	log.Printf("## (%d) Pasa del estado READY al estado EXEC", procesoAEjecutar.PID)
-
-	EnviarInterfazProceso(procesoAEjecutar.PID)
 }
 
 func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	switch respuesta.Motivo {
-	//estos son ejemplos, no es la funcionalidad final
-	//pero la idea es representar qué pasa cuando el motivo implica replanificar
 	case "EXIT":
-		//delete(ProcesosEnEjecucion, respuesta.PID)
-		//SetExit(variables.PCBAsociados[respuesta.PID])
+		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
 		EnviarAExec()
 	case "BLOCKED":
-		delete(variables.ProcesosEnEjecucion, respuesta.PID)
+		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
 		SetBlocked(variables.PCBAsociados[respuesta.PID])
 		EnviarAExec()
 	case "PROXIMA_INSTRUCCION":
-		EnviarInterfazProceso(respuesta.PID)
+		EnviarInterfazProceso(respuesta.CpuId, respuesta.PID)
 	default:
 		log.Printf("Motivo desconocido de la CPU: %s", respuesta.Motivo)
 	}
 }
 
-func ObtenerPorAlgoritmoCP() *structs.PCB { // Devuelve un puntero al proceso a ejecutar
+func ObtenerCPUsLibres() []string {
+	var libres []string
+	for cpuID := range variables.InstanciasCPU {
+		if variables.ProcesosEnEjecucion[cpuID] == nil {
+			libres = append(libres, cpuID)
+		}
+	}
+	return libres
+}
+
+func SetExecEnCPU(cpuID string, pcb *structs.PCB) {
+	variables.ProcesosEnEjecucion[cpuID] = pcb
+	pcb.ME.TimesExec++
+}
+
+func ObtenerPorAlgoritmoCP() *structs.PCB {
 	switch variables.KernelConfig.SchedulerAlgorithm {
 	case "FIFO":
 		proceso, hayProceso := ColaReady.Dequeue()
@@ -54,9 +74,9 @@ func ObtenerPorAlgoritmoCP() *structs.PCB { // Devuelve un puntero al proceso a 
 		}
 		return proceso
 	case "SJF":
-		// TODO: lógica algoritmo SJF
+		// TODO: lógica SJF
 	case "SRT":
-		// TODO: lógica algoritmo SRT
+		// TODO: lógica SRT
 	default:
 		log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
 	}

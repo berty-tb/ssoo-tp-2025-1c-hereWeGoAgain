@@ -9,3 +9,4 @@ import (
 var CPUConfig globals.CPU
 
 var CPUClient = http.Client{}
+var IdCpu string

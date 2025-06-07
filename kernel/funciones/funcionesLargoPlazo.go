@@ -43,7 +43,6 @@ func FinalizarProceso(pid uint) {
 	}
 	log.Println("[OK] Memoria confirmó la finalización del proceso.")
 	LoggearMetricasDeEstado(pid)
-	// Liberar estructuras administrativas
 	if _, exists := variables.PCBAsociados[pid]; exists {
 		delete(variables.PCBAsociados, pid)
 		delete(variables.ProcesoAsociados, pid)
