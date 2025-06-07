@@ -25,22 +25,25 @@ func HandleConexionIO(w http.ResponseWriter, r *http.Request) {
 	}
 
 	variables.IoMutex.Lock()
-	defer variables.IoMutex.Unlock()
-
 	if _, existe := variables.IOs[interfazConectada.Name]; existe {
 		jsonR.RespondWithError(w, http.StatusConflict, "El módulo IO ya está registrado")
 		log.Printf("El módulo IO '%s' ya está registrado", interfazConectada.Name)
 		return
 	}
+	variables.IoMutex.Unlock()
 
 	interfazConectada.Libre = true
 	interfazConectada.ProcesoEnIO = nil
 	interfazConectada.Cola = []*globals.EntradaColaIO{}
 
+	variables.IoMutex.Lock()
 	variables.IOs[interfazConectada.Name] = &interfazConectada
+	variables.IoMutex.Unlock()
 
 	log.Printf("Nombre: %s, IP: %s, Puerto: %d\n", interfazConectada.Name, interfazConectada.IP, interfazConectada.Puerto)
+	variables.IoMutex.Lock()
 	log.Printf("Map de interfaces conectadas: %+v", variables.IOs)
+	variables.IoMutex.Unlock()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"message": "Módulo IO registrado correctamente"})
 }

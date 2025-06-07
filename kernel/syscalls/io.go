@@ -11,9 +11,9 @@ import (
 
 func IO(ioName string, useTime uint, proceso *structs.PCB) {
 	variables.IoMutex.Lock()
-	defer variables.IoMutex.Unlock()
-
 	io, existe := variables.IOs[ioName]
+	variables.IoMutex.Unlock()
+
 	if !existe {
 		log.Printf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", ioName, proceso.PID)
 		funciones.SetExit(proceso)

@@ -41,10 +41,10 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	variables.IoMutex.Lock()
-	defer variables.IoMutex.Unlock()
-
+	variables.IoMutex.RLock()
 	io, ok := variables.IOs[ioName]
+	variables.IoMutex.RUnlock()
+
 	if !ok {
 		funciones.SetExit(proceso)
 		jsonR.RespondWithError(w, http.StatusBadRequest, "No se encuentra el dispositivo. Proceso enviado a EXIT.")

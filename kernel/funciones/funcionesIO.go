@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"io"
 	"log"
@@ -44,9 +43,4 @@ func EnviarSolicitudIO(modulo globals.InterfazIO, pid uint, tiempo int) error {
 		log.Printf("Error al enviar la solicitud de IO al módulo '%s': %s. Detalle: %s", modulo.Name, resp.Status, string(errorBody))
 		return fmt.Errorf("status: %s, detalle: %s", resp.Status, string(errorBody))
 	}
-}
-
-func IOExiste(io string) bool {
-	_, existe := variables.IOs[io]
-	return existe
 }

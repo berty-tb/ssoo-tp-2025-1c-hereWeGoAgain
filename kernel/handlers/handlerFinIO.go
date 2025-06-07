@@ -25,11 +25,12 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	variables.IoMutex.Lock()
-	defer variables.IoMutex.Unlock()
+	variables.IoMutex.RLock()
+	ioInstancias := variables.IOs
+	variables.IoMutex.RUnlock()
 
 	var ioName string
-	for name, io := range variables.IOs {
+	for name, io := range ioInstancias {
 		if io.ProcesoEnIO != nil && io.ProcesoEnIO.PID == uint(pid) {
 			ioName = name
 			break
@@ -42,7 +43,9 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.IoMutex.RLock()
 	io := variables.IOs[ioName]
+	variables.IoMutex.RUnlock()
 
 	if io.ProcesoEnIO != nil {
 		io.ProcesoEnIO.ME.TimesBlocked++

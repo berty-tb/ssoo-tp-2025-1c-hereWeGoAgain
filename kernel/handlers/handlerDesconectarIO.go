@@ -17,9 +17,9 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 	}
 
 	variables.IoMutex.Lock()
-	defer variables.IoMutex.Unlock()
-
 	io, existe := variables.IOs[name]
+	variables.IoMutex.Unlock()
+
 	if !existe {
 		jsonR.RespondWithError(w, http.StatusNotFound, "No existe el módulo IO")
 		log.Printf("Intento de desconexión de IO inexistente: '%s'", name)
@@ -40,7 +40,9 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	variables.IoMutex.Lock()
 	delete(variables.IOs, name)
+	variables.IoMutex.Unlock()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
