@@ -2,4 +2,6 @@ INIT_PROC /home/utnso/tp-2025-1c-hereWeGoAgain/memoria/pseudocodigo_1.txt 100
 WRITE 5 HOLA
 READ 5 5
 IO io_1 1000
+IO io_2 2000
+WRITE PEPAS
 EXIT

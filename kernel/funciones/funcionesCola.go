@@ -138,8 +138,7 @@ func SetReady(pcb *structs.PCB) {
 			}
 			// si el proceso en ejecución tiene ráfaga restante mayor al nuevo, se desaloja
 			if pcbMax != nil && pcb.RafagaRestante < pcbMax.RafagaRestante {
-				EnviarInterrupcion(cpuIDmax) // no esta hecha la función
-				// falta check interrupt
+				EnviarInterrupcion(cpuIDmax)
 				log.Printf("## (%d) - Desalojado por algoritmo SJF/SRT", pcbMax.PID)
 			}
 		}

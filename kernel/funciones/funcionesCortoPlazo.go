@@ -76,7 +76,7 @@ func ObtenerPorAlgoritmoCP() *structs.PCB {
 			return nil
 		}
 		return proceso
-	case "SJF", "SRT": // falta lógica de desalojo para SRT
+	case "SJF", "SRT": 
 		proceso, ok := DequeueSJF(ColaReady)
 		if !ok {
 			return nil

@@ -85,7 +85,7 @@ func InformarFinIO(pid uint) {
 	log.Printf("## PID: <%d> - Fin de IO", pid)
 }
 
-func ManejarSenialFin(nameOK string) {
+func ManejarSenialFin(nameOK string) { // habría que implementarlo también para las instancias de cpu ??
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 
