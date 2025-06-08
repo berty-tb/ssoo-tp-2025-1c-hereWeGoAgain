@@ -103,7 +103,7 @@ func ManejarSenialFin(nameOK string) {
 			resp.Body.Close()
 		}
 
-		log.Println("IO finalizando de manera controlada.")
+		log.Println("IO finalizando de manera controlada")
 		os.Exit(0)
 	}() // el () es para ejecutar la función inmediatamente
 }

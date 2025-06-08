@@ -4,6 +4,7 @@ import (
 	"log"
 	"sync"
 
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
@@ -22,7 +23,7 @@ type ProcesoQueue struct {
 func FIFOCompare(a, b *structs.PCB) bool { return false }
 
 // SJFCompare TODO: Implementar SJFCompare
-func SJFCompare(a, b *structs.PCB) bool {
+func SJFCompare(a, b *structs.PCB) bool { // ver?
 	return a.EstimacionRafaga < b.EstimacionRafaga
 }
 
@@ -115,8 +116,33 @@ func SetNew(proceso structs.Proceso) {
 }
 
 func SetReady(pcb *structs.PCB) {
-	ColaReady.Items = append(ColaReady.Items, pcb)
+	ColaReady.Enqueue(pcb)
 	pcb.ME.TimesReady++
+
+	if variables.KernelConfig.SchedulerAlgorithm == "SRT" {
+		cpuLibres := ObtenerCPUsLibres()
+		if len(cpuLibres) > 0 {
+			// buscamos el proceso con mayor ráfaga restante
+			var maxRestante float64 = -1
+			var cpuIDmax string
+			var pcbMax *structs.PCB
+
+			for cpuID, pcbExec := range variables.ProcesosEnEjecucion {
+				if pcbExec != nil && pcbExec.RafagaRestante > maxRestante {
+					maxRestante = pcbExec.RafagaRestante
+					cpuIDmax = cpuID
+					pcbMax = pcbExec
+				}
+			}
+			// si el proceso en ejecución tiene ráfaga restante mayor al nuevo, se desaloja
+			if pcbMax != nil && pcb.RafagaRestante < pcbMax.RafagaRestante {
+				EnviarInterrupcion(cpuIDmax) // no esta hecha la función
+				// falta check interrupt
+				log.Printf("## (%d) - Desalojado por algoritmo SJF/SRT", pcbMax.PID)
+			}
+		}
+	}
+
 	EnviarAExec()
 }
 
@@ -138,4 +164,9 @@ func SetSuspBlocked(pcb *structs.PCB) {
 func SetSuspReady(pcb *structs.PCB) {
 	ColaSuspReady.Items = append(ColaSuspReady.Items, pcb)
 	pcb.ME.TimesSuspReady++
+}
+
+func EnviarInterrupcion(cpuID string) {
+	log.Printf("## Enviando interrupción a CPU %s", cpuID)
+	// TODO: post a /interrupt de la cpu
 }
