@@ -20,6 +20,8 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 	fmt.Printf("Recibido PID: %d, PC: %d\n", datos.PID, datos.PC)
 
+	variables.Interrupcion = false
+
 	err = CicloDeInstruccion(datos)
 	if err != nil {
 		http.Error(w, "Error al hacer el ciclo de instrucción: ", http.StatusInternalServerError)
@@ -29,7 +31,8 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 	for !variables.Interrupcion {
-
+		time.Sleep(7000 * time.Millisecond)
+		fmt.Printf("\n---------------------------------------\n")
 		fmt.Printf("ANTES DEL CICLO: PC=%d\n", interfaz.PC)
 
 		instruccion, err := Fetch(interfaz)
@@ -51,12 +54,8 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		if err != nil {
 			return fmt.Errorf("Error al hacer el check interrupt: ", http.StatusInternalServerError)
 		}
-
 		fmt.Printf("Ciclo de instrucción cumplido\n")
 		fmt.Printf("FINAL DEL CICLO: PC = %d\n", interfaz.PC)
-
-		time.Sleep(1000)
 	}
-
 	return nil
 }

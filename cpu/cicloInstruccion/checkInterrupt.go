@@ -2,6 +2,7 @@ package cicloInstruccion
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
@@ -11,10 +12,12 @@ import (
 
 func CheckInterrupt(interfazProceso globals.InterfazProceso) error {
 	if variables.Interrupcion {
+		log.Printf("## Llega interrupción al puerto Interrupt\n")
+
 		respuesta := globals.RespuestaCPU{
 			PID:    interfazProceso.PID,
 			PC:     interfazProceso.PC,
-			Motivo: "MOTIVO",
+			Motivo: "interrupcion",
 		}
 
 		err := funciones.EnviarRespuestaAKernel(respuesta)
