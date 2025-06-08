@@ -1,11 +1,12 @@
 package handlers
 
 import (
+	"log"
+	"net/http"
+
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
-	"log"
-	"net/http"
 )
 
 func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
@@ -19,6 +20,8 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 	variables.IoMutex.Lock()
 	io, existe := variables.IOs[name]
 	variables.IoMutex.Unlock()
+
+	log.Printf("IO '%s' desconectada del sistema.", name)
 
 	if !existe {
 		jsonR.RespondWithError(w, http.StatusNotFound, "No existe el módulo IO")

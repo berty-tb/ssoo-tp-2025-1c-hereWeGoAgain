@@ -21,6 +21,8 @@ func main() {
 	name := os.Args[1]
 	nameOK := funciones.AsignarNombreInterfaz(name)
 
+	funciones.ManejarSenialFin(nameOK)
+
 	rutaConfig := fmt.Sprintf("config/%s.json", nameOK)
 
 	if !globals.ArchivoExiste(rutaConfig) {

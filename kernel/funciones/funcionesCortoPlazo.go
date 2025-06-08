@@ -35,15 +35,17 @@ func EnviarAExec() {
 }
 
 func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
+	pcb := variables.PCBAsociados[respuesta.PID]
 	switch respuesta.Motivo {
 	case "EXIT":
-		ActualizarEstimacionRafaga(variables.PCBAsociados[respuesta.PID], respuesta.RafagaReal)
+		ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
+		delete(variables.PCBAsociados, respuesta.PID)
 		EnviarAExec()
 	case "BLOCKED":
-		ActualizarEstimacionRafaga(variables.PCBAsociados[respuesta.PID], respuesta.RafagaReal)
+		ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
-		SetBlocked(variables.PCBAsociados[respuesta.PID])
+		SetBlocked(pcb)
 		EnviarAExec()
 	case "PROXIMA_INSTRUCCION":
 		EnviarInterfazProceso(respuesta.CpuId, respuesta.PID)
@@ -75,14 +77,12 @@ func ObtenerPorAlgoritmoCP() *structs.PCB {
 			return nil
 		}
 		return proceso
-	case "SJF":
+	case "SJF", "SRT": // falta lógica de desalojo para SRT
 		proceso, ok := DequeueSJF(ColaReady)
 		if !ok {
 			return nil
 		}
 		return proceso
-	case "SRT":
-		// TODO: lógica SRT
 	default:
 		log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
 	}

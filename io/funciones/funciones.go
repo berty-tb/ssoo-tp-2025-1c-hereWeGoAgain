@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/sisoputnfrba/tp-golang/io/variables"
@@ -80,4 +83,27 @@ func InformarFinIO(pid uint) {
 	log.Printf("caca de vaca 3")
 	defer resp.Body.Close()
 	log.Printf("## PID: <%d> - Fin de IO", pid)
+}
+
+func ManejarSenialFin(nameOK string) {
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
+
+	go func() {
+		<-sigs
+		log.Println("Señal de finalización recibida. Notificando al Kernel...")
+
+		body, _ := json.Marshal(map[string]string{"name": nameOK})
+		url := fmt.Sprintf("http://%s:%d/?name=%s", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel, nameOK)
+		resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
+		if err != nil {
+			log.Printf("Error notificando al Kernel: %v", err)
+		} else {
+			log.Printf("Respuesta del Kernel al desconectar IO: %s", resp.Status)
+			resp.Body.Close()
+		}
+
+		log.Println("IO finalizando de manera controlada.")
+		os.Exit(0)
+	}() // el () es para ejecutar la función inmediatamente
 }

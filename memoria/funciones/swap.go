@@ -2,9 +2,10 @@ package funciones
 
 import (
 	"fmt"
+	"os"
+
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
-	"os"
 )
 
 func InitSwap() error {

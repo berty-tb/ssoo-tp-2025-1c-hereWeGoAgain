@@ -28,6 +28,7 @@ func main() {
 
 	err := funciones.InitSwap()
 	if err != nil {
+		log.Printf("error initswap")
 		return
 	}
 
@@ -48,7 +49,7 @@ func main() {
 	mux.HandleFunc("POST /leerSwap", handlers.HandlerLeerSwap)
 
 	mux.HandleFunc("GET /tabla-siguiente", handlers.HandleObtenerTabla)
-	
+
 	err = globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar la Memoria: %v", err)

@@ -1,12 +1,13 @@
 package handlers
 
 import (
-	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
-	"github.com/sisoputnfrba/tp-golang/kernel/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"log"
 	"net/http"
 	"strconv"
+
+	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
 func HandleFinIO(w http.ResponseWriter, r *http.Request) {
@@ -68,4 +69,5 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 		log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
 	}
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+
 }
