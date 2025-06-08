@@ -4,14 +4,15 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"io"
 	"log"
 	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
 func EnviarSolicitudIO(modulo globals.InterfazIO, pid uint, tiempo int) error {
-	if pid < 0 || tiempo < 0 {
+	if tiempo < 0 {
 		return fmt.Errorf("parámetros inválidos: pid=%d, tiempo=%d", pid, tiempo)
 	}
 	if modulo.IP == "" || modulo.Puerto < 0 {
