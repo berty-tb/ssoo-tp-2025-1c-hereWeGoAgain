@@ -174,10 +174,11 @@ type Frame struct {
 }
 
 type RespuestaCPU struct {
-	PID    uint   `json:"pid"`
-	PC     uint   `json:"pc"`
-	Motivo string `json:"motivo"`
-	CpuId  string `json:"cpu_id"`
+	PID        uint    `json:"pid"`
+	PC         uint    `json:"pc"`
+	Motivo     string  `json:"motivo"`
+	CpuId      string  `json:"cpu_id"`
+	RafagaReal float64 `json:"rafaga_real"`
 }
 
 // DecoderConfig /*============Configs.json============*/

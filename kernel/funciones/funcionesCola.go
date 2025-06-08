@@ -22,7 +22,9 @@ type ProcesoQueue struct {
 func FIFOCompare(a, b *structs.PCB) bool { return false }
 
 // SJFCompare TODO: Implementar SJFCompare
-func SJFCompare(a, b *structs.PCB) bool { return true }
+func SJFCompare(a, b *structs.PCB) bool {
+	return a.EstimacionRafaga < b.EstimacionRafaga
+}
 
 var ColaNew = &ProcesoQueue{}
 var ColaReady = &PCBQueue{Compare: FIFOCompare}
@@ -85,6 +87,24 @@ func (q *ProcesoQueue) Len() int {
 	q.Mu.Lock()
 	defer q.Mu.Unlock()
 	return len(q.Items)
+}
+
+func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if len(q.Items) == 0 {
+		return nil, false
+	}
+	var menor *structs.PCB
+	var idxMenor int
+	for idx, pcb := range q.Items {
+		if menor == nil || pcb.EstimacionRafaga < menor.EstimacionRafaga {
+			menor = pcb
+			idxMenor = idx
+		}
+	}
+	q.Items = append(q.Items[:idxMenor], q.Items[idxMenor+1:]...)
+	return menor, true
 }
 
 // SetNew TODO

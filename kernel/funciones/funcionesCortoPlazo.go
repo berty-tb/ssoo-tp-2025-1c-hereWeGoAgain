@@ -37,9 +37,11 @@ func EnviarAExec() {
 func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	switch respuesta.Motivo {
 	case "EXIT":
+		ActualizarEstimacionRafaga(variables.PCBAsociados[respuesta.PID], respuesta.RafagaReal)
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
 		EnviarAExec()
 	case "BLOCKED":
+		ActualizarEstimacionRafaga(variables.PCBAsociados[respuesta.PID], respuesta.RafagaReal)
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
 		SetBlocked(variables.PCBAsociados[respuesta.PID])
 		EnviarAExec()
@@ -74,11 +76,21 @@ func ObtenerPorAlgoritmoCP() *structs.PCB {
 		}
 		return proceso
 	case "SJF":
-		// TODO: lógica SJF
+		proceso, ok := DequeueSJF(ColaReady)
+		if !ok {
+			return nil
+		}
+		return proceso
 	case "SRT":
 		// TODO: lógica SRT
 	default:
 		log.Fatalf("Algoritmo de planificación no válido: %s", variables.KernelConfig.SchedulerAlgorithm)
 	}
 	return nil
+}
+
+func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal float64) {
+	alpha := variables.KernelConfig.Alpha
+	pcb.EstimacionRafaga = float64(alpha)*rafagaReal + (1-float64(alpha))*pcb.EstimacionRafaga // (fórmula de SJF)
+	pcb.RafagaRestante = pcb.EstimacionRafaga
 }
