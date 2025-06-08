@@ -12,7 +12,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func ReadHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Argumentos []string) error {
 	direccionLogica := Argumentos[0]
 	tamaniostr := Argumentos[1]
 
@@ -38,10 +38,8 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argu
 		return fmt.Errorf("error escribiendo en memoria: %v", err)
 	}
 
-	valor := interfazProceso.PC + 1
-	modificarPC(interfazProceso.PID, valor)
+	(*interfazProceso).PC += 1
 
-	// log obligatorio
 	log.Printf("PID: <%d> - Acción: LEER - Dirección Física: <%d> - Valor: <%s>", interfazProceso.PID, direccionFisica, string(valorLeido))
 	return nil
 }
@@ -64,8 +62,8 @@ func enviarSolicitudDeLectura(PID uint, direccionFisica uint, tamanio uint) ([]b
 	var respuesta struct {
 		Valor string `json:"valor"`
 	}
-	err_decodificacion := json.NewDecoder(resp.Body).Decode(&respuesta)
-	if err_decodificacion != nil {
+	errDecodificacion := json.NewDecoder(resp.Body).Decode(&respuesta)
+	if errDecodificacion != nil {
 		log.Printf("Error decodificando la respuesta JSON: %v", err)
 		return nil, err
 	}

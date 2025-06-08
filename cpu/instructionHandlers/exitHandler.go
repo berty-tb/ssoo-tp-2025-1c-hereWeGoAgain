@@ -8,7 +8,7 @@ import (
 	"net/http"
 )
 
-func ExitHandler(Cpu *globals.CPU, interfazProceso globals.InterfazProceso, Argumentos []string) error {
+func ExitHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Argumentos []string) error {
 	err := realizarSyscallExit(interfazProceso.PID)
 	if err != nil {
 		return fmt.Errorf("error al realizar la syscall exit: %w", err)

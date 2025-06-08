@@ -38,7 +38,7 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	pcb := variables.PCBAsociados[respuesta.PID]
 	switch respuesta.Motivo {
 	case "EXIT":
-		ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
+		EnviarInterrupcion(respuesta.CpuId)
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
 		delete(variables.PCBAsociados, respuesta.PID)
 		EnviarAExec()
@@ -48,7 +48,6 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		SetBlocked(pcb)
 		EnviarAExec()
 	case "PROXIMA_INSTRUCCION":
-		EnviarInterfazProceso(respuesta.CpuId, respuesta.PID)
 	default:
 		log.Printf("Motivo desconocido de la CPU: %s", respuesta.Motivo)
 	}

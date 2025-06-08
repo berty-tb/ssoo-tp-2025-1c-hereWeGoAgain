@@ -1,7 +1,9 @@
 package funciones
 
 import (
+	"fmt"
 	"log"
+	"net/http"
 	"sync"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -167,6 +169,19 @@ func SetSuspReady(pcb *structs.PCB) {
 }
 
 func EnviarInterrupcion(cpuID string) {
-	log.Printf("## Enviando interrupción a CPU %s", cpuID)
-	// TODO: post a /interrupt de la cpu
+	cpu := variables.InstanciasCPU[cpuID]
+	url := fmt.Sprintf("http://%s:%d/interrupcion", cpu.IP, cpu.Puerto)
+
+	resp, err := http.Post(url, "", nil)
+	if err != nil {
+		log.Printf("Error al enviar interrupción a la CPU %s: %v", cpuID, err)
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		log.Printf("Error al enviar interrupción a la CPU %s: %s: %d: %s", cpuID, cpu.IP, cpu.Puerto, resp.Status)
+		return
+	}
+	log.Printf("Interrupción enviada a la CPU %s", cpuID)
+
 }

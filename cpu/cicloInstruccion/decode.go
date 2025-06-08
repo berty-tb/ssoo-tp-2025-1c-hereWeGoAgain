@@ -2,13 +2,14 @@ package cicloInstruccion
 
 import (
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/cpu/instructionHandlers"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 	"strings"
+
+	"github.com/sisoputnfrba/tp-golang/cpu/instructionHandlers"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func Decode(respuestaInstruccion globals.RespuestaInstruccion) (globals.Instruccion, globals.InterfazProceso, error) {
+func Decode(respuestaInstruccion globals.RespuestaInstruccion) (globals.Instruccion, error) {
 	interfazInstruccion := strings.Fields(respuestaInstruccion.Instruccion)
 
 	codigo := interfazInstruccion[0]
@@ -16,11 +17,11 @@ func Decode(respuestaInstruccion globals.RespuestaInstruccion) (globals.Instrucc
 
 	instr, existe := instructionHandlers.SetDeInstrucciones[codigo]
 	if !existe {
-		return globals.Instruccion{}, respuestaInstruccion.InterfazProceso, fmt.Errorf("instrucción '%s' no reconocida", codigo)
+		return globals.Instruccion{}, fmt.Errorf("instrucción '%s' no reconocida", codigo)
 	}
 
 	if len(argumentos) < len(instr.Argumentos) {
-		return globals.Instruccion{}, respuestaInstruccion.InterfazProceso, fmt.Errorf("cantidad de parámetros incorrecta")
+		return globals.Instruccion{}, fmt.Errorf("cantidad de parámetros incorrecta")
 	}
 
 	instruccion := globals.Instruccion{
@@ -31,5 +32,5 @@ func Decode(respuestaInstruccion globals.RespuestaInstruccion) (globals.Instrucc
 
 	log.Printf("## PID: <%d> - DECODE - Instrucción: %s - Parámetros: %v", respuestaInstruccion.InterfazProceso.PID, codigo, argumentos)
 
-	return instruccion, respuestaInstruccion.InterfazProceso, nil
+	return instruccion, nil
 }
