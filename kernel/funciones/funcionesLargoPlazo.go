@@ -52,6 +52,8 @@ func FinalizarProceso(pid uint) {
 	}
 
 	log.Printf("Finalización del proceso con PID %d completada.", pid)
+
+	PlanificadorLargoPlazo()
 }
 
 func IntentarInicializarDesdeColaNew() bool {
