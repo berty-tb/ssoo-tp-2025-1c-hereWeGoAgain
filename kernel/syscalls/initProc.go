@@ -8,10 +8,12 @@ import (
 
 func InitProc(path string, size uint) {
 	newPCB := &structs.PCB{
-		PID: variables.PIDLibre,
-		PC:  0,
-		ME:  structs.MetricasEstado{},
-		MT:  structs.MetricasTemporales{},
+		PID:              variables.PIDLibre,
+		PC:               0,
+		ME:               structs.MetricasEstado{},
+		MT:               structs.MetricasTemporales{},
+		EstimacionRafaga: float64(variables.KernelConfig.InitialEstimate),
+		RafagaRestante:   float64(variables.KernelConfig.InitialEstimate),
 	}
 	proceso := structs.Proceso{
 		PCB:  newPCB,
