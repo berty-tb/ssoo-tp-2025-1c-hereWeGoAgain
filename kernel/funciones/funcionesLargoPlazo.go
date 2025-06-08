@@ -26,9 +26,9 @@ func AgregarAColaNew(proceso structs.Proceso) {
 			SetNew(proceso)
 			log.Printf("## (%d) Pasa del estado NEW al estado READY: ", proceso.PCB.PID)
 			SetReady(proceso.PCB)
+			return
 		}
-	} else {
-		ColaNew.Enqueue(&proceso)
+		ObtenerPorAlgoritmoLP(&proceso)
 		SetNew(proceso)
 	}
 }
@@ -91,4 +91,27 @@ func IntentarInicializarDesdeColaSuspReady() bool {
 		return true
 	}
 	return false
+}
+
+func InsertarOrdenadoPorTamanio(cola *ProcesoQueue, proceso *structs.Proceso) {
+	cola.Mu.Lock()
+	defer cola.Mu.Unlock()
+	idx := 0
+	for idx < len(cola.Items) && cola.Items[idx].Size <= proceso.Size {
+		idx++
+	}
+	cola.Items = append(cola.Items, nil)
+	copy(cola.Items[idx+1:], cola.Items[idx:])
+	cola.Items[idx] = proceso
+}
+
+func ObtenerPorAlgoritmoLP(proceso *structs.Proceso) {
+	switch variables.KernelConfig.ReadyIngressAlgorithm {
+	case "FIFO":
+		ColaNew.Enqueue(proceso)
+	case "PMCP":
+		InsertarOrdenadoPorTamanio(ColaNew, proceso)
+	default:
+		log.Fatalf("Algoritmo de ingreso a NEW no válido: %s", variables.KernelConfig.ReadyIngressAlgorithm)
+	}
 }
