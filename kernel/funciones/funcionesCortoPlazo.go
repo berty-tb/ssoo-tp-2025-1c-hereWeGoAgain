@@ -76,7 +76,7 @@ func ObtenerPorAlgoritmoCP() *structs.PCB {
 			return nil
 		}
 		return proceso
-	case "SJF", "SRT": 
+	case "SJF", "SRT":
 		proceso, ok := DequeueSJF(ColaReady)
 		if !ok {
 			return nil
@@ -92,4 +92,27 @@ func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal float64) {
 	alpha := variables.KernelConfig.Alpha
 	pcb.EstimacionRafaga = float64(alpha)*rafagaReal + (1-float64(alpha))*pcb.EstimacionRafaga // (fórmula de SJF)
 	pcb.RafagaRestante = pcb.EstimacionRafaga
+}
+
+func desalojoSRT(pcb *structs.PCB) {
+	cpuLibres := ObtenerCPUsLibres()
+	if len(cpuLibres) > 0 {
+		// buscamos el proceso con mayor ráfaga restante
+		var maxRestante float64 = -1
+		var cpuIDmax string
+		var pcbMax *structs.PCB
+
+		for cpuID, pcbExec := range variables.ProcesosEnEjecucion {
+			if pcbExec != nil && pcbExec.RafagaRestante > maxRestante {
+				maxRestante = pcbExec.RafagaRestante
+				cpuIDmax = cpuID
+				pcbMax = pcbExec
+			}
+		}
+		// si el proceso en ejecución tiene ráfaga restante mayor al nuevo, se desaloja
+		if pcbMax != nil && pcb.RafagaRestante < pcbMax.RafagaRestante {
+			EnviarInterrupcion(cpuIDmax)
+			log.Printf("## (%d) - Desalojado por algoritmo SJF/SRT", pcbMax.PID)
+		}
+	}
 }
