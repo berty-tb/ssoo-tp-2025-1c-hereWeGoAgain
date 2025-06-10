@@ -97,7 +97,7 @@ func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal float64) {
 func desalojoSRT(pcb *structs.PCB) {
 	cpuLibres := ObtenerCPUsLibres()
 	if len(cpuLibres) > 0 {
-		// buscamos el proceso con mayor ráfaga restante
+		// buscamos el proceso en ejecucion con mayor ráfaga restante
 		var maxRestante float64 = -1
 		var cpuIDmax string
 		var pcbMax *structs.PCB

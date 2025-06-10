@@ -50,6 +50,9 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 
 	if io.ProcesoEnIO != nil {
 		io.ProcesoEnIO.ME.TimesBlocked++
+
+		// TODO: desbloquear?
+		// no debería desbloquearse el proceso y pasar a ready?
 	}
 
 	io.ProcesoEnIO = nil

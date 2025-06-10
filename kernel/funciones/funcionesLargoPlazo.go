@@ -82,7 +82,6 @@ func IntentarInicializarDesdeColaSuspReady() bool {
 		if !ok {
 			return false
 		}
-		//TODO: pedir a memoria que dessuspenda el proceso
 		confirmacion := SolicitarDesSuspension(proceso.PID)
 		if !confirmacion {
 			log.Printf("Error: Memoria no confirmó la dessuspención del proceso con PID: %d", proceso.PID)
@@ -106,6 +105,7 @@ func SolicitarDesSuspension(pid uint) bool {
 	return resp.StatusCode == http.StatusOK
 }
 
+// PMCP
 func InsertarOrdenadoPorTamanio(cola *ProcesoQueue, proceso *structs.Proceso) {
 	cola.Mu.Lock()
 	defer cola.Mu.Unlock()
