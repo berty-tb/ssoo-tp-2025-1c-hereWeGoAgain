@@ -147,11 +147,6 @@ func SetReady(pcb *structs.PCB) {
 	EnviarAExec()
 }
 
-func SetExit(pcb *structs.PCB) {
-	ColaExit.Items = append(ColaExit.Items, pcb)
-	pcb.ME.TimesExit++
-}
-
 func SetBlocked(pcb *structs.PCB) {
 	ColaBlocked.Items = append(ColaBlocked.Items, pcb)
 	pcb.ME.TimesBlocked++
@@ -165,6 +160,11 @@ func SetSuspBlocked(pcb *structs.PCB) {
 func SetSuspReady(pcb *structs.PCB) {
 	ColaSuspReady.Items = append(ColaSuspReady.Items, pcb)
 	pcb.ME.TimesSuspReady++
+}
+
+func SetExit(pcb *structs.PCB) {
+	ColaExit.Items = append(ColaExit.Items, pcb)
+	pcb.ME.TimesExit++
 }
 
 func EnviarInterrupcion(cpuID string) {
