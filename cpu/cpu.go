@@ -36,6 +36,9 @@ func main() {
 		variables.CPUConfig.TlbEntries,
 	)
 
+	// Inicializo la TLB
+	variables.InitTLB()
+
 	mux := http.NewServeMux()
 
 	funciones.ConectarKernel(variables.IdCpu)
