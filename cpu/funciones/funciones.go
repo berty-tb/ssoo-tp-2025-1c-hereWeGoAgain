@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
 	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
@@ -91,6 +92,6 @@ func EnviarRespuestaAKernel(respuesta globals.RespuestaCPU) error {
 }
 
 func RecibirInterrupcion(w http.ResponseWriter, r *http.Request) {
-	variables.Interrupcion = true
+	interrupcion.Set(true)
 	jsonR.RespondWithJSON(w, 200, "Interrupcion recibida correctamente")
 }

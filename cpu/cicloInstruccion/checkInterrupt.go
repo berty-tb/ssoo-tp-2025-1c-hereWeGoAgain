@@ -6,18 +6,19 @@ import (
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
+	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
 func CheckInterrupt(interfazProceso globals.InterfazProceso) error {
-	if variables.Interrupcion {
+	if interrupcion.Get() {
 		log.Printf("## Llega interrupción al puerto Interrupt\n")
 
 		respuesta := globals.RespuestaCPU{
 			PID:    interfazProceso.PID,
 			PC:     interfazProceso.PC,
-			Motivo: "interrupcion",
+			Motivo: "INTERRUPCION",
 			CpuId:  variables.IdCpu,
 		}
 

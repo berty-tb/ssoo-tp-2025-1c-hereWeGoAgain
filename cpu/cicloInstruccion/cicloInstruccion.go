@@ -3,15 +3,16 @@ package cicloInstruccion
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
 
-	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"log"
 	"net/http"
 	"time"
 
+	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
+	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
 func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
@@ -24,7 +25,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 	fmt.Printf("Recibido PID: %d, PC: %d\n", datos.PID, datos.PC)
 
-	variables.Interrupcion = false
+	interrupcion.Set(false)
 
 	err = CicloDeInstruccion(datos)
 	if err != nil {
@@ -36,7 +37,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 }
 
 func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
-	for !variables.Interrupcion {
+	for !interrupcion.Get() {
 		time.Sleep(3000 * time.Millisecond)
 		fmt.Printf("\n---------------------------------------\n")
 		fmt.Printf("ANTES DEL CICLO: PC=%d\n", interfaz.PC)
@@ -52,7 +53,7 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		}
 
 		var motivo string
-		log.Printf("Instrucciocion: %v", instruccionDecodificada.Codigo)
+		log.Printf("Instruccion: %v", instruccionDecodificada.Codigo)
 		if instruccionDecodificada.Codigo == "EXIT" {
 			motivo = "EXIT"
 		} else {
@@ -80,5 +81,6 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		fmt.Printf("Ciclo de instrucción cumplido\n")
 		fmt.Printf("FINAL DEL CICLO: PC = %d\n", interfaz.PC)
 	}
+	variables.TLB.LimpiarTLB()
 	return nil
 }
