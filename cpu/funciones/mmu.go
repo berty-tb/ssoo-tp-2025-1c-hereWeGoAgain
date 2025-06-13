@@ -3,11 +3,41 @@ package funciones
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"io"
 	"log"
 	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 )
+
+const PageSize = 64 // Ver como obtener esto
+
+func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
+	// Esto creo que lo deberia hacer el MMU
+	nroPagina := direccionLogica / uint(PageSize)
+	desplazamiento := direccionLogica % uint(PageSize)
+
+	// Primero busca en la TLB
+	if frame, resultado := variables.TLB.BuscarEntrada(nroPagina); resultado == tlb.TLBHit {
+		log.Printf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina)
+		return frame*uint(PageSize) + desplazamiento, nil
+	}
+
+	// Si hay TLB Miss, la pide a memoria
+	log.Printf("PID: %d - TLB MISS - Pagina: %d", pid, nroPagina)
+	frame, err := SolicitarDireccionFisica(pid, direccionLogica)
+	if err != nil {
+		return 0, err
+	}
+
+	log.Printf("PID: %d - OBTENER MARCO - Pagina: %d - Marco %d", pid, nroPagina, frame)
+
+	// Agrega la entrada a la TLB
+	variables.TLB.AgregarEntrada(nroPagina, frame)
+
+	return frame*uint(PageSize) + desplazamiento, nil
+}
 
 func SolicitarDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
 	url := fmt.Sprintf("http://%s:%d/resolverDireccionFisica?PID=%d&direccionLogica=%d",

@@ -28,7 +28,7 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 		return fmt.Errorf("error parsing tamaño: %v", err)
 	}
 
-	direccionFisica, err := funciones.SolicitarDireccionFisica(interfazProceso.PID, uint(direccionLog))
+	direccionFisica, err := funciones.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
 	if err != nil {
 		return fmt.Errorf("error traduciendo dirección lógica: %v", err)
 	}

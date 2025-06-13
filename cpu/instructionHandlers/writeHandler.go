@@ -22,7 +22,7 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 		return fmt.Errorf("error parsing dirección lógica: %v", err)
 	}
 
-	direccionFisica, err := funciones.SolicitarDireccionFisica((*interfazProceso).PID, uint(direccionLog))
+	direccionFisica, err := funciones.TraducirDireccion((*interfazProceso).PID, uint(direccionLog))
 	if err != nil {
 		return fmt.Errorf("error traduciendo dirección lógica: %v", err)
 	}
