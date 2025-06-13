@@ -7,7 +7,9 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 
+	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
@@ -17,6 +19,18 @@ func VerificarEIniciar() {
 	if len(os.Args) < 2 {
 		fmt.Println("Debe pasar el identificador del CPU para el inicio de este módulo. Uso: ./programa <id_cpu>")
 		log.Fatal("Falta pasar el identificador del CPU para iniciar el módulo")
+	}
+}
+
+func InitTLB() {
+	variables.TLB = tlb.TLB{
+		Capacidad: variables.CPUConfig.TlbEntries,
+		Reemplazo: strings.ToUpper(variables.CPUConfig.TlbReplacement),
+		Entradas:  make([]tlb.EntradaTLB, 0),
+	}
+
+	if variables.TLB.Reemplazo != "FIFO" && variables.TLB.Reemplazo != "LRU" {
+		log.Fatalf("Algoritmo de reemplazo TLB inválido: %s", variables.TLB.Reemplazo)
 	}
 }
 

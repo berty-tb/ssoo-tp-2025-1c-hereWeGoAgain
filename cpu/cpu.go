@@ -37,7 +37,7 @@ func main() {
 	)
 
 	// Inicializo la TLB
-	variables.InitTLB()
+	funciones.InitTLB()
 
 	mux := http.NewServeMux()
 

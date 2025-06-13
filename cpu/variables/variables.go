@@ -17,8 +17,4 @@ var Interrupcion = false
 
 var InterrupcionMutex sync.Mutex
 
-var TLB []tlb.EntradaTLB
-
-func InitTLB() {
-	TLB = make([]tlb.EntradaTLB, CPUConfig.TlbEntries)
-}
+var TLB tlb.TLB
