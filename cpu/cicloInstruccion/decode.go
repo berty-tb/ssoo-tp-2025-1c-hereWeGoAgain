@@ -30,7 +30,7 @@ func Decode(respuestaInstruccion globals.RespuestaInstruccion) (globals.Instrucc
 		Handler:    instr.Handler,
 	}
 
-	log.Printf("## PID: <%d> - DECODE - Instrucción: %s - Parámetros: %v", respuestaInstruccion.InterfazProceso.PID, codigo, argumentos)
+	log.Printf("## PID: %d - DECODE - Instrucción: %s - Parámetros: %v", respuestaInstruccion.InterfazProceso.PID, codigo, argumentos)
 
 	return instruccion, nil
 }

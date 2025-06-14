@@ -24,6 +24,11 @@ func VerificarEIniciar() {
 }
 
 func InitTLB() {
+	if variables.CPUConfig.TlbEntries <= 0 {
+		variables.TLB = tlb.TLB{} // Deshabilitada
+		return
+	}
+
 	variables.TLB = tlb.TLB{
 		Capacidad: variables.CPUConfig.TlbEntries,
 		Reemplazo: strings.ToUpper(variables.CPUConfig.TlbReplacement),

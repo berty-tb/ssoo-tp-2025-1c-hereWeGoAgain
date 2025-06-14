@@ -3,10 +3,11 @@ package cicloInstruccion
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/cpu/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
 // Fetch Envia una solicitud a memoria para recibir la siguiente instuccion
@@ -41,7 +42,7 @@ func Fetch(interfazProceso globals.InterfazProceso) (globals.RespuestaInstruccio
 		log.Fatalf("Error al decodificar la respuesta de Memoria: %s", err.Error())
 	}
 
-	log.Printf("## PID: <%d> - FETCH - Program Counter: <%d>", instruccion.InterfazProceso.PID, instruccion.InterfazProceso.PC)
+	log.Printf("## PID: %d - FETCH - Program Counter: %d", instruccion.InterfazProceso.PID, instruccion.InterfazProceso.PC)
 
 	return instruccion, nil
 }

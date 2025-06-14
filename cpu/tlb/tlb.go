@@ -24,9 +24,17 @@ const (
 	TLBMiss RespuestaTLB = false
 )
 
+func (t *TLB) EstaHabilitada() bool {
+	return t.Capacidad > 0
+}
+
 // ============ AGREGAR ENTRADA ============ //
 
 func (t *TLB) AgregarEntrada(pagina, frame uint) {
+	if !t.EstaHabilitada() {
+		return // TLB está deshabilitada, no se agrega la entrada
+	}
+
 	// Si la entrada ya existe (no se si hace falta, pero lo dejo por si acaso)
 	for i, entrada := range t.Entradas {
 		if entrada.Pagina == pagina {
@@ -37,7 +45,7 @@ func (t *TLB) AgregarEntrada(pagina, frame uint) {
 
 	// Si la entrada no existe, se verifica la capacidad y se agrega la nueva entrada
 	if len(t.Entradas) >= t.Capacidad {
-		t.EliminarEntrada()
+		t.eliminarEntrada()
 	}
 
 	t.Entradas = append(t.Entradas, EntradaTLB{
@@ -47,7 +55,7 @@ func (t *TLB) AgregarEntrada(pagina, frame uint) {
 	})
 }
 
-func (t *TLB) EliminarEntrada() {
+func (t *TLB) eliminarEntrada() {
 	switch t.Reemplazo {
 	case "FIFO":
 		t.Entradas = t.Entradas[1:] // eliminar el primero
@@ -67,6 +75,10 @@ func (t *TLB) EliminarEntrada() {
 // ============ BUSCAR ENTRADA ============ //
 
 func (t *TLB) BuscarEntrada(pagina uint) (uint, RespuestaTLB) {
+	if !t.EstaHabilitada() {
+		return 0, TLBMiss // TLB está deshabilitada
+	}
+
 	for i := range t.Entradas {
 		if t.Entradas[i].Pagina == pagina {
 			t.Entradas[i].UltimoAcceso = time.Now() // Actualizar el tiempo de acceso
@@ -79,5 +91,8 @@ func (t *TLB) BuscarEntrada(pagina uint) (uint, RespuestaTLB) {
 // ============ LIMPIAR TLB ============ //
 
 func (t *TLB) LimpiarTLB() {
+	if t.Capacidad == 0 {
+		return // TLB deshabilitada, no hay nada que limpiar
+	}
 	t.Entradas = make([]EntradaTLB, 0, t.Capacidad)
 }

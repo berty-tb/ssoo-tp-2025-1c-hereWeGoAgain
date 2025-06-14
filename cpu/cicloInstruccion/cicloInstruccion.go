@@ -73,6 +73,9 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		}
 
 		err = funciones.EnviarRespuestaAKernel(respuesta)
+		if err != nil {
+			return fmt.Errorf("error al enviar la respuesta a Kernel: %v", http.StatusInternalServerError)
+		}
 
 		err = CheckInterrupt(interfaz)
 		if err != nil {
