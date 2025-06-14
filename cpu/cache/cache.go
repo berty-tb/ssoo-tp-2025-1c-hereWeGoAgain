@@ -23,14 +23,41 @@ func (c *Cache) EstaHabilitada() bool {
 	return c.Capacidad > 0
 }
 
-// ============ AGREGAR ENTRADA ============ //
+// ============ LEER ENTRADA ============ //
 
-func (c *Cache) AgregarEntrada(pagina uint, contenido []byte) {
+func (c *Cache) LeerEntrada(pagina uint, tamanio uint) ([]byte, RespuestaCache) {
 	if !c.EstaHabilitada() {
-		return // Cache está deshabilitada, no se agrega la entrada
+		return nil, CacheMiss // Cache está deshabilitada
 	}
 
-	// Verificamos la capacidad y agregamos la nueva entrada
+	for _, entrada := range c.Entradas {
+		if entrada.Pagina == pagina {
+			return entrada.Contenido, CacheHit // Entrada encontrada
+		}
+	}
+
+	return nil, CacheMiss // Entrada no encontrada
+}
+
+// ============ ACTUALIZAR ENTRADA ============ //
+
+func (c *Cache) ActualizarEntrada(pagina uint, contenido []byte) {
+	if !c.EstaHabilitada() {
+		return // Cache está deshabilitada, no se actualiza la entrada
+	}
+
+	for i, entrada := range c.Entradas {
+		if entrada.Pagina == pagina {
+			c.Entradas[i].Contenido = contenido // Actualiza el contenido de la entrada
+			return
+		}
+	}
+
+	// Si la entrada no existe, se agrega una nueva
+	c.agregarEntrada(pagina, contenido)
+}
+
+func (c *Cache) agregarEntrada(pagina uint, contenido []byte) {
 	if len(c.Entradas) >= c.Capacidad {
 		c.eliminarEntrada()
 	}
@@ -48,22 +75,6 @@ func (c *Cache) eliminarEntrada() {
 	} else if c.Reemplazo == "CLOCK-M" {
 		// TODO: Implementación del algoritmo CLOCK-M
 	}
-}
-
-// ============ BUSCAR ENTRADA ============ //
-
-func (c *Cache) BuscarEntrada(pagina uint) ([]byte, RespuestaCache) {
-	if !c.EstaHabilitada() {
-		return nil, CacheMiss // Cache está deshabilitada
-	}
-
-	for _, entrada := range c.Entradas {
-		if entrada.Pagina == pagina {
-			return entrada.Contenido, CacheHit // Entrada encontrada
-		}
-	}
-
-	return nil, CacheMiss // Entrada no encontrada
 }
 
 // ============ LIMPIAR CACHE ============ //
