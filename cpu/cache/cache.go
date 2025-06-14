@@ -3,13 +3,15 @@ package cache
 type EntradaCache struct {
 	Pagina    uint
 	Contenido []byte
-	// Variables adicionales para los algoritmos de reemplazo
+	R         bool // Bit de referencia
+	M         bool // Bit modificado, para CLOCK-M
 }
 
 type Cache struct {
 	Entradas  []EntradaCache
 	Capacidad int
 	Reemplazo string // CLOCK o CLOCK-M
+	Puntero   int    // Puntero para los algoritmos
 }
 
 type RespuestaCache bool
@@ -25,7 +27,7 @@ func (c *Cache) EstaHabilitada() bool {
 
 // ============ LEER ENTRADA ============ //
 
-func (c *Cache) LeerEntrada(pagina uint, tamanio uint) ([]byte, RespuestaCache) {
+func (c *Cache) LeerEntrada(pagina uint) ([]byte, RespuestaCache) {
 	if !c.EstaHabilitada() {
 		return nil, CacheMiss // Cache está deshabilitada
 	}
@@ -71,9 +73,9 @@ func (c *Cache) agregarEntrada(pagina uint, contenido []byte) {
 func (c *Cache) eliminarEntrada() {
 	// Implementar el algoritmo de reemplazo
 	if c.Reemplazo == "CLOCK" {
-		// TODO: Implementación del algoritmo CLOCK
+		c.Clock()
 	} else if c.Reemplazo == "CLOCK-M" {
-		// TODO: Implementación del algoritmo CLOCK-M
+		c.ClockM()
 	}
 }
 
