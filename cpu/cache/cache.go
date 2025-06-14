@@ -1,8 +1,8 @@
 package cache
 
 type EntradaCache struct {
-	Pagina uint
-	Frame  uint
+	Pagina    uint
+	Contenido []byte
 	// Variables adicionales para los algoritmos de reemplazo
 }
 
@@ -15,10 +15,65 @@ type Cache struct {
 type RespuestaCache bool
 
 const (
-	TLBHit  RespuestaCache = true
-	TLBMiss RespuestaCache = false
+	CacheHit  RespuestaCache = true
+	CacheMiss RespuestaCache = false
 )
 
 func (c *Cache) EstaHabilitada() bool {
 	return c.Capacidad > 0
+}
+
+// ============ AGREGAR ENTRADA ============ //
+
+func (c *Cache) AgregarEntrada(pagina uint, contenido []byte) {
+	if !c.EstaHabilitada() {
+		return // Cache está deshabilitada, no se agrega la entrada
+	}
+
+	// Verificamos la capacidad y agregamos la nueva entrada
+	if len(c.Entradas) >= c.Capacidad {
+		c.eliminarEntrada()
+	}
+
+	c.Entradas = append(c.Entradas, EntradaCache{
+		Pagina:    pagina,
+		Contenido: contenido,
+	})
+}
+
+func (c *Cache) eliminarEntrada() {
+	// Implementar el algoritmo de reemplazo
+	if c.Reemplazo == "CLOCK" {
+		// TODO: Implementación del algoritmo CLOCK
+	} else if c.Reemplazo == "CLOCK-M" {
+		// TODO: Implementación del algoritmo CLOCK-M
+	}
+}
+
+// ============ BUSCAR ENTRADA ============ //
+
+func (c *Cache) BuscarEntrada(pagina uint) ([]byte, RespuestaCache) {
+	if !c.EstaHabilitada() {
+		return nil, CacheMiss // Cache está deshabilitada
+	}
+
+	for _, entrada := range c.Entradas {
+		if entrada.Pagina == pagina {
+			return entrada.Contenido, CacheHit // Entrada encontrada
+		}
+	}
+
+	return nil, CacheMiss // Entrada no encontrada
+}
+
+// ============ LIMPIAR CACHE ============ //
+
+func (c *Cache) LimpiarCache() {
+	if !c.EstaHabilitada() {
+		return // Cache está deshabilitada
+	}
+
+	// TODO: Actualizar modificaciones en memoria
+
+	c.Entradas = make([]EntradaCache, 0, c.Capacidad) // Reinicia las entradas de la cache
 }

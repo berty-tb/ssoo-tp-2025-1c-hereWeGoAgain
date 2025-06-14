@@ -91,7 +91,7 @@ func (t *TLB) BuscarEntrada(pagina uint) (uint, RespuestaTLB) {
 // ============ LIMPIAR TLB ============ //
 
 func (t *TLB) LimpiarTLB() {
-	if t.Capacidad == 0 {
+	if !t.EstaHabilitada() {
 		return // TLB deshabilitada, no hay nada que limpiar
 	}
 	t.Entradas = make([]EntradaTLB, 0, t.Capacidad)
