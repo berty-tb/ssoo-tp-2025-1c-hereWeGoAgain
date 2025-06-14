@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/sisoputnfrba/tp-golang/cpu/cache"
 	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
 	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
@@ -37,6 +38,23 @@ func InitTLB() {
 
 	if variables.TLB.Reemplazo != "FIFO" && variables.TLB.Reemplazo != "LRU" {
 		log.Fatalf("Algoritmo de reemplazo TLB inválido: %s", variables.TLB.Reemplazo)
+	}
+}
+
+func InitCache() {
+	if variables.CPUConfig.CacheEntries <= 0 {
+		variables.Cache = cache.Cache{} // Deshabilitada
+		return
+	}
+
+	variables.Cache = cache.Cache{
+		Capacidad: variables.CPUConfig.CacheEntries,
+		Reemplazo: strings.ToUpper(variables.CPUConfig.CacheReplacement),
+		Entradas:  make([]cache.EntradaCache, 0),
+	}
+
+	if variables.Cache.Reemplazo != "CLOCK" && variables.Cache.Reemplazo != "CLOCK-M" {
+		log.Fatalf("Algoritmo de reemplazo Cache inválido: %s", variables.Cache.Reemplazo)
 	}
 }
 

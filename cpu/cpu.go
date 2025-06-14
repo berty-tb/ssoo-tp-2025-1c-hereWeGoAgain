@@ -39,6 +39,9 @@ func main() {
 	// Inicializo la TLB
 	funciones.InitTLB()
 
+	// Inicializo la Cache
+	funciones.InitCache()
+
 	mux := http.NewServeMux()
 
 	funciones.ConectarKernel(variables.IdCpu)
