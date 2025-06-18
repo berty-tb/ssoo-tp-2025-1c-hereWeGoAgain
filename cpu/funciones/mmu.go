@@ -11,17 +11,13 @@ import (
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 )
 
-const PageSize = 64 // Ver como obtener esto
-
 func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
-	// Esto creo que lo deberia hacer el MMU
-	nroPagina := direccionLogica / uint(PageSize)
-	desplazamiento := direccionLogica % uint(PageSize)
+	nroPagina, desplazamiento := ObtenerNumeroDePagina(direccionLogica)
 
 	// Primero busca en la TLB
 	if frame, resultado := variables.TLB.BuscarEntrada(nroPagina); resultado == tlb.TLBHit {
 		log.Printf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina)
-		return frame*uint(PageSize) + desplazamiento, nil
+		return frame*uint(variables.PageSize) + desplazamiento, nil
 	}
 
 	// Si hay TLB Miss, la pide a memoria
@@ -36,7 +32,13 @@ func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 	// Agrega la entrada a la TLB
 	variables.TLB.AgregarEntrada(nroPagina, frame)
 
-	return frame*uint(PageSize) + desplazamiento, nil
+	return frame*uint(variables.PageSize) + desplazamiento, nil
+}
+
+func ObtenerNumeroDePagina(direccionLogica uint) (nro_pagina uint, desplazamiento uint) {
+	nro_pag := direccionLogica / uint(variables.PageSize)
+	desp := direccionLogica % uint(variables.PageSize)
+	return nro_pag, desp
 }
 
 func SolicitarDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
