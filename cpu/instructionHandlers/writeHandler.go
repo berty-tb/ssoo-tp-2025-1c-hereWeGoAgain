@@ -41,7 +41,7 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 			return fmt.Errorf("error enviando solicitud de escritura: %v", err)
 		}
 
-		err = cache.CacheCPU.ActualizarEntradaCompleta(nroPagina, direccionFisica)
+		err = cache.CacheCPU.ActualizarEntradaCompleta(nroPagina, direccionFisica-desplazamiento)
 		if err != nil {
 			return fmt.Errorf("error actualizando entrada de caché: %v", err)
 		}

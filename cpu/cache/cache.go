@@ -2,6 +2,7 @@ package cache
 
 import (
 	"bytes"
+	"encoding/base64"
 	"fmt"
 	"io"
 	"log"
@@ -99,7 +100,7 @@ func (c *Cache) ActualizarEntradaCompleta(pagina uint, direccionFisica uint) err
 		return fmt.Errorf("La caché está deshabilitada") // Cache está deshabilitada, no se actualiza la entrada
 	}
 
-	contenido, err := SolicitarContenidoDePagina(c.PID, direccionFisica)
+	contenido, err := SolicitarContenidoDePagina(c.PID, pagina, direccionFisica)
 	if err != nil {
 		return fmt.Errorf("Error al solicitar contenido de página: %s", err.Error())
 	}
@@ -111,9 +112,7 @@ func (c *Cache) ActualizarEntradaCompleta(pagina uint, direccionFisica uint) err
 	return nil
 }
 
-func SolicitarContenidoDePagina(pid uint, direccionFisica uint) ([]byte, error) {
-
-	// Aca hay que calcular la direccion fisica del comienzo de la pagina
+func SolicitarContenidoDePagina(pid uint, pagina uint, direccionFisica uint) ([]byte, error) {
 
 	url := fmt.Sprintf(
 		"http://%v:%v/lecturaCompleta?PID=%d&direccionFisica=%d",
@@ -141,7 +140,14 @@ func SolicitarContenidoDePagina(pid uint, direccionFisica uint) ([]byte, error) 
 	return body, nil
 }
 
-func (c *Cache) agregarEntrada(pagina uint, contenido []byte) {
+func (c *Cache) agregarEntrada(pagina uint, contenidoB64 []byte) {
+
+	contenido, err := base64.StdEncoding.DecodeString(string(contenidoB64))
+	if err != nil {
+		fmt.Errorf("Error al parsear a bytes")
+		return
+	}
+
 	if len(c.Entradas) >= c.Capacidad {
 		indice := c.eliminarEntrada()
 		// Agregar de acuerdo a la posicion que devolvio el algoritmo

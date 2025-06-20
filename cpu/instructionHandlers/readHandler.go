@@ -1,7 +1,6 @@
 package instructionHandlers
 
 import (
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -34,7 +33,7 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 
 	contenido, rta := cache.CacheCPU.LeerEntrada(nroPagina, desplazamiento, uint(tamanio))
 
-	contenidoStr, err := base64.StdEncoding.DecodeString(string(contenido))
+	// contenidoEnBytes, err := base64.StdEncoding.DecodeString(string(contenido))
 	if err != nil {
 		return err
 	}
@@ -56,7 +55,7 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 
 		log.Printf("PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, string(valorLeido))
 	} else {
-		log.Printf("PID: %d - Acción: LEER CACHE - Pagina: %d - Valor: %s", interfazProceso.PID, nroPagina, string(contenidoStr))
+		log.Printf("PID: %d - Acción: LEER CACHE - Pagina: %d - Valor: %s", interfazProceso.PID, nroPagina, contenido)
 	}
 
 	(*interfazProceso).PC += 1
