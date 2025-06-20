@@ -23,23 +23,27 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 	}
 
 	nroPagina, desplazamiento := funciones.ObtenerNumeroDePagina(uint(direccionLog))
+
+	direccionFisica, err := funciones.TraducirDireccion((*interfazProceso).PID, uint(direccionLog))
+	if err != nil {
+		return fmt.Errorf("error traduciendo dirección lógica: %v", err)
+	}
+
 	// Se intenta hacer la escritura primero en caché
 	err = variables.Cache.ActualizarEntradaParcialmente(nroPagina, desplazamiento, []byte(datos))
-	if err != nil {
 
-		direccionFisica, err := funciones.TraducirDireccion((*interfazProceso).PID, uint(direccionLog))
-		if err != nil {
-			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
-		}
+	// Si la caché no está habilitada o no contiene la entrada, se envía una solicitud de escritura a memoria y se actualiza la caché
+	if err != nil {
 
 		err = enviarSolicitudDeEscritura((*interfazProceso).PID, direccionFisica, []byte(datos))
 		if err != nil {
 			return fmt.Errorf("error enviando solicitud de escritura: %v", err)
 		}
 
-		variables.Cache.ActualizarEntradaCompleta(nroPagina, (*interfazProceso).PID, direccionFisica)
-	} else {
-
+		err = variables.Cache.ActualizarEntradaCompleta(nroPagina, (*interfazProceso).PID, direccionFisica)
+		if err != nil {
+			return fmt.Errorf("error actualizando entrada de caché: %v", err)
+		}
 	}
 
 	(*interfazProceso).PC += 1

@@ -1,7 +1,9 @@
 package cache
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 )
@@ -54,16 +56,57 @@ func (c *Cache) ActualizarEntradaCompleta(pagina uint, pid uint, direccionFisica
 		return fmt.Errorf("La caché está deshabilitada") // Cache está deshabilitada, no se actualiza la entrada
 	}
 
-	return fmt.Errorf("La entrada no está presente en memoria")
+	contenido, err := SolicitarContenidoDePagina(pid, direccionFisica)
+	if err != nil {
+		return fmt.Errorf("Error al solicitar contenido de página: %s", err.Error())
+	}
 
-	// Si la entrada no existe, se agrega una nueva
-	//c.agregarEntrada(pagina, contenido)
+	for i, entrada := range c.Entradas {
+		if entrada.Pagina == pagina {
+			c.Entradas[i].Contenido = contenido
+			return nil
+		}
+	}
+
+	return fmt.Errorf("La página no está presente en memoria")
 }
 
-// http://127.0.0.1:8002/lecturaCompleta?PID=0&direccionFisica=256
-
-func SolicitarContenidoDePagina(pid uint, direccionFisica uint) {
+func SolicitarContenidoDePagina(pid uint, direccionFisica uint) ([]byte, error) {
 	url := fmt.Sprintf("http://%v:%v/lecturaCompleta?PID=%v&direccionFisica=%v", variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory, pid, direccionFisica)
+
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		fmt.Printf("Error al crear la request de solicitud de contenido de página a memoria: %s", err.Error())
+		return nil, err
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := variables.CPUClient.Do(req)
+	if err != nil {
+		fmt.Printf("Error al hacer la request a Memoria: %s", err.Error())
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		fmt.Printf("Respuesta inválida de Memoria: %v", resp.StatusCode)
+		return nil, fmt.Errorf("respuesta inválida de Memoria: %v", resp.StatusCode)
+	}
+
+	var resultado struct {
+		Pagina string `json:"pagina"`
+	}
+
+	if err := json.NewDecoder(resp.Body).Decode(&resultado); err != nil {
+		fmt.Printf("Error al parsear JSON: %s", err.Error())
+		return nil, err
+	}
+
+	// Convertir el string de la página a bytes
+	paginaBytes := []byte(resultado.Pagina)
+
+	return paginaBytes, nil
 
 }
 
@@ -99,7 +142,7 @@ func (c *Cache) agregarEntrada(pagina uint, contenido []byte) {
 }
 
 func (c *Cache) eliminarEntrada() {
-	// Implementar el algoritmo de reemplazo
+	// Implementa el algoritmo de reemplazo
 	if c.Reemplazo == "CLOCK" {
 		c.Clock()
 	} else if c.Reemplazo == "CLOCK-M" {
