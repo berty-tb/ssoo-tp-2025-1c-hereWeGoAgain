@@ -10,6 +10,7 @@ import (
 )
 
 func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
+	log.Printf("Llega a memoria\n")
 	query := r.URL.Query()
 
 	PIDstr := query.Get("PID")
@@ -67,5 +68,5 @@ func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
 	proceso.Metricas.MemoryReads++
 	variables.ProcesosMutex.Unlock()
 
-	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"pagina": string(pagina)})
+	jsonR.RespondWithJSON(w, http.StatusOK, pagina)
 }

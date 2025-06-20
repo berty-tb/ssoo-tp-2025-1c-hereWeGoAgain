@@ -2,7 +2,6 @@ package cache
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -41,7 +40,7 @@ func (c *Cache) EstaHabilitada() bool {
 
 // ============ LEER ENTRADA ============ //
 
-func (c *Cache) LeerEntrada(pagina uint) ([]byte, RespuestaCache) {
+func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]byte, RespuestaCache) {
 	if !c.EstaHabilitada() {
 		log.Printf("La cache está deshabilitada")
 		return nil, CacheMiss // Cache está deshabilitada
@@ -51,7 +50,15 @@ func (c *Cache) LeerEntrada(pagina uint) ([]byte, RespuestaCache) {
 		if entrada.Pagina == pagina {
 			c.Entradas[i].R = true
 			log.Printf("“PID: %v - Cache Hit - Pagina: %v”", c.PID, pagina)
-			return entrada.Contenido, CacheHit // Entrada encontrada
+
+			if desplazamiento+tamanio > variables.PageSize {
+				log.Printf("Lectura fallida por exceso de fin de página")
+				return nil, CacheMiss
+			}
+
+			lectura := entrada.Contenido[desplazamiento : desplazamiento+tamanio]
+
+			return lectura, CacheHit // Entrada encontrada
 		}
 	}
 
@@ -105,42 +112,33 @@ func (c *Cache) ActualizarEntradaCompleta(pagina uint, direccionFisica uint) err
 }
 
 func SolicitarContenidoDePagina(pid uint, direccionFisica uint) ([]byte, error) {
-	url := fmt.Sprintf("http://%v:%v/lecturaCompleta?PID=%v&direccionFisica=%v", variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory, pid, direccionFisica)
 
-	req, err := http.NewRequest("GET", url, nil)
+	// Aca hay que calcular la direccion fisica del comienzo de la pagina
+
+	url := fmt.Sprintf(
+		"http://%v:%v/lecturaCompleta?PID=%d&direccionFisica=%d",
+		variables.CPUConfig.IpMemory,
+		variables.CPUConfig.PortMemory,
+		pid,
+		direccionFisica,
+	)
+
+	resp, err := variables.CPUClient.Get(url)
 	if err != nil {
-		fmt.Printf("Error al crear la request de solicitud de contenido de página a memoria: %s", err.Error())
-		return nil, err
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := variables.CPUClient.Do(req)
-	if err != nil {
-		fmt.Printf("Error al hacer la request a Memoria: %s", err.Error())
-		return nil, err
+		return nil, fmt.Errorf("error en request a Memoria: %w", err)
 	}
 	defer resp.Body.Close()
 
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("no se pudo leer respuesta de Memoria: %w", err)
+	}
+
 	if resp.StatusCode != http.StatusOK {
-		fmt.Printf("Respuesta inválida de Memoria: %v", resp.StatusCode)
-		return nil, fmt.Errorf("respuesta inválida de Memoria: %v", resp.StatusCode)
+		return nil, fmt.Errorf("Memoria devolvió %d: %s", resp.StatusCode, string(body))
 	}
 
-	var resultado struct {
-		Pagina string `json:"pagina"`
-	}
-
-	if err := json.NewDecoder(resp.Body).Decode(&resultado); err != nil {
-		fmt.Printf("Error al parsear JSON: %s", err.Error())
-		return nil, err
-	}
-
-	// Convertir el string de la página a bytes
-	paginaBytes := []byte(resultado.Pagina)
-
-	return paginaBytes, nil
-
+	return body, nil
 }
 
 func (c *Cache) agregarEntrada(pagina uint, contenido []byte) {

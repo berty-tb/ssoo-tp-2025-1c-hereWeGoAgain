@@ -1,12 +1,14 @@
 package instructionHandlers
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 	"strconv"
 
+	"github.com/sisoputnfrba/tp-golang/cpu/cache"
 	"github.com/sisoputnfrba/tp-golang/cpu/mmu"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
@@ -28,19 +30,37 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 		return fmt.Errorf("error parsing tamaño: %v", err)
 	}
 
-	direccionFisica, err := mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
+	nroPagina, desplazamiento := mmu.ObtenerNumeroDePagina(uint(direccionLog))
+
+	contenido, rta := cache.CacheCPU.LeerEntrada(nroPagina, desplazamiento, uint(tamanio))
+
+	contenidoStr, err := base64.StdEncoding.DecodeString(string(contenido))
 	if err != nil {
-		return fmt.Errorf("error traduciendo dirección lógica: %v", err)
+		return err
 	}
 
-	valorLeido, err := enviarSolicitudDeLectura(interfazProceso.PID, direccionFisica, uint(tamanio))
 	if err != nil {
-		return fmt.Errorf("error escribiendo en memoria: %v", err)
+		return fmt.Errorf("error al decodificar base64: %w", err)
+	}
+	if rta == cache.CacheMiss {
+
+		direccionFisica, err := mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
+		if err != nil {
+			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
+		}
+
+		valorLeido, err := enviarSolicitudDeLectura(interfazProceso.PID, direccionFisica, uint(tamanio))
+		if err != nil {
+			return fmt.Errorf("error escribiendo en memoria: %v", err)
+		}
+
+		log.Printf("PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, string(valorLeido))
+	} else {
+		log.Printf("PID: %d - Acción: LEER CACHE - Pagina: %d - Valor: %s", interfazProceso.PID, nroPagina, string(contenidoStr))
 	}
 
 	(*interfazProceso).PC += 1
 
-	log.Printf("PID: <%d> - Acción: LEER - Dirección Física: <%d> - Valor: <%s>", interfazProceso.PID, direccionFisica, string(valorLeido))
 	return nil
 }
 
