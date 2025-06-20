@@ -1,11 +1,11 @@
 package syscalls
 
 import (
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
@@ -39,6 +39,7 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 	} else {
 		io.Cola = append(io.Cola, entrada)
 		funciones.SetBlocked(proceso)
+		funciones.IniciarTimerSuspension(proceso) // (no sé si está bien esto)
 		log.Printf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, useTime)
 	}
 }

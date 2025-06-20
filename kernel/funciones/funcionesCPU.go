@@ -47,7 +47,7 @@ func EnviarInterfazProceso(cpuID string, pid uint) {
 			time.Sleep(2 * time.Second)
 			continue
 		}
-		
+
 		if resp.StatusCode == http.StatusOK {
 			log.Printf("Proceso enviado exitosamente a la CPU %s", cpuID)
 			resp.Body.Close()
@@ -60,4 +60,22 @@ func EnviarInterfazProceso(cpuID string, pid uint) {
 	}
 
 	log.Fatalf("No se pudo enviar el proceso a la CPU %s después de varios intentos", cpuID)
+}
+
+func EnviarInterrupcion(cpuID string) {
+	cpu := variables.InstanciasCPU[cpuID]
+	url := fmt.Sprintf("http://%s:%d/interrupcion", cpu.IP, cpu.Puerto)
+
+	resp, err := http.Post(url, "", nil)
+	if err != nil {
+		log.Printf("Error al enviar interrupción a la CPU %s: %v", cpuID, err)
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		log.Printf("Error al enviar interrupción a la CPU %s: %s: %d: %s", cpuID, cpu.IP, cpu.Puerto, resp.Status)
+		return
+	}
+	log.Printf("Interrupción enviada a la CPU %s", cpuID)
+
 }
