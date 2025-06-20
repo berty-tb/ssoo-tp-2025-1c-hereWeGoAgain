@@ -43,18 +43,19 @@ func InitTLB() {
 
 func InitCache() {
 	if variables.CPUConfig.CacheEntries <= 0 {
-		variables.Cache = cache.Cache{} // Deshabilitada
+		cache.CacheCPU = cache.Cache{} // Deshabilitada
 		return
 	}
 
-	variables.Cache = cache.Cache{
+	cache.CacheCPU = cache.Cache{
 		Capacidad: variables.CPUConfig.CacheEntries,
 		Reemplazo: strings.ToUpper(variables.CPUConfig.CacheReplacement),
+		Puntero:   0,
 		Entradas:  make([]cache.EntradaCache, 0),
 	}
 
-	if variables.Cache.Reemplazo != "CLOCK" && variables.Cache.Reemplazo != "CLOCK-M" {
-		log.Fatalf("Algoritmo de reemplazo Cache inválido: %s", variables.Cache.Reemplazo)
+	if cache.CacheCPU.Reemplazo != "CLOCK" && cache.CacheCPU.Reemplazo != "CLOCK-M" {
+		log.Fatalf("Algoritmo de reemplazo Cache inválido: %s", cache.CacheCPU.Reemplazo)
 	}
 }
 

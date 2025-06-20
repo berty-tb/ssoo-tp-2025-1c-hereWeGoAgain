@@ -1,4 +1,4 @@
-package funciones
+package mmu
 
 import (
 	"encoding/json"

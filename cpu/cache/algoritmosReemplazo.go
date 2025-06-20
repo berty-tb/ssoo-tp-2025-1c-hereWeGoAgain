@@ -3,32 +3,74 @@ package cache
 import "slices"
 
 // Implementación del algoritmo CLOCK
-func (c *Cache) Clock() {
-	n := len(c.Entradas)
+func (c *Cache) Clock() (*EntradaCache, uint) {
+	cantidadEntradas := len(c.Entradas)
 	for {
-		e := &c.Entradas[c.Puntero]
+		entrada := &c.Entradas[c.Puntero]
 
-		if !e.R {
+		if !entrada.R {
 			// Si el bit de referencia es 0, se elimina la entrada
+			entradaEliminada := c.Entradas[c.Puntero]
 			c.Entradas = slices.Delete(c.Entradas, c.Puntero, c.Puntero+1)
 
-			// Si se eliminó la última entrada, reinicia el puntero
-			if c.Puntero >= len(c.Entradas) {
-				c.Puntero = 0
-			}
-			return
-		} else {
-			// Da segunda oportunidad
-			e.R = false
-			c.Puntero = (c.Puntero + 1) % n
+			indice := c.Puntero
+			// Avanza el puntero
+			c.Puntero = (c.Puntero + 1) % cantidadEntradas
+			return &entradaEliminada, uint(indice)
 		}
+		entrada.R = false
+		c.Puntero = (c.Puntero + 1) % cantidadEntradas
 	}
 }
 
-// Implementación del algoritmo CLOCK-M
-func (c *Cache) ClockM() {
+// Implementación del algoritmo CLOCK-M (Mejorado)
+func (c *Cache) ClockM() (*EntradaCache, uint) {
+	// Cantidad inicial de entradas
+	cantidadEntradas := len(c.Entradas)
 
-	// Aquí se implementaría la lógica del algoritmo CLOCK-M
-	// Por ejemplo, recorrer las entradas y eliminar la primera que no esté en uso,
-	// teniendo en cuenta el bit modificado
+	// Bucle infinito estilo “reloj”
+	for {
+		// Primera pasada: buscar (R=0, M=0)
+		for i := 0; i < cantidadEntradas; i++ {
+			indice := (c.Puntero + i) % cantidadEntradas
+			entrada := &c.Entradas[indice]
+
+			if !entrada.R && !entrada.M {
+				// Copiamos la entrada antes de eliminarla
+				entradaEliminada := c.Entradas[indice]
+				// Eliminamos del slice
+				c.Entradas = slices.Delete(c.Entradas, indice, indice+1)
+				// Ajustamos el puntero al siguiente slot válido
+				if len(c.Entradas) > 0 {
+					c.Puntero = (indice + 1) % cantidadEntradas
+				} else {
+					c.Puntero = 0
+				}
+				return &entradaEliminada, uint(indice)
+			}
+		}
+
+		// Segunda pasada: buscar (R=0, M=1)
+		for i := 0; i < cantidadEntradas; i++ {
+			indice := (c.Puntero + i) % cantidadEntradas
+			entrada := &c.Entradas[indice]
+
+			if !entrada.R && entrada.M {
+				entradaEliminada := c.Entradas[indice]
+				c.Entradas = slices.Delete(c.Entradas, indice, indice+1)
+				if len(c.Entradas) > 0 {
+					c.Puntero = (indice + 1) % cantidadEntradas
+				} else {
+					c.Puntero = 0
+				}
+				return &entradaEliminada, uint(indice)
+			}
+		}
+
+		// Reset de bits R (segunda oportunidad)
+		for i := 0; i < cantidadEntradas; i++ {
+			indice := (c.Puntero + i) % cantidadEntradas
+			c.Entradas[indice].R = false
+		}
+	}
 }

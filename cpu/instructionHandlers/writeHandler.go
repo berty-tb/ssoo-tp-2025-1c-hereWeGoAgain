@@ -8,7 +8,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
+	"github.com/sisoputnfrba/tp-golang/cpu/cache"
+	"github.com/sisoputnfrba/tp-golang/cpu/mmu"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
@@ -22,33 +23,34 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 		return fmt.Errorf("error parsing dirección lógica: %v", err)
 	}
 
-	nroPagina, desplazamiento := funciones.ObtenerNumeroDePagina(uint(direccionLog))
-
-	direccionFisica, err := funciones.TraducirDireccion((*interfazProceso).PID, uint(direccionLog))
-	if err != nil {
-		return fmt.Errorf("error traduciendo dirección lógica: %v", err)
-	}
+	nroPagina, desplazamiento := mmu.ObtenerNumeroDePagina(uint(direccionLog))
 
 	// Se intenta hacer la escritura primero en caché
-	err = variables.Cache.ActualizarEntradaParcialmente(nroPagina, desplazamiento, []byte(datos))
+	err = cache.CacheCPU.ActualizarEntradaParcialmente(nroPagina, desplazamiento, []byte(datos))
 
 	// Si la caché no está habilitada o no contiene la entrada, se envía una solicitud de escritura a memoria y se actualiza la caché
 	if err != nil {
+
+		direccionFisica, err := mmu.TraducirDireccion((*interfazProceso).PID, uint(direccionLog))
+		if err != nil {
+			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
+		}
 
 		err = enviarSolicitudDeEscritura((*interfazProceso).PID, direccionFisica, []byte(datos))
 		if err != nil {
 			return fmt.Errorf("error enviando solicitud de escritura: %v", err)
 		}
 
-		err = variables.Cache.ActualizarEntradaCompleta(nroPagina, (*interfazProceso).PID, direccionFisica)
+		err = cache.CacheCPU.ActualizarEntradaCompleta(nroPagina, direccionFisica)
 		if err != nil {
 			return fmt.Errorf("error actualizando entrada de caché: %v", err)
 		}
+
+		log.Printf("PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, datos)
 	}
 
 	(*interfazProceso).PC += 1
 
-	log.Printf("PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%d> - Valor: <%s>", interfazProceso.PID, direccionFisica, datos)
 	return nil
 }
 

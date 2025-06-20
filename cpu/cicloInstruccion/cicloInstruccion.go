@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/sisoputnfrba/tp-golang/cpu/cache"
 	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
 	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
@@ -26,6 +27,8 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 	fmt.Printf("Recibido PID: %d, PC: %d\n", datos.PID, datos.PC)
 
 	interrupcion.Set(false)
+
+	cache.CacheCPU.PID = datos.PID
 
 	err = CicloDeInstruccion(datos)
 	if err != nil {
@@ -85,5 +88,6 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		fmt.Printf("FINAL DEL CICLO: PC = %d\n", interfaz.PC)
 	}
 	variables.TLB.LimpiarTLB()
+	cache.CacheCPU.LimpiarCache()
 	return nil
 }

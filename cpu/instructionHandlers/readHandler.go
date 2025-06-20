@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
+	"github.com/sisoputnfrba/tp-golang/cpu/mmu"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
@@ -28,7 +28,7 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 		return fmt.Errorf("error parsing tamaño: %v", err)
 	}
 
-	direccionFisica, err := funciones.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
+	direccionFisica, err := mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
 	if err != nil {
 		return fmt.Errorf("error traduciendo dirección lógica: %v", err)
 	}
