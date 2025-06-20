@@ -1,5 +1,11 @@
 package cache
 
+import (
+	"fmt"
+
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
+)
+
 type EntradaCache struct {
 	Pagina    uint
 	Contenido []byte
@@ -43,20 +49,42 @@ func (c *Cache) LeerEntrada(pagina uint) ([]byte, RespuestaCache) {
 
 // ============ ACTUALIZAR ENTRADA ============ //
 
-func (c *Cache) ActualizarEntrada(pagina uint, contenido []byte) {
+func (c *Cache) ActualizarEntradaCompleta(pagina uint, pid uint, direccionFisica uint) error {
 	if !c.EstaHabilitada() {
-		return // Cache está deshabilitada, no se actualiza la entrada
+		return fmt.Errorf("La caché está deshabilitada") // Cache está deshabilitada, no se actualiza la entrada
+	}
+
+	return fmt.Errorf("La entrada no está presente en memoria")
+
+	// Si la entrada no existe, se agrega una nueva
+	//c.agregarEntrada(pagina, contenido)
+}
+
+// http://127.0.0.1:8002/lecturaCompleta?PID=0&direccionFisica=256
+
+func SolicitarContenidoDePagina(pid uint, direccionFisica uint) {
+	url := fmt.Sprintf("http://%v:%v/lecturaCompleta?PID=%v&direccionFisica=%v", variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory, pid, direccionFisica)
+
+}
+
+func (c *Cache) ActualizarEntradaParcialmente(pagina uint, desplazamiento uint, contenido []byte) error {
+	if !c.EstaHabilitada() {
+		return fmt.Errorf("La caché está deshabilitada")
 	}
 
 	for i, entrada := range c.Entradas {
 		if entrada.Pagina == pagina {
-			c.Entradas[i].Contenido = contenido // Actualiza el contenido de la entrada
-			return
+
+			if desplazamiento+uint(len(contenido)) > uint(len(entrada.Contenido)) {
+				return fmt.Errorf("el contenido excede el tamaño de la entrada")
+			}
+
+			copy(c.Entradas[i].Contenido[desplazamiento:], contenido)
+			return nil
 		}
 	}
 
-	// Si la entrada no existe, se agrega una nueva
-	c.agregarEntrada(pagina, contenido)
+	return fmt.Errorf("La entrada no está presente en caché")
 }
 
 func (c *Cache) agregarEntrada(pagina uint, contenido []byte) {

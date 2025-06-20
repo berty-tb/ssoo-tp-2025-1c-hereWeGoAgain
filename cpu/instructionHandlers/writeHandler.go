@@ -22,14 +22,24 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 		return fmt.Errorf("error parsing dirección lógica: %v", err)
 	}
 
-	direccionFisica, err := funciones.TraducirDireccion((*interfazProceso).PID, uint(direccionLog))
+	nroPagina, desplazamiento := funciones.ObtenerNumeroDePagina(uint(direccionLog))
+	// Se intenta hacer la escritura primero en caché
+	err = variables.Cache.ActualizarEntradaParcialmente(nroPagina, desplazamiento, []byte(datos))
 	if err != nil {
-		return fmt.Errorf("error traduciendo dirección lógica: %v", err)
-	}
 
-	err = enviarSolicitudDeEscritura((*interfazProceso).PID, direccionFisica, []byte(datos))
-	if err != nil {
-		return fmt.Errorf("error enviando solicitud de escritura: %v", err)
+		direccionFisica, err := funciones.TraducirDireccion((*interfazProceso).PID, uint(direccionLog))
+		if err != nil {
+			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
+		}
+
+		err = enviarSolicitudDeEscritura((*interfazProceso).PID, direccionFisica, []byte(datos))
+		if err != nil {
+			return fmt.Errorf("error enviando solicitud de escritura: %v", err)
+		}
+
+		variables.Cache.ActualizarEntradaCompleta(nroPagina, (*interfazProceso).PID, direccionFisica)
+	} else {
+
 	}
 
 	(*interfazProceso).PC += 1
