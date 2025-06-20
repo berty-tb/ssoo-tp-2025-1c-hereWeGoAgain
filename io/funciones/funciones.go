@@ -65,7 +65,6 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 
 	time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
 
-	log.Printf("caca de vaca")
 	InformarFinIO(peticionIO.PID)
 
 	jsonR.RespondWithJSON(w, http.StatusOK, "Fin de IO para PID: "+fmt.Sprint(peticionIO.PID))
@@ -73,35 +72,40 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 
 func InformarFinIO(pid uint) {
 	url := fmt.Sprintf("http://%s:%d/finIO?pid=%v", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel, pid)
-	log.Printf("caca de vaca 2")
 
 	resp, err := http.Post(url, "application/json", nil)
 	if err != nil {
 		log.Printf("Error informando fin de IO a Kernel: %s", err.Error())
 		return
 	}
-	log.Printf("caca de vaca 3")
 	defer resp.Body.Close()
 	log.Printf("## PID: <%d> - Fin de IO", pid)
 }
 
-func ManejarSenialFin(nameOK string) { // habría que implementarlo también para las instancias de cpu ??
+func ManejarSenialFin(nameOK string) {
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 
-	<-sigs // espera a recibir señal de fin
-	log.Println("Señal de finalización recibida. Notificando al Kernel...")
+	go func() {
+		sig := <-sigs
+		log.Printf("Señal de finalización recibida (%s). Notificando al Kernel...", sig)
 
-	body, _ := json.Marshal(map[string]string{"name": nameOK})
-	url := fmt.Sprintf("http://%s:%d/?name=%s", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel, nameOK)
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
-	if err != nil {
-		log.Printf("Error notificando al Kernel: %v", err)
-	} else {
-		log.Printf("Respuesta del Kernel al desconectar IO: %s", resp.Status)
-		resp.Body.Close()
-	}
+		body, err := json.Marshal(map[string]string{"name": nameOK})
+		if err != nil {
+			log.Printf("Error serializando el JSON: %v", err)
+			os.Exit(1)
+		}
 
-	log.Println("IO finalizando de manera controlada")
-	os.Exit(0)
+		url := fmt.Sprintf("http://%s:%d/", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel)
+		resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
+		if err != nil {
+			log.Printf("Error notificando al Kernel: %v", err)
+		} else {
+			log.Printf("Respuesta del Kernel al desconectar IO: %s", resp.Status)
+			resp.Body.Close()
+		}
+
+		log.Println("IO finalizando de manera controlada")
+		os.Exit(0)
+	}()
 }
