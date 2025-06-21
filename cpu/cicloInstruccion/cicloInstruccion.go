@@ -41,7 +41,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 	for !interrupcion.Get() {
-		time.Sleep(3000 * time.Millisecond)
+		time.Sleep(500 * time.Millisecond)
 		fmt.Printf("\n---------------------------------------\n")
 		fmt.Printf("ANTES DEL CICLO: PC=%d\n", interfaz.PC)
 

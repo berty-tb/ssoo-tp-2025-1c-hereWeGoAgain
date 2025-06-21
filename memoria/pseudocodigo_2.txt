@@ -1,0 +1,10 @@
+INIT_PROC /home/utnso/tp-2025-1c-hereWeGoAgain/memoria/pseudocodigo_3.txt 100
+WRITE 12 DATO1
+NOOP
+WRITE 15 XYZ
+READ 12 5
+IO io_2 500
+GOTO 3
+NOOP
+READ 15 3
+EXIT

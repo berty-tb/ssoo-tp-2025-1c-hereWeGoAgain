@@ -1,4 +1,10 @@
-WRITE 5 ABCD
-READ 5 20
-WRITE 5 EFGH
-READ 5 20
+INIT_PROC /home/utnso/tp-2025-1c-hereWeGoAgain/memoria/pseudocodigo_2.txt 100
+WRITE 5 HOLA
+NOOP
+READ 5 5
+GOTO 5
+IO io_1 1000
+IO io_2 2000
+INIT_PROC /home/utnso/tp-2025-1c-hereWeGoAgain/memoria/pseudocodigo_6.txt 100
+DUMP_MEMORY
+EXIT
