@@ -19,20 +19,17 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (ok boo
 		"Tamanio": tamanioProceso,
 	}
 
-	// Convertir el cuerpo a JSON
 	jsonBody, err := json.Marshal(requestBody)
 	if err != nil {
 		log.Fatalf("Error al codificar el cuerpo de la solicitud: %v", err)
 	}
 
-	// Crear la solicitud HTTP
 	req, err := http.NewRequest("PUT", url, bytes.NewBuffer(jsonBody))
 	if err != nil {
 		log.Fatalf("Error al crear la solicitud HTTP: %v", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	// Enviar la solicitud
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -40,7 +37,6 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (ok boo
 	}
 	defer resp.Body.Close()
 
-	// Leer la respuesta
 	if resp.StatusCode == http.StatusOK {
 		return true
 	} else {

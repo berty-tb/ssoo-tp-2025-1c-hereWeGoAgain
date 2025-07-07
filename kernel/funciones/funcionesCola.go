@@ -127,8 +127,18 @@ func SetReady(pcb *structs.PCB) {
 }
 
 func SetBlocked(pcb *structs.PCB) {
+	for cpuID, p := range variables.ProcesosEnEjecucion {
+		if p != nil && p.PID == pcb.PID {
+			delete(variables.ProcesosEnEjecucion, cpuID)
+			log.Printf("Proceso %d eliminado de CPU %s (pasó a BLOCKED)", pcb.PID, cpuID)
+			break
+		}
+	}
+
 	ColaBlocked.Items = append(ColaBlocked.Items, pcb)
 	pcb.ME.TimesBlocked++
+	log.Printf("Cola de bloqueados: %d procesos", len(ColaBlocked.Items))
+	log.Printf("Cola de ejecucion: %d procesos", variables.ProcesosEnEjecucion)
 }
 
 func SetSuspBlocked(pcb *structs.PCB) {

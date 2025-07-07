@@ -9,7 +9,6 @@ import (
 )
 
 func HandlePrintPC(w http.ResponseWriter, r *http.Request) {
-	// Get the current PC
 	query := r.URL.Query()
 	pidstr := query.Get("pid")
 

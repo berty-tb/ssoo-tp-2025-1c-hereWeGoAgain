@@ -94,25 +94,21 @@ func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal float64) {
 	pcb.RafagaRestante = pcb.EstimacionRafaga
 }
 
-func desalojoSRT(pcb *structs.PCB) {
-	cpuLibres := ObtenerCPUsLibres()
-	if len(cpuLibres) > 0 {
-		// buscamos el proceso en ejecucion con mayor ráfaga restante
-		var maxRestante float64 = -1
-		var cpuIDmax string
-		var pcbMax *structs.PCB
+func desalojoSRT(nuevo *structs.PCB) {
+	var pcbAEjecutar *structs.PCB = nil
+	var cpuIDDesalojar string
+	var maxRafaga float64 = -1
 
-		for cpuID, pcbExec := range variables.ProcesosEnEjecucion {
-			if pcbExec != nil && pcbExec.RafagaRestante > maxRestante {
-				maxRestante = pcbExec.RafagaRestante
-				cpuIDmax = cpuID
-				pcbMax = pcbExec
-			}
+	for cpuID, enEjecucion := range variables.ProcesosEnEjecucion {
+		if enEjecucion != nil && enEjecucion.RafagaRestante > maxRafaga {
+			maxRafaga = enEjecucion.RafagaRestante
+			pcbAEjecutar = enEjecucion
+			cpuIDDesalojar = cpuID
 		}
-		// si el proceso en ejecución tiene ráfaga restante mayor al nuevo, se desaloja
-		if pcbMax != nil && pcb.RafagaRestante < pcbMax.RafagaRestante {
-			EnviarInterrupcion(cpuIDmax)
-			log.Printf("## (%d) - Desalojado por algoritmo SJF/SRT", pcbMax.PID)
-		}
+	}
+
+	if pcbAEjecutar != nil && nuevo.RafagaRestante < pcbAEjecutar.RafagaRestante {
+		EnviarInterrupcion(cpuIDDesalojar)
+		log.Printf("## (%d) será desalojado por SRT. Entra proceso (%d)", pcbAEjecutar.PID, nuevo.PID)
 	}
 }

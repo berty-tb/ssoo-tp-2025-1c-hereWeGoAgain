@@ -105,7 +105,6 @@ func SolicitarDesSuspension(pid uint) bool {
 	return resp.StatusCode == http.StatusOK
 }
 
-// PMCP
 func InsertarOrdenadoPorTamanio(cola *ProcesoQueue, proceso *structs.Proceso) {
 	cola.Mu.Lock()
 	defer cola.Mu.Unlock()
