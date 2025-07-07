@@ -45,13 +45,18 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.Body.Close()
 
+	log.Printf("DEBUG antes de validar límites - PID: %d - Dirección física: %d - Tamaño valores: %d", PID, direccionFisica, len(valores))
+
 	if len(valores) == 0 {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "No se recibió ningún valor para escribir")
 		return
 	}
 
-	if direccionFisica < 0 || direccionFisica+len(valores) > len(variables.UserMemory.Memory) {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "La escritura excede los límites de memoria")
+	log.Printf("DEBUG - PID: %d - Dirección física: %d - Bytes a escribir: %d - Memoria total: %d",
+		PID, direccionFisica, len(valores), len(variables.UserMemory.Memory))
+
+	if direccionFisica+len(valores) > len(variables.UserMemory.Memory) {
+		jsonR.RespondWithError(w, http.StatusInternalServerError, "La escritura excede los límites de memoria")
 		return
 	}
 

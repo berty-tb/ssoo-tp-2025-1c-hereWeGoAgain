@@ -41,11 +41,10 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	variables.IoMutex.RLock()
-	io, ok := variables.IOs[ioName]
-	variables.IoMutex.RUnlock()
-
+	variables.IoMutex.Lock()
+	recursoIO, ok := variables.IOs[ioName]
 	if !ok {
+		variables.IoMutex.Unlock()
 		funciones.SetExit(proceso)
 		jsonR.RespondWithError(w, http.StatusBadRequest, "No se encuentra el dispositivo. Proceso enviado a EXIT.")
 		log.Printf("Error: solicitud IO para un dispositivo inexistente '%s'. Proceso %d enviado a EXIT", ioName, proceso.PID)
@@ -57,18 +56,37 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 		TiempoIO: tiempo,
 	}
 
-	if io.Libre && io.ProcesoEnIO == nil {
-		err := funciones.EnviarSolicitudIO(*io, proceso.PID, tiempo)
+	var instanciaLibre *globals.InstanciaIO
+	for _, inst := range recursoIO.Instancias {
+		if inst.Libre && inst.Conectada {
+			instanciaLibre = inst
+			break
+		}
+	}
+
+	if instanciaLibre != nil {
+		err = funciones.EnviarSolicitudIO(
+			globals.BasicInterfazIO{
+				Name:   recursoIO.Nombre,
+				IP:     instanciaLibre.IP,
+				Puerto: instanciaLibre.Puerto,
+			},
+			proceso.PID,
+			tiempo,
+		)
 		if err != nil {
+			variables.IoMutex.Unlock()
 			jsonR.RespondWithError(w, http.StatusInternalServerError, "Error enviando solicitud a IO")
 			log.Printf("Error al enviar solicitud de IO: %v", err)
 			return
 		}
-		io.ProcesoEnIO = proceso
-		io.Libre = false
+		instanciaLibre.ProcesoEnIO = proceso
+		instanciaLibre.Libre = false
+		variables.IoMutex.Unlock()
 		log.Printf("Proceso %d ejecutando en IO '%s' directamente", proceso.PID, ioName)
 	} else {
-		io.Cola = append(io.Cola, entradaCola)
+		recursoIO.Cola = append(recursoIO.Cola, entradaCola)
+		variables.IoMutex.Unlock()
 		log.Printf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, tiempo)
 	}
 

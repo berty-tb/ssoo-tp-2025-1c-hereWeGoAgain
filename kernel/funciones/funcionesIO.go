@@ -11,7 +11,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func EnviarSolicitudIO(modulo globals.InterfazIO, pid uint, tiempo int) error {
+func EnviarSolicitudIO(modulo globals.BasicInterfazIO, pid uint, tiempo int) error {
 	if tiempo < 0 {
 		return fmt.Errorf("parámetros inválidos: pid=%d, tiempo=%d", pid, tiempo)
 	}

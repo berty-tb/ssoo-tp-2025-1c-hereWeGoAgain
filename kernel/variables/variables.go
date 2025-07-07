@@ -15,7 +15,7 @@ var PCBAsociados = make(map[uint]*structs.PCB)
 var ProcesoAsociados = make(map[uint]structs.Proceso)
 var PIDLibre uint
 
-var IOs = make(map[string]*globals.InterfazIO)
+var IOs = make(map[string]*globals.RecursoIO) // clave: "DISCO", "IMPRESORA", etc.
 var IoMutex sync.RWMutex
 
 var InstanciasCPU = make(map[string]globals.InterfazCPU)

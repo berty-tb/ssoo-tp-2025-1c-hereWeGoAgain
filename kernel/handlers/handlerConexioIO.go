@@ -10,40 +10,41 @@ import (
 )
 
 func HandleConexionIO(w http.ResponseWriter, r *http.Request) {
-	var interfazConectada globals.InterfazIO
+	var nuevaInstancia globals.BasicInterfazIO
 
-	err := json.NewDecoder(r.Body).Decode(&interfazConectada)
+	err := json.NewDecoder(r.Body).Decode(&nuevaInstancia)
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar la información de IO")
 		return
 	}
 
-	if interfazConectada.Name == "" || interfazConectada.IP == "" || interfazConectada.Puerto <= 0 {
+	if nuevaInstancia.Name == "" || nuevaInstancia.IP == "" || nuevaInstancia.Puerto <= 0 {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Campos inválidos en la información de IO")
-		log.Printf("Intento de registrar IO con campos inválidos: %+v", interfazConectada)
+		log.Printf("Intento de registrar IO con campos inválidos: %+v", nuevaInstancia)
 		return
 	}
 
+	instancia := &globals.InstanciaIO{
+		IP:          nuevaInstancia.IP,
+		Puerto:      nuevaInstancia.Puerto,
+		Libre:       true,
+		Conectada:   true,
+		ProcesoEnIO: nil,
+	}
+
 	variables.IoMutex.Lock()
-	if _, existe := variables.IOs[interfazConectada.Name]; existe {
-		jsonR.RespondWithError(w, http.StatusConflict, "El módulo IO ya está registrado")
-		log.Printf("El módulo IO '%s' ya está registrado", interfazConectada.Name)
-		return
+	recurso, existe := variables.IOs[nuevaInstancia.Name]
+	if existe {
+		recurso.Instancias = append(recurso.Instancias, instancia)
+	} else {
+		variables.IOs[nuevaInstancia.Name] = &globals.RecursoIO{
+			Nombre:     nuevaInstancia.Name,
+			Cola:       []*globals.EntradaColaIO{},
+			Instancias: []*globals.InstanciaIO{instancia},
+		}
 	}
 	variables.IoMutex.Unlock()
 
-	interfazConectada.Libre = true
-	interfazConectada.ProcesoEnIO = nil
-	interfazConectada.Cola = []*globals.EntradaColaIO{}
-
-	variables.IoMutex.Lock()
-	variables.IOs[interfazConectada.Name] = &interfazConectada
-	variables.IoMutex.Unlock()
-
-	log.Printf("Nombre: %s, IP: %s, Puerto: %d\n", interfazConectada.Name, interfazConectada.IP, interfazConectada.Puerto)
-	variables.IoMutex.Lock()
-	log.Printf("Map de interfaces conectadas: %+v", variables.IOs)
-	variables.IoMutex.Unlock()
-
+	log.Printf("Nueva instancia IO '%s' registrada. IP: %s, Puerto: %d", nuevaInstancia.Name, nuevaInstancia.IP, nuevaInstancia.Puerto)
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"message": "Módulo IO registrado correctamente"})
 }

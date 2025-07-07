@@ -26,6 +26,8 @@ func main() {
 
 	variables.BitMap = make([]bool, variables.MemoryConfig.MemorySize/variables.MemoryConfig.PageSize)
 
+	log.Printf("Bitmap inicializado con %d marcos libres", len(variables.BitMap))
+
 	err := funciones.InitSwap()
 	if err != nil {
 		log.Printf("error initswap")

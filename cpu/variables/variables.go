@@ -15,4 +15,4 @@ var IdCpu string
 
 var TLB tlb.TLB
 
-var PageSize uint = 64 // Por ahora lo pongo acá, habría que ver donde ubicarlo
+var PageSize uint = 32 // Por ahora lo pongo acá, habría que ver donde ubicarlo

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 	"net/http"
 	"strconv"
@@ -12,7 +13,6 @@ import (
 
 func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	pidStr := r.URL.Query().Get("pid")
-
 	if pidStr == "" {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Falta el parámetro 'pid'")
 		log.Printf("Error: fin de IO sin parámetro 'pid'")
@@ -26,51 +26,75 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	variables.IoMutex.RLock()
-	ioInstancias := variables.IOs
-	variables.IoMutex.RUnlock()
-
 	var ioName string
-	for name, io := range ioInstancias {
-		if io.ProcesoEnIO != nil && io.ProcesoEnIO.PID == uint(pid) {
-			ioName = name
+	var instanciaEncontrada *globals.InstanciaIO
+	var recurso *globals.RecursoIO
+
+	variables.IoMutex.Lock()
+	for nombre, rec := range variables.IOs {
+		for _, inst := range rec.Instancias {
+			if inst.ProcesoEnIO != nil && inst.ProcesoEnIO.PID == uint(pid) {
+				ioName = nombre
+				instanciaEncontrada = inst
+				recurso = rec
+				break
+			}
+		}
+		if instanciaEncontrada != nil {
 			break
 		}
 	}
 
-	if ioName == "" {
+	if instanciaEncontrada == nil {
+		variables.IoMutex.Unlock()
 		log.Printf("No se encontró la instancia IO para el PID %d", pid)
 		jsonR.RespondWithJSON(w, http.StatusNotFound, map[string]string{"status": "error", "message": "Proceso no encontrado en IO"})
 		return
 	}
 
-	variables.IoMutex.RLock()
-	io := variables.IOs[ioName]
-	variables.IoMutex.RUnlock()
+	instanciaEncontrada.ProcesoEnIO.ME.TimesBlocked++
 
-	if io.ProcesoEnIO != nil {
-		io.ProcesoEnIO.ME.TimesBlocked++
+	instanciaEncontrada.ProcesoEnIO = nil
+	instanciaEncontrada.Libre = true
 
-		// TODO: desbloquear?
-		// no debería desbloquearse el proceso y pasar a ready?
-	}
+	if len(recurso.Cola) > 0 {
+		var proxProceso *globals.EntradaColaIO
+		proxProceso, recurso.Cola = recurso.Cola[0], recurso.Cola[1:]
 
-	io.ProcesoEnIO = nil
-	io.Libre = true
-
-	if len(io.Cola) > 0 {
-		proxProceso := io.Cola[0]
-		io.Cola = io.Cola[1:]
-		err := funciones.EnviarSolicitudIO(*io, proxProceso.Proceso.PID, proxProceso.TiempoIO)
-		if err != nil {
-			return
+		var instanciaAsignada *globals.InstanciaIO
+		for _, inst := range recurso.Instancias {
+			if inst.Libre && inst.Conectada {
+				instanciaAsignada = inst
+				break
+			}
 		}
-		io.ProcesoEnIO = proxProceso.Proceso
-		io.Libre = false
-		log.Printf("Proceso %d movido a ejecución en IO '%s'", proxProceso.Proceso.PID, ioName)
+
+		if instanciaAsignada != nil {
+			err := funciones.EnviarSolicitudIO(
+				globals.BasicInterfazIO{
+					Name:   recurso.Nombre,
+					IP:     instanciaAsignada.IP,
+					Puerto: instanciaAsignada.Puerto,
+				},
+				proxProceso.Proceso.PID,
+				proxProceso.TiempoIO,
+			)
+			if err != nil {
+				log.Printf("Error enviando solicitud IO al proceso %d: %v", proxProceso.Proceso.PID, err)
+			} else {
+				instanciaAsignada.ProcesoEnIO = proxProceso.Proceso
+				instanciaAsignada.Libre = false
+				log.Printf("Proceso %d movido a ejecución en IO '%s'", proxProceso.Proceso.PID, ioName)
+			}
+		} else {
+			recurso.Cola = append([]*globals.EntradaColaIO{proxProceso}, recurso.Cola...)
+			log.Printf("No hay instancias libres para IO '%s'. Proceso %d re-encolado.", ioName, proxProceso.Proceso.PID)
+		}
 	} else {
 		log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
 	}
-	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 
+	variables.IoMutex.Unlock()
+
+	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

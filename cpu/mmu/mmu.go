@@ -29,16 +29,17 @@ func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 
 	log.Printf("PID: %d - OBTENER MARCO - Pagina: %d - Marco %d", pid, nroPagina, frame)
 
-	// Agrega la entrada a la TLB
 	variables.TLB.AgregarEntrada(nroPagina, frame)
+
+	log.Printf("me hice caca")
 
 	return frame*uint(variables.PageSize) + desplazamiento, nil
 }
 
 func ObtenerNumeroDePagina(direccionLogica uint) (nro_pagina uint, desplazamiento uint) {
-	nro_pag := direccionLogica / uint(variables.PageSize)
+	nroPag := direccionLogica / uint(variables.PageSize)
 	desp := direccionLogica % uint(variables.PageSize)
-	return nro_pag, desp
+	return nroPag, desp
 }
 
 func SolicitarDireccionFisica(pid uint, direccionLogica uint) (uint, error) {

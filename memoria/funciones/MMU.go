@@ -15,8 +15,7 @@ func ResolverDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
 	}
 
 	tablaActual := proceso.TablaRaiz
-	indices, desplazamiento := TraducirDireccionLogica(direccionLogica)
-	tamanioPagina := variables.MemoryConfig.PageSize
+	indices, _ := TraducirDireccionLogica(direccionLogica)
 
 	for nivel, indice := range indices {
 		if indice >= len(tablaActual.Entradas) {
@@ -43,7 +42,9 @@ func ResolverDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
 		if nivel < variables.MemoryConfig.NumberOfLevels-1 {
 			tablaActual = entrada.SiguienteNivel
 		} else {
-			return uint(entrada.NumeroMarco)*uint(tamanioPagina) + desplazamiento, nil
+			frame := uint(entrada.NumeroMarco)
+			return frame, nil
+
 		}
 	}
 

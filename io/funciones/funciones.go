@@ -23,8 +23,8 @@ func AsignarNombreInterfaz(name string) string {
 	return name
 }
 
-func ConectarKernel(name string) {
-	var interfaz = globals.BasicInterfazIO{Name: name, IP: variables.IOConfig.IpIO, Puerto: variables.IOConfig.PortIO}
+func ConectarKernel() {
+	var interfaz = globals.BasicInterfazIO{Name: variables.IOConfig.Name, IP: variables.IOConfig.IpIO, Puerto: variables.IOConfig.PortIO}
 
 	body, err := json.Marshal(interfaz)
 	if err != nil {
@@ -82,7 +82,7 @@ func InformarFinIO(pid uint) {
 	log.Printf("## PID: <%d> - Fin de IO", pid)
 }
 
-func ManejarSenialFin(nameOK string) {
+func ManejarSenialFin() {
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 
@@ -90,7 +90,9 @@ func ManejarSenialFin(nameOK string) {
 		sig := <-sigs
 		log.Printf("Señal de finalización recibida (%s). Notificando al Kernel...", sig)
 
-		body, err := json.Marshal(map[string]string{"name": nameOK})
+		body, err := json.Marshal(map[string]string{
+			"name": variables.IOConfig.Name,
+		})
 		if err != nil {
 			log.Printf("Error serializando el JSON: %v", err)
 			os.Exit(1)

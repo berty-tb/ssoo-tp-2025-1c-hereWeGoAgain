@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"log"
 	"math"
 )
 
@@ -104,6 +105,7 @@ func AsignarMarco() (int, error) {
 	for i, ocupado := range variables.BitMap {
 		if !ocupado {
 			variables.BitMap[i] = true
+			log.Printf("DEBUG - Asignando marco: %d", i)
 			return i, nil
 		}
 	}

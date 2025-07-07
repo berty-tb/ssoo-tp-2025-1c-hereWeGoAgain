@@ -26,6 +26,7 @@ type Kernel struct {
 }
 
 type IO struct {
+	Name       string `json:"name"`
 	IpKernel   string `json:"ip_kernel"`
 	PortKernel int    `json:"port_kernel"`
 	IpIO       string `json:"ip_io"`
@@ -64,11 +65,18 @@ type Memory struct {
 type Message struct {
 	Mensaje string `json:"mensaje"`
 }
-type InterfazIO struct {
-	BasicInterfazIO
-	Libre       bool             `json:"Libre"`
-	ProcesoEnIO *structs.PCB     `json:"ProcesoEnIO"`
-	Cola        []*EntradaColaIO `json:"Cola"`
+type InstanciaIO struct {
+	IP          string
+	Puerto      int
+	Libre       bool
+	Conectada   bool
+	ProcesoEnIO *structs.PCB
+}
+
+type RecursoIO struct {
+	Nombre     string
+	Cola       []*EntradaColaIO
+	Instancias []*InstanciaIO
 }
 
 type EntradaColaIO struct {

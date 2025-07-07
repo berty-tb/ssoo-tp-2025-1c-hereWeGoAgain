@@ -36,6 +36,8 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
 		}
 
+		log.Printf(strconv.Itoa(int(direccionFisica)))
+
 		err = enviarSolicitudDeEscritura((*interfazProceso).PID, direccionFisica, []byte(datos))
 		if err != nil {
 			return fmt.Errorf("error enviando solicitud de escritura: %v", err)
@@ -61,6 +63,8 @@ func enviarSolicitudDeEscritura(PID uint, direccionFisica uint, valor []byte) er
 		PID,
 		direccionFisica,
 	)
+	
+	log.Printf("DEBUG - Enviando escritura - PID: %d, Dirección Física: %d, Valor: %s", PID, direccionFisica, string(valor))
 
 	resp, err := http.Post(url, "application/octet-stream", bytes.NewBuffer(valor))
 	if err != nil {

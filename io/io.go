@@ -29,7 +29,7 @@ func main() {
 
 	globals.IniciarConfig(rutaConfig, &variables.IOConfig)
 	log.Printf("IO '%s' Config: %v, %v, %v, %v, %v\n",
-		nameOK,
+		variables.IOConfig.Name,
 		variables.IOConfig.IpKernel,
 		variables.IOConfig.PortKernel,
 		variables.IOConfig.IpIO,
@@ -39,9 +39,9 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	funciones.ConectarKernel(nameOK)
+	funciones.ConectarKernel()
 
-	funciones.ManejarSenialFin(nameOK)
+	funciones.ManejarSenialFin()
 
 	mux.HandleFunc("POST /peticionIO", funciones.HandleKernelRequests)
 
