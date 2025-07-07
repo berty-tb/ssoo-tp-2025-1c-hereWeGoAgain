@@ -1,9 +1,7 @@
 package funciones
 
 import (
-	"fmt"
 	"log"
-	"net/http"
 	"sync"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -122,35 +120,10 @@ func SetReady(pcb *structs.PCB) {
 	pcb.ME.TimesReady++
 
 	if variables.KernelConfig.SchedulerAlgorithm == "SRT" {
-		cpuLibres := ObtenerCPUsLibres()
-		if len(cpuLibres) > 0 {
-			// buscamos el proceso con mayor ráfaga restante
-			var maxRestante float64 = -1
-			var cpuIDmax string
-			var pcbMax *structs.PCB
-
-			for cpuID, pcbExec := range variables.ProcesosEnEjecucion {
-				if pcbExec != nil && pcbExec.RafagaRestante > maxRestante {
-					maxRestante = pcbExec.RafagaRestante
-					cpuIDmax = cpuID
-					pcbMax = pcbExec
-				}
-			}
-			// si el proceso en ejecución tiene ráfaga restante mayor al nuevo, se desaloja
-			if pcbMax != nil && pcb.RafagaRestante < pcbMax.RafagaRestante {
-				EnviarInterrupcion(cpuIDmax) // no esta hecha la función
-				// falta check interrupt
-				log.Printf("## (%d) - Desalojado por algoritmo SJF/SRT", pcbMax.PID)
-			}
-		}
+		desalojoSRT(pcb)
 	}
 
 	EnviarAExec()
-}
-
-func SetExit(pcb *structs.PCB) {
-	ColaExit.Items = append(ColaExit.Items, pcb)
-	pcb.ME.TimesExit++
 }
 
 func SetBlocked(pcb *structs.PCB) {
@@ -168,20 +141,7 @@ func SetSuspReady(pcb *structs.PCB) {
 	pcb.ME.TimesSuspReady++
 }
 
-func EnviarInterrupcion(cpuID string) {
-	cpu := variables.InstanciasCPU[cpuID]
-	url := fmt.Sprintf("http://%s:%d/interrupcion", cpu.IP, cpu.Puerto)
-
-	resp, err := http.Post(url, "", nil)
-	if err != nil {
-		log.Printf("Error al enviar interrupción a la CPU %s: %v", cpuID, err)
-		return
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		log.Printf("Error al enviar interrupción a la CPU %s: %s: %d: %s", cpuID, cpu.IP, cpu.Puerto, resp.Status)
-		return
-	}
-	log.Printf("Interrupción enviada a la CPU %s", cpuID)
-
+func SetExit(pcb *structs.PCB) {
+	ColaExit.Items = append(ColaExit.Items, pcb)
+	pcb.ME.TimesExit++
 }

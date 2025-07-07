@@ -1,7 +1,9 @@
 package funciones
 
 import (
+	"fmt"
 	"log"
+	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
@@ -80,8 +82,7 @@ func IntentarInicializarDesdeColaSuspReady() bool {
 		if !ok {
 			return false
 		}
-		//TODO: pedir a memoria que dessuspenda el proceso
-		var confirmacion bool = true
+		confirmacion := SolicitarDesSuspension(proceso.PID)
 		if !confirmacion {
 			log.Printf("Error: Memoria no confirmó la dessuspención del proceso con PID: %d", proceso.PID)
 			return false
@@ -93,6 +94,18 @@ func IntentarInicializarDesdeColaSuspReady() bool {
 	return false
 }
 
+func SolicitarDesSuspension(pid uint) bool {
+	url := fmt.Sprintf("http://%s:%d/des-suspender?pid=%d", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, pid)
+	resp, err := http.Post(url, "application/json", nil)
+	if err != nil {
+		log.Printf("Error al solicitar desuspensión a memoria: %v", err)
+		return false
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
+}
+
+// PMCP
 func InsertarOrdenadoPorTamanio(cola *ProcesoQueue, proceso *structs.Proceso) {
 	cola.Mu.Lock()
 	defer cola.Mu.Unlock()
