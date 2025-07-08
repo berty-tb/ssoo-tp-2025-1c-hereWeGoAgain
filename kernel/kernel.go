@@ -32,17 +32,12 @@ func main() {
 
 	globals.IniciarConfig("config/kernelConfig.json", &variables.KernelConfig)
 
-	log.Printf("Kernel Config: %v, %v, %v, %v, %v, %v, %v\n",
-		variables.KernelConfig.IpMemory,
-		variables.KernelConfig.PortMemory,
-		variables.KernelConfig.PortKernel,
-		variables.KernelConfig.PortCPU,
-		variables.KernelConfig.LogLevel,
-		variables.KernelConfig.SchedulerAlgorithm,
-		variables.KernelConfig.SuspensionTime,
-	)
+	go func() {
+		<-variables.LargoPlazoIniciado
+		funciones.PlanificadorLargoPlazo()
+	}()
 
-	//syscalls.InitProc(pathProcesoInicial, sizeProcesoInicial)
+	go funciones.EsperarEnterParaIniciar()
 
 	//===============Rutas================//
 	mux := http.NewServeMux()

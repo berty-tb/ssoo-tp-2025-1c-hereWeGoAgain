@@ -1,7 +1,9 @@
 package funciones
 
 import (
+	"bufio"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"log"
 	"os"
 )
@@ -11,11 +13,11 @@ func VerificarEIniciar() {
 		fmt.Println("Debe pasar 2 argumentos para el inicio de este módulo. Uso: ./programa <argumento1> <argumento2>")
 		log.Fatal("Faltan argumentos")
 	}
-	EsperarInicio()
 }
 
-func EsperarInicio() {
-	fmt.Println("Presione Enter para iniciar")
-	fmt.Scanln()
-	fmt.Println("Inicialización exitosa")
+func EsperarEnterParaIniciar() {
+	fmt.Println("🔁 Kernel iniciado. Esperando ENTER para iniciar planificación de largo plazo...")
+	bufio.NewReader(os.Stdin).ReadBytes('\n')
+	close(variables.LargoPlazoIniciado)
+	fmt.Println("✅ Planificación de largo plazo iniciada.")
 }
