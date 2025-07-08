@@ -81,7 +81,6 @@ func InformarFinIO(pid uint) {
 		return
 	}
 	defer resp.Body.Close()
-	log.Printf("## PID: <%d> - Fin de IO", pid)
 }
 
 func ManejarSenialFin() {

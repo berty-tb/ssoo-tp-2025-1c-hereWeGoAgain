@@ -57,8 +57,11 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 	} else {
 		recurso.Cola = append(recurso.Cola, entrada)
 		variables.IoMutex.Unlock()
-		
+
+		funciones.SetBlocked(proceso)
+
 		go funciones.IniciarTimerSuspension(proceso)
+
 		log.Printf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, useTime)
 	}
 }

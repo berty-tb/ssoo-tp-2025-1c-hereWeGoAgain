@@ -29,3 +29,4 @@ var PCBmutex sync.Mutex
 var ProcAsociadosMutex sync.Mutex
 var PIDLibreMutex sync.Mutex
 var ProcEjecMutex sync.Mutex
+var BloqueoPCB sync.Mutex

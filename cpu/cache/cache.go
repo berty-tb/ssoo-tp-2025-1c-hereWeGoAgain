@@ -115,8 +115,7 @@ func (c *Cache) ActualizarEntradaParcialmente(pagina uint, desplazamiento uint, 
 			if desplazamiento+uint(len(contenido)) > uint(len(entrada.Contenido)) {
 				return fmt.Errorf("el contenido excede el tamaño de la entrada")
 			}
-
-			// Activamos bits de referencia y modificación
+			
 			c.Entradas[i].R = true
 			c.Entradas[i].M = true
 

@@ -10,7 +10,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func INIT_PROC_Handler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Argumentos []string) error {
+func InitProcHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Argumentos []string) error {
 	archivo := Argumentos[0]
 	tamanio, err := strconv.ParseUint(Argumentos[1], 10, 32)
 	if err != nil {
