@@ -13,7 +13,7 @@ func (c *Cache) Clock() (*EntradaCache, uint) {
 		if !entrada.R {
 			// Si el bit de referencia es 0, se elimina la entrada
 			entradaEliminada := c.Entradas[c.Puntero]
-			c.Entradas = slices.Delete(c.Entradas, c.Puntero, c.Puntero+1)
+			//c.Entradas = slices.Delete(c.Entradas, c.Puntero, c.Puntero+1)
 
 			indice := c.Puntero
 			// Avanza el puntero

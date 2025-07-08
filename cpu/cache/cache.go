@@ -2,16 +2,15 @@ package cache
 
 import (
 	"bytes"
-	"encoding/base64"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"io"
 	"log"
 	"net/http"
 	"slices"
 )
 
-var cachesPorPID = make(map[uint]*Cache)
-var cachesMutex sync.RWMutex
+var CacheCPU Cache
 
 type EntradaCache struct {
 	Pagina    uint
@@ -34,8 +33,6 @@ const (
 	CacheHit  RespuestaCache = true
 	CacheMiss RespuestaCache = false
 )
-
-var CacheCPU Cache
 
 func (c *Cache) EstaHabilitada() bool {
 	return c.Capacidad > 0
@@ -145,6 +142,11 @@ func SolicitarContenidoDePagina(pid uint, direccionFisica uint) ([]byte, error) 
 		return nil, fmt.Errorf("memoria devolvió %d: %s", resp.StatusCode, string(body))
 	}
 
+	if len(body) != int(variables.PageSize) {
+		log.Printf("PID: %d - Advertencia: se esperaba una página de %d bytes, pero se recibieron %d bytes", pid, variables.PageSize, len(body))
+		return nil, fmt.Errorf("tamaño incorrecto de página recibida")
+	}
+
 	return body, nil
 }
 
@@ -181,6 +183,8 @@ func (c *Cache) eliminarEntrada() uint {
 		log.Printf("No se pudo encontrar una entrada a eliminar")
 		return 0
 	}
+
+	log.Printf("Entrada eliminada: %v", entradaEliminada.Pagina)
 
 	if entradaEliminada.M {
 		err := c.EnviarActualizacionDePagina(entradaEliminada.Pagina, entradaEliminada.Contenido)
