@@ -13,7 +13,9 @@ import (
 )
 
 func EnviarInterfazProceso(cpuID string, pid uint) {
+	variables.CPUmutexes[cpuID].Lock()
 	cpu, ok := variables.InstanciasCPU[cpuID]
+	variables.CPUmutexes[cpuID].Unlock()
 	if !ok {
 		log.Fatalf("No se encontró la instancia de CPU con ID %s", cpuID)
 	}
@@ -63,7 +65,9 @@ func EnviarInterfazProceso(cpuID string, pid uint) {
 }
 
 func EnviarInterrupcion(cpuID string) {
+	variables.CPUmutexes[cpuID].Lock()
 	cpu := variables.InstanciasCPU[cpuID]
+	variables.CPUmutexes[cpuID].Unlock()
 	url := fmt.Sprintf("http://%s:%d/interrupcion", cpu.IP, cpu.Puerto)
 
 	resp, err := http.Post(url, "", nil)
@@ -73,9 +77,8 @@ func EnviarInterrupcion(cpuID string) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("Error al enviar interrupción a la CPU %s: %s: %d: %s", cpuID, cpu.IP, cpu.Puerto, resp.Status)
+		log.Printf("Error al enviar interrupción a la CPU %s: %s", cpuID, resp.Status)
 		return
 	}
 	log.Printf("Interrupción enviada a la CPU %s", cpuID)
-
 }

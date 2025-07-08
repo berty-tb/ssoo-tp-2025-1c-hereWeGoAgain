@@ -55,17 +55,21 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 			return fmt.Errorf("error al decodificar la instrucción: %v", http.StatusInternalServerError)
 		}
 
-		var motivo string
 		log.Printf("Instruccion: %v", instruccionDecodificada.Codigo)
-		if instruccionDecodificada.Codigo == "EXIT" {
-			motivo = "EXIT"
-		} else {
-			motivo = "PROXIMA_INSTRUCCION"
-		}
-
+		
 		err = Execute(instruccionDecodificada, &interfaz)
 		if err != nil {
 			return fmt.Errorf("error al ejecutar la instrucción: %v", http.StatusInternalServerError)
+		}
+
+		var motivo string
+		switch instruccionDecodificada.Codigo {
+		case "EXIT":
+			motivo = "EXIT"
+		case "IO":
+			motivo = "BLOCKED"
+		default:
+			motivo = "PROXIMA_INSTRUCCION"
 		}
 
 		respuesta := globals.RespuestaCPU{
@@ -78,6 +82,10 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		err = funciones.EnviarRespuestaAKernel(respuesta)
 		if err != nil {
 			return fmt.Errorf("error al enviar la respuesta a Kernel: %v", http.StatusInternalServerError)
+		}
+
+		if motivo == "BLOCKED" || motivo == "EXIT" {
+			break
 		}
 
 		err = CheckInterrupt(interfaz)

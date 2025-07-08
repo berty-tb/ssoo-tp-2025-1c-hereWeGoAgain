@@ -17,10 +17,13 @@ func INIT_PROC_Handler(Cpu *globals.CPU, interfazProceso *globals.InterfazProces
 		return fmt.Errorf("error parsing tamaño: %v", err)
 	}
 
-	err = enviarsyscallinitProc(archivo, uint(tamanio))
-	if err != nil {
-		return fmt.Errorf("error enviando syscall INIT_PROC: %v", err)
-	}
+	go func() {
+		err := enviarsyscallinitProc(archivo, uint(tamanio))
+		if err != nil {
+			log.Printf("Error al enviar syscall INIT_PROC: %v", err)
+			return
+		}
+	}()
 
 	(*interfazProceso).PC += 1
 

@@ -55,11 +55,13 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 
 func ObtenerCPUsLibres() []string {
 	var libres []string
+	variables.CPUPoolMutex.Lock()
 	for cpuID := range variables.InstanciasCPU {
 		if variables.ProcesosEnEjecucion[cpuID] == nil {
 			libres = append(libres, cpuID)
 		}
 	}
+	variables.CPUPoolMutex.Unlock()
 	return libres
 }
 

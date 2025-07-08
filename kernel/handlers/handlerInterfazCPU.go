@@ -7,6 +7,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"log"
 	"net/http"
+	"sync"
 )
 
 func HandleInterfazCPU(w http.ResponseWriter, r *http.Request) {
@@ -18,8 +19,15 @@ func HandleInterfazCPU(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cpuID := interfaz.ID
+
+	variables.CPUPoolMutex.Lock()
+
+	if variables.CPUmutexes == nil {
+		variables.CPUmutexes = make(map[string]*sync.Mutex)
+	}
 	variables.InstanciasCPU[cpuID] = interfaz
-	variables.ProcesosEnEjecucion[cpuID] = nil
+	variables.CPUmutexes[cpuID] = &sync.Mutex{}
+	variables.CPUPoolMutex.Unlock()
 
 	log.Printf("Kernel - CPU `%s` conectada desde IP: %s, Puerto: %d", interfaz.ID, interfaz.IP, interfaz.Puerto)
 

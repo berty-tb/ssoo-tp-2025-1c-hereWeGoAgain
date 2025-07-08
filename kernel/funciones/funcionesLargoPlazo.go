@@ -12,39 +12,42 @@ import (
 func PlanificadorLargoPlazo() {
 	for ColaSuspReady.Len() > 0 {
 		if !IntentarInicializarDesdeColaSuspReady() {
-			return
+			break
 		}
 	}
-	for ColaNew.Len() > 0 {
+	for {
+		if ColaNew.Len() == 0 {
+			break
+		}
 		if !IntentarInicializarDesdeColaNew() {
-			return
+			break
 		}
 	}
 }
 
 func AgregarAColaNew(proceso structs.Proceso) {
+	SetNew(proceso)
 	if len(ColaNew.Items) == 0 && len(ColaSuspReady.Items) == 0 {
 		if SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
-			SetNew(proceso)
-			log.Printf("## (%d) Pasa del estado NEW al estado READY: ", proceso.PCB.PID)
+			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
 			SetReady(proceso.PCB)
 			return
 		}
-		ObtenerPorAlgoritmoLP(&proceso)
-		SetNew(proceso)
 	}
+	ObtenerPorAlgoritmoLP(&proceso)
 }
 
 func FinalizarProceso(pid uint) {
 	log.Printf("[Kernel] Iniciando finalización del proceso con PID: %d", pid)
 
-	confirmacion := FinalizarEnMemoria(pid)
-	if !confirmacion {
+	if !FinalizarEnMemoria(pid) {
 		log.Printf("[ERROR] Memoria no confirmó la finalización del proceso con PID: %d", pid)
 		return
 	}
 	log.Println("[OK] Memoria confirmó la finalización del proceso.")
+
 	LoggearMetricasDeEstado(pid)
+
 	if _, exists := variables.PCBAsociados[pid]; exists {
 		delete(variables.PCBAsociados, pid)
 		delete(variables.ProcesoAsociados, pid)
@@ -54,26 +57,60 @@ func FinalizarProceso(pid uint) {
 	}
 
 	log.Printf("Finalización del proceso con PID %d completada.", pid)
+
+	go PlanificadorLargoPlazo()
 }
 
 func IntentarInicializarDesdeColaNew() bool {
-	for len(ColaNew.Items) > 0 {
+	algoritmo := variables.KernelConfig.ReadyIngressAlgorithm
+
+	switch algoritmo {
+	case "FIFO":
+		if len(ColaNew.Items) == 0 {
+			return false
+		}
 		proceso, ok := ColaNew.Dequeue()
 		if !ok {
-			break
+			return false
 		}
 		if SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
 			SetReady(proceso.PCB)
 			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
 			return true
-		} else {
-			ColaNew.Enqueue(proceso)
-			proceso.PCB.ME.TimesNew++
-			log.Printf("## (%d) No hay espacio en memoria, se mantiene en NEW", proceso.PCB.PID)
-			break
 		}
+		ColaNew.Enqueue(proceso)
+		proceso.PCB.ME.TimesNew++
+		log.Printf("## (%d) No hay espacio en memoria, se mantiene en NEW", proceso.PCB.PID)
+		return false
+
+	case "PMCP":
+		cola := ColaNew
+		for {
+			cola.Mu.Lock()
+			if len(cola.Items) == 0 {
+				cola.Mu.Unlock()
+				return false
+			}
+			proceso := cola.Items[0]
+			cola.Mu.Unlock()
+
+			if SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
+				cola.Mu.Lock()
+				cola.Items = cola.Items[1:]
+				cola.Mu.Unlock()
+
+				SetReady(proceso.PCB)
+				log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
+				return true
+			} else {
+				log.Printf("## (%d) No hay espacio para el proceso más chico, se mantiene en NEW", proceso.PCB.PID)
+				return false
+			}
+		}
+	default:
+		log.Fatalf("Algoritmo de ingreso no válido: %s", algoritmo)
+		return false
 	}
-	return false
 }
 
 func IntentarInicializarDesdeColaSuspReady() bool {

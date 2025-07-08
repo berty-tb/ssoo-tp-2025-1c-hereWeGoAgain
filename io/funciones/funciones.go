@@ -63,9 +63,11 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("## PID: <%d> - Inicio de IO - Tiempo: <%d>", peticionIO.PID, peticionIO.Time)
 
-	time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
-
-	InformarFinIO(peticionIO.PID)
+	go func() {
+		time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
+		InformarFinIO(peticionIO.PID)
+		log.Printf("## PID: <%d> - Fin de IO", peticionIO.PID)
+	}()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, "Fin de IO para PID: "+fmt.Sprint(peticionIO.PID))
 }

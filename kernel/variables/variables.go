@@ -22,3 +22,5 @@ var InstanciasCPU = make(map[string]globals.InterfazCPU)
 var ProcesosEnEjecucion = make(map[string]*structs.PCB)
 
 var LargoPlazoIniciado = make(chan struct{})
+var CPUmutexes = make(map[string]*sync.Mutex)
+var CPUPoolMutex sync.Mutex

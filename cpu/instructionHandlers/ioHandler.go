@@ -23,11 +23,14 @@ func IOHandler(cpu *globals.CPU, proceso *globals.InterfazProceso, args []string
 		return fmt.Errorf("tiempo inválido para syscall IO: %w", err)
 	}
 
-	if err := realizarSyscallIO(dispositivo, tiempo, *proceso); err != nil {
-		return fmt.Errorf("fallo al realizar syscall IO: %w", err)
-	}
+	go func() {
+		err := realizarSyscallIO(dispositivo, tiempo, *proceso)
+		if err != nil {
+			log.Printf("Error al realizar syscall IO: %v", err)
+		}
+	}()
 
-	(*proceso).PC += 1
+	proceso.PC += 1
 
 	return nil
 }
