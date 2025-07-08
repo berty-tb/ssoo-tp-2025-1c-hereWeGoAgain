@@ -48,14 +48,17 @@ func FinalizarProceso(pid uint) {
 
 	LoggearMetricasDeEstado(pid)
 
+	variables.PCBmutex.Lock()
 	if _, exists := variables.PCBAsociados[pid]; exists {
 		delete(variables.PCBAsociados, pid)
+		variables.ProcAsociadosMutex.Lock()
 		delete(variables.ProcesoAsociados, pid)
+		variables.ProcAsociadosMutex.Unlock()
 		log.Printf("PCB del proceso con PID: %d liberado correctamente.", pid)
 	} else {
 		log.Printf("[WARNING] No se encontró el PCB para el PID: %d, probablemente ya estaba liberado.", pid)
 	}
-
+	variables.PCBmutex.Unlock()
 	log.Printf("Finalización del proceso con PID %d completada.", pid)
 
 	go PlanificadorLargoPlazo()

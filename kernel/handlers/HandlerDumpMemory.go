@@ -20,7 +20,9 @@ func HandlerDumpMemory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.PCBmutex.Lock()
 	pcb, ok := variables.PCBAsociados[uint(pid)]
+	variables.PCBmutex.Unlock()
 	if !ok {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "El proceso no existe")
 		return

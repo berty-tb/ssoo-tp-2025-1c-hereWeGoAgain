@@ -27,6 +27,7 @@ func Fetch(interfazProceso globals.InterfazProceso) (globals.RespuestaInstruccio
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := variables.CPUClient.Do(req)
+	
 	if err != nil {
 		log.Fatalf("Error al hacer la request a Memoria: %s", err.Error())
 	}

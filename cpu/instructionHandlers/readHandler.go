@@ -31,7 +31,8 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 
 	nroPagina, desplazamiento := mmu.ObtenerNumeroDePagina(uint(direccionLog))
 
-	contenido, rta := cache.CacheCPU.LeerEntrada(nroPagina, desplazamiento, uint(tamanio))
+	cachePID := cache.ObtenerCacheParaPID(interfazProceso.PID)
+	contenido, rta := cachePID.LeerEntrada(nroPagina, desplazamiento, uint(tamanio))
 
 	// contenidoEnBytes, err := base64.StdEncoding.DecodeString(string(contenido))
 	if err != nil {

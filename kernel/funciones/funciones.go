@@ -62,6 +62,8 @@ func FinalizarEnMemoria(pid uint) (error bool) {
 }
 
 func LoggearMetricasDeEstado(pid uint) {
+	variables.PCBmutex.Lock()
+	defer variables.PCBmutex.Unlock()
 	for _, pcb := range variables.PCBAsociados {
 		if pcb.PID == pid {
 			log.Printf("## PID: %d - Métricas - NEW: %d; READY: %d; EXEC: %d; BLOCKED: %d; SUSP. READY: %d; SUSP. BLOCKED: %d; EXIT: %d",

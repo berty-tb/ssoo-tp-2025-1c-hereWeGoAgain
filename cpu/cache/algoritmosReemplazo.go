@@ -2,7 +2,7 @@ package cache
 
 import "slices"
 
-// Implementación del algoritmo CLOCK
+// Clock Implementación del algoritmo CLOCK
 func (c *Cache) Clock() (*EntradaCache, uint) {
 	cantidadEntradas := len(c.Entradas)
 	for {
@@ -23,7 +23,7 @@ func (c *Cache) Clock() (*EntradaCache, uint) {
 	}
 }
 
-// Implementación del algoritmo CLOCK-M (Mejorado)
+// ClockM Implementación del algoritmo CLOCK-M (Mejorado)
 func (c *Cache) ClockM() (*EntradaCache, uint) {
 	// Cantidad inicial de entradas
 	cantidadEntradas := len(c.Entradas)

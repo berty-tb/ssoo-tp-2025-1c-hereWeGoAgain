@@ -23,12 +23,13 @@ func IOHandler(cpu *globals.CPU, proceso *globals.InterfazProceso, args []string
 		return fmt.Errorf("tiempo inválido para syscall IO: %w", err)
 	}
 
-	go func() {
-		err := realizarSyscallIO(dispositivo, tiempo, *proceso)
+	procesoCopia := *proceso
+	go func(p globals.InterfazProceso) {
+		err := realizarSyscallIO(dispositivo, tiempo, p)
 		if err != nil {
 			log.Printf("Error al realizar syscall IO: %v", err)
 		}
-	}()
+	}(procesoCopia)
 
 	proceso.PC += 1
 
@@ -43,7 +44,6 @@ func parsearTiempo(valor string) (uint, error) {
 	return uint(tiempo), nil
 }
 
-// realizarSyscallIO construye y envía la solicitud HTTP de syscall IO al Kernel.
 func realizarSyscallIO(dispositivo string, tiempo uint, proceso globals.InterfazProceso) error {
 	url := fmt.Sprintf(
 		"http://%s:%d/syscall/IO?dispositivo=%s&tiempo=%d&PID=%d",

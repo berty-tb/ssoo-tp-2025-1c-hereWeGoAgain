@@ -7,6 +7,7 @@ import (
 )
 
 func InitProc(path string, size uint) {
+	variables.PIDLibreMutex.Lock()
 	newPCB := &structs.PCB{
 		PID:              variables.PIDLibre,
 		PC:               0,
@@ -15,14 +16,21 @@ func InitProc(path string, size uint) {
 		EstimacionRafaga: float64(variables.KernelConfig.InitialEstimate),
 		RafagaRestante:   float64(variables.KernelConfig.InitialEstimate),
 	}
+	variables.PIDLibreMutex.Unlock()
 	proceso := structs.Proceso{
 		PCB:  newPCB,
 		Path: path,
 		Size: size,
 	}
 
+	variables.PIDLibreMutex.Lock()
 	variables.PIDLibre++
+	variables.PIDLibreMutex.Unlock()
+	variables.ProcAsociadosMutex.Lock()
 	variables.ProcesoAsociados[proceso.PCB.PID] = proceso
+	variables.ProcAsociadosMutex.Unlock()
+	variables.PCBmutex.Lock()
 	variables.PCBAsociados[proceso.PCB.PID] = proceso.PCB
+	variables.PCBmutex.Unlock()
 	funciones.AgregarAColaNew(proceso)
 }

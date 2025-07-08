@@ -24,3 +24,8 @@ var ProcesosEnEjecucion = make(map[string]*structs.PCB)
 var LargoPlazoIniciado = make(chan struct{})
 var CPUmutexes = make(map[string]*sync.Mutex)
 var CPUPoolMutex sync.Mutex
+
+var PCBmutex sync.Mutex
+var ProcAsociadosMutex sync.Mutex
+var PIDLibreMutex sync.Mutex
+var ProcEjecMutex sync.Mutex

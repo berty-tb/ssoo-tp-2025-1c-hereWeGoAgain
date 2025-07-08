@@ -29,7 +29,9 @@ func HandlerModificarPC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.PCBmutex.Lock()
 	PCBAsociado := variables.PCBAsociados[uint(pidUint)]
+	variables.PCBmutex.Unlock()
 	if PCBAsociado == nil {
 		jsonR.RespondWithError(w, http.StatusNotFound, "PCB not found")
 		return

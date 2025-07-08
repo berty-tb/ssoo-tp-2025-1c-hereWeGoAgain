@@ -26,11 +26,12 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 	nroPagina, desplazamiento := mmu.ObtenerNumeroDePagina(uint(direccionLog))
 
 	// Se intenta hacer la escritura primero en caché
-	err = cache.CacheCPU.ActualizarEntradaParcialmente(nroPagina, desplazamiento, []byte(datos))
+	cachePID := cache.ObtenerCacheParaPID(interfazProceso.PID)
+	err = cachePID.ActualizarEntradaParcialmente(nroPagina, desplazamiento, []byte(datos))
 
 	// Si la caché no está habilitada o no contiene la entrada, se envía una solicitud de escritura a memoria y se actualiza la caché
+	log.Printf("No estaba en cacheeeeee")
 	if err != nil {
-
 		direccionFisica, err := mmu.TraducirDireccion((*interfazProceso).PID, uint(direccionLog))
 		if err != nil {
 			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
@@ -43,10 +44,16 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 			return fmt.Errorf("error enviando solicitud de escritura: %v", err)
 		}
 
-		err = cache.CacheCPU.ActualizarEntradaCompleta(nroPagina, direccionFisica-desplazamiento)
+		log.Printf("SE ESCRIBIO EN MEMORIA TODO BIEN")
+
+		cachePID := cache.ObtenerCacheParaPID(interfazProceso.PID)
+		err = cachePID.ActualizarEntradaCompleta(nroPagina, direccionFisica-desplazamiento)
+		log.Printf("HAY UN ERROR DESPUES DE ACTUALIZAR ENTRADA COMPLETA")
 		if err != nil {
 			return fmt.Errorf("error actualizando entrada de caché: %v", err)
 		}
+
+		log.Printf("SE ESCRIBIO TODO BIEN EN CACHE")
 
 		log.Printf("PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, datos)
 	}
@@ -63,7 +70,7 @@ func enviarSolicitudDeEscritura(PID uint, direccionFisica uint, valor []byte) er
 		PID,
 		direccionFisica,
 	)
-	
+
 	log.Printf("DEBUG - Enviando escritura - PID: %d, Dirección Física: %d, Valor: %s", PID, direccionFisica, string(valor))
 
 	resp, err := http.Post(url, "application/octet-stream", bytes.NewBuffer(valor))

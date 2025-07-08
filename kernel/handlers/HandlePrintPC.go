@@ -19,8 +19,10 @@ func HandlePrintPC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.PCBmutex.Lock()
 	proceso := variables.PCBAsociados[uint(pid)]
-
+	variables.PCBmutex.Unlock()
+	
 	fmt.Println("PC post goto: ", proceso.PC)
 
 	jsonR.RespondWithJSON(w, 200, "pc modificado correctamente")

@@ -53,7 +53,10 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 	log.Printf("Instancia desconectada de IO '%s': %s:%d", data.Name, data.IP, data.Puerto)
 
 	if instanciaDesconectada != nil && instanciaDesconectada.ProcesoEnIO != nil {
-		if pcb, existe := variables.PCBAsociados[instanciaDesconectada.ProcesoEnIO.PID]; existe {
+		variables.PCBmutex.Lock()
+		pcb, existe := variables.PCBAsociados[instanciaDesconectada.ProcesoEnIO.PID]
+		variables.PCBmutex.Unlock()
+		if existe {
 			funciones.SetExit(pcb)
 			log.Printf("Proceso %d movido a EXIT por desconexión de instancia IO '%s'", pcb.PID, data.Name)
 		}
@@ -66,7 +69,10 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 
 	if noQuedanInstancias {
 		for _, entrada := range colados {
-			if pcb, existe := variables.PCBAsociados[entrada.Proceso.PID]; existe {
+			variables.PCBmutex.Lock()
+			pcb, existe := variables.PCBAsociados[entrada.Proceso.PID]
+			variables.PCBmutex.Unlock()
+			if existe {
 				funciones.SetExit(pcb)
 				log.Printf("Proceso %d movido a EXIT por falta total de instancias IO '%s'", pcb.PID, data.Name)
 			}

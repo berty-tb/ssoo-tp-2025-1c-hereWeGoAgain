@@ -35,7 +35,9 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.PCBmutex.Lock()
 	proceso, ok := variables.PCBAsociados[uint(pid)]
+	variables.PCBmutex.Unlock()
 	if !ok {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "El proceso no existe")
 		log.Printf("Error: solicitud IO para un proceso inexistente con PID %d", pid)

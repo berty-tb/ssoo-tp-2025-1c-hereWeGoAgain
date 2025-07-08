@@ -35,16 +35,25 @@ func EnviarAExec() {
 }
 
 func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
+	variables.PCBmutex.Lock()
 	pcb := variables.PCBAsociados[respuesta.PID]
+	variables.PCBmutex.Unlock()
+
 	switch respuesta.Motivo {
 	case "EXIT":
 		EnviarInterrupcion(respuesta.CpuId)
+		variables.ProcEjecMutex.Lock()
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
+		variables.ProcEjecMutex.Unlock()
+		variables.PCBmutex.Lock()
 		delete(variables.PCBAsociados, respuesta.PID)
+		variables.PCBmutex.Unlock()
 		EnviarAExec()
 	case "BLOCKED":
 		ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
+		variables.ProcEjecMutex.Lock()
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
+		variables.ProcEjecMutex.Unlock()
 		SetBlocked(pcb)
 		EnviarAExec()
 	case "PROXIMA_INSTRUCCION":
@@ -57,16 +66,20 @@ func ObtenerCPUsLibres() []string {
 	var libres []string
 	variables.CPUPoolMutex.Lock()
 	for cpuID := range variables.InstanciasCPU {
+		variables.ProcEjecMutex.Lock()
 		if variables.ProcesosEnEjecucion[cpuID] == nil {
 			libres = append(libres, cpuID)
 		}
+		variables.ProcEjecMutex.Unlock()
 	}
 	variables.CPUPoolMutex.Unlock()
 	return libres
 }
 
 func SetExecEnCPU(cpuID string, pcb *structs.PCB) {
+	variables.ProcEjecMutex.Lock()
 	variables.ProcesosEnEjecucion[cpuID] = pcb
+	variables.ProcEjecMutex.Unlock()
 	pcb.ME.TimesExec++
 }
 
@@ -101,6 +114,7 @@ func desalojoSRT(nuevo *structs.PCB) {
 	var cpuIDDesalojar string
 	var maxRafaga float64 = -1
 
+	variables.ProcEjecMutex.Lock()
 	for cpuID, enEjecucion := range variables.ProcesosEnEjecucion {
 		if enEjecucion != nil && enEjecucion.RafagaRestante > maxRafaga {
 			maxRafaga = enEjecucion.RafagaRestante
@@ -108,6 +122,7 @@ func desalojoSRT(nuevo *structs.PCB) {
 			cpuIDDesalojar = cpuID
 		}
 	}
+	variables.ProcEjecMutex.Unlock()
 
 	if pcbAEjecutar != nil && nuevo.RafagaRestante < pcbAEjecutar.RafagaRestante {
 		EnviarInterrupcion(cpuIDDesalojar)

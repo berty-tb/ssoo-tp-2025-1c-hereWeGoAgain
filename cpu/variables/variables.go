@@ -2,6 +2,7 @@ package variables
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
@@ -9,7 +10,9 @@ import (
 
 var CPUConfig globals.CPU
 
-var CPUClient = http.Client{}
+var CPUClient = http.Client{
+	Timeout: 2 * time.Second,
+}
 
 var IdCpu string
 

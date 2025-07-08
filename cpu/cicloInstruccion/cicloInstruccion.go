@@ -28,9 +28,8 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 	interrupcion.Set(false)
 
-	cache.CacheCPU.PID = datos.PID
-
 	err = CicloDeInstruccion(datos)
+
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, "Error enviando respuesta a Kernel")
 		return
@@ -45,18 +44,21 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		fmt.Printf("\n---------------------------------------\n")
 		fmt.Printf("ANTES DEL CICLO: PC=%d\n", interfaz.PC)
 
+		log.Printf("ARRANCO A HACER FETCH")
 		instruccion, err := Fetch(interfaz)
 		if err != nil {
 			return fmt.Errorf("error al solicitar instrucción a memoria: %v", http.StatusInternalServerError)
 		}
 
+		log.Printf("ARRANCO A HACER DECODE")
 		instruccionDecodificada, err := Decode(instruccion)
 		if err != nil {
 			return fmt.Errorf("error al decodificar la instrucción: %v", http.StatusInternalServerError)
 		}
 
 		log.Printf("Instruccion: %v", instruccionDecodificada.Codigo)
-		
+
+		log.Printf("ARRANCO A HACER EXECUTE")
 		err = Execute(instruccionDecodificada, &interfaz)
 		if err != nil {
 			return fmt.Errorf("error al ejecutar la instrucción: %v", http.StatusInternalServerError)
@@ -78,7 +80,7 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 			Motivo: motivo,
 			CpuId:  variables.IdCpu,
 		}
-
+		log.Printf("ARRANCO A MANDAR RESPUESTA A KERNEL")
 		err = funciones.EnviarRespuestaAKernel(respuesta)
 		if err != nil {
 			return fmt.Errorf("error al enviar la respuesta a Kernel: %v", http.StatusInternalServerError)
@@ -88,6 +90,7 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 			break
 		}
 
+		log.Printf("VERIFICO INTERRUPCION")
 		err = CheckInterrupt(interfaz)
 		if err != nil {
 			return fmt.Errorf("error al hacer el check interrupt: %v", http.StatusInternalServerError)
@@ -95,7 +98,10 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		fmt.Printf("Ciclo de instrucción cumplido\n")
 		fmt.Printf("FINAL DEL CICLO: PC = %d\n", interfaz.PC)
 	}
+
+	cacheClean := cache.ObtenerCacheParaPID(interfaz.PID)
+
 	variables.TLB.LimpiarTLB()
-	cache.CacheCPU.LimpiarCache()
+	cacheClean.LimpiarCache()
 	return nil
 }
