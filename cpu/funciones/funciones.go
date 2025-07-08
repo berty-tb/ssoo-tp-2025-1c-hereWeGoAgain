@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/cpu/cache"
 	"log"
 	"net/http"
 	"os"
@@ -40,33 +41,21 @@ func InitTLB() {
 	}
 }
 
-/*
-	func InitCache() {
-		if variables.CPUConfig.CacheEntries <= 0 {
-			cache.CacheCPU = cache.Cache{} // Deshabilitada
-			return
-		}
-
-		cache.CacheCPU = cache.Cache{
-			Capacidad: variables.CPUConfig.CacheEntries,
-			Reemplazo: strings.ToUpper(variables.CPUConfig.CacheReplacement),
-			Puntero:   0,
-			Entradas:  make([]cache.EntradaCache, 0),
-		}
-
-		if cache.CacheCPU.Reemplazo != "CLOCK" && cache.CacheCPU.Reemplazo != "CLOCK-M" {
-			log.Fatalf("Algoritmo de reemplazo Cache inválido: %s", cache.CacheCPU.Reemplazo)
-		}
-	}
-*/
 func InitCache() {
-	if variables.CPUConfig.CacheEntries < 0 {
-		log.Fatalf("Cantidad de entradas de caché inválida: %d", variables.CPUConfig.CacheEntries)
+	if variables.CPUConfig.CacheEntries <= 0 {
+		cache.CacheCPU = cache.Cache{} // Deshabilitada
+		return
 	}
 
-	reemplazo := strings.ToUpper(variables.CPUConfig.CacheReplacement)
-	if reemplazo != "CLOCK" && reemplazo != "CLOCK-M" {
-		log.Fatalf("Algoritmo de reemplazo inválido: %s", reemplazo)
+	cache.CacheCPU = cache.Cache{
+		Capacidad: variables.CPUConfig.CacheEntries,
+		Reemplazo: strings.ToUpper(variables.CPUConfig.CacheReplacement),
+		Puntero:   0,
+		Entradas:  make([]cache.EntradaCache, 0),
+	}
+
+	if cache.CacheCPU.Reemplazo != "CLOCK" && cache.CacheCPU.Reemplazo != "CLOCK-M" {
+		log.Fatalf("Algoritmo de reemplazo Cache inválido: %s", cache.CacheCPU.Reemplazo)
 	}
 }
 

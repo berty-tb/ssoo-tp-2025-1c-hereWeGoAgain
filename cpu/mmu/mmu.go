@@ -31,12 +31,10 @@ func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 
 	variables.TLB.AgregarEntrada(nroPagina, frame)
 
-	log.Printf("me hice caca")
-
 	return frame*uint(variables.PageSize) + desplazamiento, nil
 }
 
-func ObtenerNumeroDePagina(direccionLogica uint) (nro_pagina uint, desplazamiento uint) {
+func ObtenerNumeroDePagina(direccionLogica uint) (nroPagina uint, desplazamiento uint) {
 	nroPag := direccionLogica / uint(variables.PageSize)
 	desp := direccionLogica % uint(variables.PageSize)
 	return nroPag, desp

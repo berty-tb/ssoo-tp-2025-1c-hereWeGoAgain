@@ -31,19 +31,9 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 
 	nroPagina, desplazamiento := mmu.ObtenerNumeroDePagina(uint(direccionLog))
 
-	cachePID := cache.ObtenerCacheParaPID(interfazProceso.PID)
-	contenido, rta := cachePID.LeerEntrada(nroPagina, desplazamiento, uint(tamanio))
+	contenido, rta := cache.CacheCPU.LeerEntrada(nroPagina, desplazamiento, uint(tamanio))
 
-	// contenidoEnBytes, err := base64.StdEncoding.DecodeString(string(contenido))
-	if err != nil {
-		return err
-	}
-
-	if err != nil {
-		return fmt.Errorf("error al decodificar base64: %w", err)
-	}
 	if rta == cache.CacheMiss {
-
 		direccionFisica, err := mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
 		if err != nil {
 			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
@@ -51,7 +41,12 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 
 		valorLeido, err := enviarSolicitudDeLectura(interfazProceso.PID, direccionFisica, uint(tamanio))
 		if err != nil {
-			return fmt.Errorf("error escribiendo en memoria: %v", err)
+			return fmt.Errorf("error leyendo memoria: %v", err)
+		}
+
+		err = cache.CacheCPU.ActualizarEntradaCompleta(nroPagina, direccionFisica-desplazamiento)
+		if err != nil {
+			return fmt.Errorf("error actualizando entrada de caché: %v", err)
 		}
 
 		log.Printf("PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, string(valorLeido))

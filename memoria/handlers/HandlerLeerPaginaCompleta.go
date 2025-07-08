@@ -68,5 +68,7 @@ func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
 	proceso.Metricas.MemoryReads++
 	variables.ProcesosMutex.Unlock()
 
-	jsonR.RespondWithJSON(w, http.StatusOK, pagina)
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.WriteHeader(http.StatusOK)
+	w.Write(pagina)
 }

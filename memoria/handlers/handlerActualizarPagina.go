@@ -53,7 +53,7 @@ func HandlerActualizarPagina(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(body) != tamanioPagina {
-		jsonR.RespondWithError(w, http.StatusBadRequest, fmt.Sprintf("Se esperaban %d bytes, pero se recibieron %d", tamanioPagina, len(body)))
+		jsonR.RespondWithError(w, http.StatusBadRequest, fmt.Sprintf("Se esperaban %d bytes, pero se recibieron %s", tamanioPagina, string(body)))
 		return
 	}
 

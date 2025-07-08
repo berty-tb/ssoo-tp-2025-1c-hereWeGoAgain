@@ -1,6 +1,8 @@
 package cache
 
-import "slices"
+import (
+	"slices"
+)
 
 // Clock Implementación del algoritmo CLOCK
 func (c *Cache) Clock() (*EntradaCache, uint) {
@@ -39,7 +41,7 @@ func (c *Cache) ClockM() (*EntradaCache, uint) {
 				// Copiamos la entrada antes de eliminarla
 				entradaEliminada := c.Entradas[indice]
 				// Eliminamos del slice
-				c.Entradas = slices.Delete(c.Entradas, indice, indice+1)
+				//c.Entradas = slices.Delete(c.Entradas, indice, indice+1)
 				// Ajustamos el puntero al siguiente slot válido
 				if len(c.Entradas) > 0 {
 					c.Puntero = (indice + 1) % cantidadEntradas

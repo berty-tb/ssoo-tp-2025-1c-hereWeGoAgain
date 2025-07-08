@@ -28,6 +28,8 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 	interrupcion.Set(false)
 
+	cache.CacheCPU.PID = datos.PID
+
 	err = CicloDeInstruccion(datos)
 
 	if err != nil {
@@ -94,9 +96,7 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		fmt.Printf("FINAL DEL CICLO: PC = %d\n", interfaz.PC)
 	}
 
-	cacheClean := cache.ObtenerCacheParaPID(interfaz.PID)
-
 	variables.TLB.LimpiarTLB()
-	cacheClean.LimpiarCache()
+	cache.CacheCPU.LimpiarCache()
 	return nil
 }

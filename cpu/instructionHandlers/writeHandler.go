@@ -26,8 +26,7 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 	nroPagina, desplazamiento := mmu.ObtenerNumeroDePagina(uint(direccionLog))
 
 	// Se intenta hacer la escritura primero en caché
-	cachePID := cache.ObtenerCacheParaPID(interfazProceso.PID)
-	err = cachePID.ActualizarEntradaParcialmente(nroPagina, desplazamiento, []byte(datos))
+	err = cache.CacheCPU.ActualizarEntradaParcialmente(nroPagina, desplazamiento, []byte(datos))
 
 	// Si la caché no está habilitada o no contiene la entrada, se envía una solicitud de escritura a memoria y se actualiza la caché
 	if err != nil {
@@ -43,8 +42,7 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 			return fmt.Errorf("error enviando solicitud de escritura: %v", err)
 		}
 
-		cachePID := cache.ObtenerCacheParaPID(interfazProceso.PID)
-		err = cachePID.ActualizarEntradaCompleta(nroPagina, direccionFisica-desplazamiento)
+		err = cache.CacheCPU.ActualizarEntradaCompleta(nroPagina, direccionFisica-desplazamiento)
 
 		if err != nil {
 			return fmt.Errorf("error actualizando entrada de caché: %v", err)
