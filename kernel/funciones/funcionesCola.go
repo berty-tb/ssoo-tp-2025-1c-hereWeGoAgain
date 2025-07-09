@@ -123,7 +123,7 @@ func SetReady(pcb *structs.PCB) {
 		desalojoSRT(pcb)
 	}
 
-	EnviarAExec()
+	go EnviarAExec()
 }
 
 func SetBlocked(pcb *structs.PCB) {
@@ -154,4 +154,22 @@ func SetSuspReady(pcb *structs.PCB) {
 func SetExit(pcb *structs.PCB) {
 	ColaExit.Items = append(ColaExit.Items, pcb)
 	pcb.ME.TimesExit++
+}
+
+func EstaSuspendido(pcb *structs.PCB) bool {
+	ColaSuspBlocked.mu.Lock()
+	defer ColaSuspBlocked.mu.Unlock()
+	for _, p := range ColaSuspBlocked.Items {
+		if p.PID == pcb.PID {
+			return true
+		}
+	}
+	ColaSuspReady.mu.Lock()
+	defer ColaSuspReady.mu.Unlock()
+	for _, p := range ColaSuspReady.Items {
+		if p.PID == pcb.PID {
+			return true
+		}
+	}
+	return false
 }

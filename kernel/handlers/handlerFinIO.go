@@ -55,9 +55,12 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 
 	instanciaEncontrada.ProcesoEnIO.ME.TimesBlocked++
 
-	funciones.SetReady(instanciaEncontrada.ProcesoEnIO)
-
-	go funciones.PlanificadorLargoPlazo()
+	if funciones.EstaSuspendido(instanciaEncontrada.ProcesoEnIO) {
+		funciones.SetSuspReady(instanciaEncontrada.ProcesoEnIO)
+		go funciones.PlanificadorLargoPlazo()
+	} else {
+		funciones.SetReady(instanciaEncontrada.ProcesoEnIO)
+	}
 
 	instanciaEncontrada.ProcesoEnIO = nil
 	instanciaEncontrada.Libre = true
