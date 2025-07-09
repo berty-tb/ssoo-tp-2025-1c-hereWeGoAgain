@@ -55,6 +55,10 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 
 	instanciaEncontrada.ProcesoEnIO.ME.TimesBlocked++
 
+	funciones.SetReady(instanciaEncontrada.ProcesoEnIO)
+
+	go funciones.PlanificadorLargoPlazo()
+
 	instanciaEncontrada.ProcesoEnIO = nil
 	instanciaEncontrada.Libre = true
 
@@ -94,10 +98,6 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	} else {
 		log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
 	}
-
-	funciones.SetSuspReady(instanciaEncontrada.ProcesoEnIO)
-
-	funciones.PlanificadorLargoPlazo()
 
 	variables.IoMutex.Unlock()
 
