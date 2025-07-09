@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/kernel/syscalls"
 	"log"
 	"net/http"
 	"os"
@@ -34,6 +35,7 @@ func main() {
 
 	go func() {
 		<-variables.LargoPlazoIniciado
+		syscalls.InitProc(pathProcesoInicial, uint(sizeProcesoInicialTemp))
 		funciones.PlanificadorLargoPlazo()
 	}()
 
