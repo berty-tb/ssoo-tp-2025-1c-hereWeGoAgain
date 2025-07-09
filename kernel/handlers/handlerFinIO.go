@@ -1,10 +1,11 @@
 package handlers
 
 import (
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 	"net/http"
 	"strconv"
+
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -93,6 +94,10 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	} else {
 		log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
 	}
+
+	funciones.SetSuspReady(instanciaEncontrada.ProcesoEnIO)
+
+	funciones.PlanificadorLargoPlazo()
 
 	variables.IoMutex.Unlock()
 
