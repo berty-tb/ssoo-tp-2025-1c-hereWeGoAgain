@@ -5,6 +5,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -30,6 +31,8 @@ func HandleMemoryDump(w http.ResponseWriter, r *http.Request) {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "No hay proceso asociado al PID")
 		return
 	}
+
+	log.Print("ESTAMOS HACIENDO DUMPPPPP EN MEMORIAAAAAA")
 
 	timeStamp := time.Now().Format("20060102-150405")
 	fileName := fmt.Sprintf("%d-%s.dmp", PID, timeStamp)

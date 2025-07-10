@@ -37,8 +37,6 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 				return fmt.Errorf("error traduciendo dirección lógica: %v", err)
 			}
 
-			log.Printf(strconv.Itoa(int(direccionFisica)))
-
 			err = enviarSolicitudDeEscritura((*interfazProceso).PID, direccionFisica, []byte(datos))
 			if err != nil {
 				return fmt.Errorf("error enviando solicitud de escritura: %v", err)
@@ -56,9 +54,7 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 		if err != nil {
 			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
 		}
-
-		log.Printf(strconv.Itoa(int(direccionFisica)))
-
+		
 		err = enviarSolicitudDeEscritura((*interfazProceso).PID, direccionFisica, []byte(datos))
 		if err != nil {
 			return fmt.Errorf("error enviando solicitud de escritura: %v", err)

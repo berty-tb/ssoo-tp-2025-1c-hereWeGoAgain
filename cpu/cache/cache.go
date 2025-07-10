@@ -243,8 +243,6 @@ func (c *Cache) LimpiarCache() {
 func (c *Cache) EnviarActualizacionDePagina(pagina uint, contenido []byte) error {
 	direccionFisica := pagina * variables.PageSize
 
-	log.Printf("LEN DE CONTENIDO: %v", len(contenido))
-
 	url := fmt.Sprintf("http://%v:%v/escrituraCompleta?PID=%v&direccionFisica=%v",
 		variables.CPUConfig.IpMemory,
 		variables.CPUConfig.PortMemory,

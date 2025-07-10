@@ -10,7 +10,6 @@ import (
 )
 
 func DumpMemory(pcb structs.PCB) {
-
 	pid := pcb.PID
 	err := SolicitarDumpMemoryAMemoria(pid)
 	if err != nil {
