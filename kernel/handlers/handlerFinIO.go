@@ -13,6 +13,8 @@ import (
 )
 
 func HandleFinIO(w http.ResponseWriter, r *http.Request) {
+	variables.IoMutex.Lock()
+	defer variables.IoMutex.Unlock()
 	pidStr := r.URL.Query().Get("pid")
 	if pidStr == "" {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Falta el parámetro 'pid'")
@@ -31,7 +33,6 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	var instanciaEncontrada *globals.InstanciaIO
 	var recurso *globals.RecursoIO
 
-	variables.IoMutex.Lock()
 	for nombre, rec := range variables.IOs {
 		for _, inst := range rec.Instancias {
 			if inst.ProcesoEnIO != nil && inst.ProcesoEnIO.PID == uint(pid) {
@@ -47,13 +48,10 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if instanciaEncontrada == nil {
-		variables.IoMutex.Unlock()
 		log.Printf("No se encontró la instancia IO para el PID %d", pid)
 		jsonR.RespondWithJSON(w, http.StatusNotFound, map[string]string{"status": "error", "message": "Proceso no encontrado en IO"})
 		return
 	}
-
-	instanciaEncontrada.ProcesoEnIO.ME.TimesBlocked++
 
 	if funciones.EstaSuspendido(instanciaEncontrada.ProcesoEnIO) {
 		funciones.SetSuspReady(instanciaEncontrada.ProcesoEnIO)
@@ -65,7 +63,17 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	instanciaEncontrada.ProcesoEnIO = nil
 	instanciaEncontrada.Libre = true
 
-	if len(recurso.Cola) > 0 {
+	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	log.Printf("Respondido OK al fin de IO de PID %d", pid)
+
+	go func() {
+		variables.RecursoMutex.Lock()
+		defer variables.RecursoMutex.Unlock()
+		if len(recurso.Cola) == 0 {
+			log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
+			return
+		}
+
 		var proxProceso *globals.EntradaColaIO
 		proxProceso, recurso.Cola = recurso.Cola[0], recurso.Cola[1:]
 
@@ -98,11 +106,5 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 			recurso.Cola = append([]*globals.EntradaColaIO{proxProceso}, recurso.Cola...)
 			log.Printf("No hay instancias libres para IO '%s'. Proceso %d re-encolado.", ioName, proxProceso.Proceso.PID)
 		}
-	} else {
-		log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
-	}
-
-	variables.IoMutex.Unlock()
-
-	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	}()
 }

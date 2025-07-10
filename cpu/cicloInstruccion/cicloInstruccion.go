@@ -4,16 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"log"
-	"net/http"
-	"time"
-
 	"github.com/sisoputnfrba/tp-golang/cpu/cache"
 	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
 	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
+	"log"
+	"net/http"
 )
 
 func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
@@ -42,7 +40,6 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 	for !interrupcion.Get() {
-		time.Sleep(500 * time.Millisecond)
 		fmt.Printf("\n---------------------------------------\n")
 
 		instruccion, err := Fetch(interfaz)

@@ -22,7 +22,6 @@ type ProcesoQueue struct {
 
 func FIFOCompare(a, b *structs.PCB) bool { return false }
 
-// SJFCompare TODO: Implementar SJFCompare
 func SJFCompare(a, b *structs.PCB) bool { // ver?
 	return a.EstimacionRafaga < b.EstimacionRafaga
 }
@@ -35,8 +34,6 @@ var ColaSuspReady = &PCBQueue{Compare: FIFOCompare}
 var ColaSuspBlocked = &PCBQueue{}
 
 func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
 	if q.Compare == nil || len(q.Items) == 0 {
 		q.Items = append(q.Items, pcb)
 		return
@@ -91,8 +88,6 @@ func (q *ProcesoQueue) Len() int {
 }
 
 func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
 	if len(q.Items) == 0 {
 		return nil, false
 	}
@@ -117,6 +112,7 @@ func SetNew(proceso structs.Proceso) {
 
 func SetReady(pcb *structs.PCB) {
 	ColaReady.Enqueue(pcb)
+
 	pcb.ME.TimesReady++
 
 	if variables.KernelConfig.SchedulerAlgorithm == "SRT" {
@@ -137,18 +133,27 @@ func SetBlocked(pcb *structs.PCB) {
 	}
 	variables.ProcEjecMutex.Unlock()
 
+	ColaBlocked.mu.Lock()
 	ColaBlocked.Items = append(ColaBlocked.Items, pcb)
 	pcb.ME.TimesBlocked++
+	ColaBlocked.mu.Unlock()
 }
 
 func SetSuspBlocked(pcb *structs.PCB) {
+	ColaSuspBlocked.mu.Lock()
 	ColaSuspBlocked.Items = append(ColaSuspBlocked.Items, pcb)
 	pcb.ME.TimesSuspBlocked++
+	ColaSuspBlocked.mu.Unlock()
 }
 
 func SetSuspReady(pcb *structs.PCB) {
+	log.Printf("TOMO LOCK DE COLA SUSP READY 2")
+	ColaSuspReady.mu.Lock()
+	log.Printf("ENTRO AL LOCK DE COLA SUSP READY 2")
 	ColaSuspReady.Items = append(ColaSuspReady.Items, pcb)
 	pcb.ME.TimesSuspReady++
+	ColaSuspReady.mu.Unlock()
+	log.Printf("LIBERO LOCK DE COLA SUSP READY 2")
 }
 
 func SetExit(pcb *structs.PCB) {
@@ -157,8 +162,14 @@ func SetExit(pcb *structs.PCB) {
 }
 
 func EstaSuspendido(pcb *structs.PCB) bool {
+	log.Printf("TOMO LOCK DE COLA SUSP BLOCKED 1")
 	ColaSuspBlocked.mu.Lock()
-	defer ColaSuspBlocked.mu.Unlock()
+	log.Printf("ENTRO LOCK DE COLA SUSP BLOCKED 1")
+	defer func() {
+		ColaSuspBlocked.mu.Unlock()
+		log.Printf("LIBERO LOCK DE COLA SUSP BLOCKED 1")
+	}()
+
 	for _, p := range ColaSuspBlocked.Items {
 		if p.PID == pcb.PID {
 			return true

@@ -47,12 +47,12 @@ func IniciarTimerSuspension(pcb *structs.PCB) {
 
 func procesoSigueEnBlocked(pcb *structs.PCB) bool {
 	ColaBlocked.mu.Lock()
-	defer ColaBlocked.mu.Unlock()
 	for _, p := range ColaBlocked.Items {
 		if p.PID == pcb.PID {
 			return true
 		}
 	}
+	ColaBlocked.mu.Unlock()
 	return false
 }
 
@@ -77,14 +77,14 @@ func SolicitarSuspension(pid uint) bool {
 
 	return true
 }
- 
+
 func SacarDeBlocked(pid uint) {
 	ColaBlocked.mu.Lock()
-	defer ColaBlocked.mu.Unlock()
 	for i, p := range ColaBlocked.Items {
 		if p.PID == pid {
 			ColaBlocked.Items = append(ColaBlocked.Items[:i], ColaBlocked.Items[i+1:]...)
 			break
 		}
 	}
+	ColaBlocked.mu.Unlock()
 }

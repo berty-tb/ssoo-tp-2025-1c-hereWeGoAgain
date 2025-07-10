@@ -10,6 +10,7 @@ import (
 )
 
 func PlanificadorLargoPlazo() {
+	log.Printf("HOLA DESDE PlanificadorLargoPlazo")
 	for ColaSuspReady.Len() > 0 {
 		if !IntentarInicializarDesdeColaSuspReady() {
 			break
@@ -135,7 +136,7 @@ func IntentarInicializarDesdeColaSuspReady() bool {
 }
 
 func SolicitarDesSuspension(pid uint) bool {
-	url := fmt.Sprintf("http://%s:%d/des-suspender?pid=%d", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, pid)
+	url := fmt.Sprintf("http://%s:%d/des-suspender?PID=%d", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, pid)
 	resp, err := http.Post(url, "application/json", nil)
 	if err != nil {
 		log.Printf("Error al solicitar desuspensión a memoria: %v", err)

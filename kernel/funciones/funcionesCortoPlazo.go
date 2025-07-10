@@ -1,11 +1,10 @@
 package funciones
 
 import (
-	"log"
-
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
+	"log"
 )
 
 func EnviarAExec() {
@@ -15,7 +14,7 @@ func EnviarAExec() {
 		log.Println("No hay CPUs libres para ejecutar procesos")
 		return
 	}
-
+	
 	if len(ColaReady.Items) == 0 {
 		log.Println("No hay procesos en READY para ejecutar")
 		return
@@ -45,11 +44,9 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		variables.ProcEjecMutex.Lock()
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
 		variables.ProcEjecMutex.Unlock()
-		variables.PCBmutex.Lock()
-		delete(variables.PCBAsociados, respuesta.PID)
-		variables.PCBmutex.Unlock()
 		EnviarAExec()
 	case "BLOCKED":
+		pcb.PC = respuesta.PC
 		ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
 		variables.ProcEjecMutex.Lock()
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
@@ -57,6 +54,7 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		SetBlocked(pcb)
 		EnviarAExec()
 	case "PROXIMA_INSTRUCCION":
+		pcb.PC = respuesta.PC
 	default:
 		log.Printf("Motivo desconocido de la CPU: %s", respuesta.Motivo)
 	}
@@ -92,7 +90,9 @@ func ObtenerPorAlgoritmoCP() *structs.PCB {
 		}
 		return proceso
 	case "SJF", "SRT":
+		ColaReady.mu.Lock()
 		proceso, ok := DequeueSJF(ColaReady)
+		ColaReady.mu.Unlock()
 		if !ok {
 			return nil
 		}

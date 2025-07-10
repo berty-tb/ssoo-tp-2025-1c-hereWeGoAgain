@@ -48,7 +48,8 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 			funciones.SetExit(proceso)
 			return
 		}
-
+		funciones.SetBlocked(proceso)
+		go funciones.IniciarTimerSuspension(proceso)
 		instanciaLibre.ProcesoEnIO = proceso
 		instanciaLibre.Libre = false
 		variables.IoMutex.Unlock()

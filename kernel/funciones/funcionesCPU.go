@@ -46,9 +46,7 @@ func EnviarInterfazProceso(cpuID string, pid uint) {
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusOK {
-		log.Printf("Proceso enviado exitosamente a la CPU %s", cpuID)
-	} else {
+	if resp.StatusCode != http.StatusOK {
 		log.Fatalf("Error en la respuesta de la CPU %s: %v", cpuID, resp.StatusCode)
 	}
 }

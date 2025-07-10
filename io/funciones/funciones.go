@@ -65,7 +65,9 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 
 	go func() {
 		time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
+		log.Printf("caca")
 		InformarFinIO(peticionIO.PID)
+		log.Printf("caca 2")
 		log.Printf("## PID: <%d> - Fin de IO", peticionIO.PID)
 	}()
 
@@ -74,13 +76,14 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 
 func InformarFinIO(pid uint) {
 	url := fmt.Sprintf("http://%s:%d/finIO?pid=%v", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel, pid)
-
+	log.Printf("caca 3")
 	resp, err := http.Post(url, "application/json", nil)
 	if err != nil {
 		log.Printf("Error informando fin de IO a Kernel: %s", err.Error())
 		return
 	}
 	defer resp.Body.Close()
+	log.Printf("caca 4")
 }
 
 func ManejarSenialFin() {

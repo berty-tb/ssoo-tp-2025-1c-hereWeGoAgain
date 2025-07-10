@@ -1,6 +1,6 @@
 WRITE 5 HOLA
+INIT_PROC /home/utnso/tp-2025-1c-hereWeGoAgain/memoria/pseudocodigo_11.txt 100
 READ 5 5
-IO DISCO 1000
 IO DISCO 2000
-GOTO 1
+IO DISCO 2000
 EXIT
