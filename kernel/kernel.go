@@ -47,8 +47,7 @@ func main() {
 	//===============ENDPOINTS================//
 	mux.HandleFunc("POST /conectarInterfaz", handlers.HandleConexionIO)
 	mux.HandleFunc("POST /finIO", handlers.HandleFinIO)
-	mux.HandleFunc("POST /", handlers.HandleDesconectarIO)
-
+	mux.HandleFunc("POST /desconectarIO", handlers.HandleDesconectarIO)
 	mux.HandleFunc("POST /modificarPC", handlers.HandlerModificarPC)
 	mux.HandleFunc("POST /conectarInterfazCPU", handlers.HandleInterfazCPU)
 	mux.HandleFunc("POST /syscall/IO", handlers.HandlerIO)

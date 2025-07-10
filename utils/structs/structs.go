@@ -7,12 +7,14 @@ type Proceso struct {
 }
 
 type PCB struct {
-	PID              uint
-	PC               uint
-	ME               MetricasEstado
-	MT               MetricasTemporales
-	EstimacionRafaga float64
-	RafagaRestante   float64
+	PID                uint
+	PC                 uint
+	ME                 MetricasEstado
+	MT                 MetricasTemporales
+	EstimacionRafaga   float64
+	RafagaRestante     float64
+	UltimoCambioEstado int64
+	EstadoActual       Estado
 }
 
 type Tiempo float32

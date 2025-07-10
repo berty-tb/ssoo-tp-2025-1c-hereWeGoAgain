@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 	"log"
 	"net/http"
 
@@ -64,20 +65,33 @@ func FinalizarEnMemoria(pid uint) (error bool) {
 func LoggearMetricasDeEstado(pid uint) {
 	variables.PCBmutex.Lock()
 	defer variables.PCBmutex.Unlock()
-	for _, pcb := range variables.PCBAsociados {
-		if pcb.PID == pid {
-			log.Printf("## PID: %d - Métricas - NEW: %d; READY: %d; EXEC: %d; BLOCKED: %d; SUSP. READY: %d; SUSP. BLOCKED: %d; EXIT: %d",
-				pcb.PID,
-				pcb.ME.TimesNew,
-				pcb.ME.TimesReady,
-				pcb.ME.TimesExec,
-				pcb.ME.TimesBlocked,
-				pcb.ME.TimesSuspReady,
-				pcb.ME.TimesSuspBlocked,
-				pcb.ME.TimesExit,
-			)
-			return
-		}
+	pcb, ok := variables.PCBAsociados[pid]
+	if !ok {
+		log.Printf("No se encontró un proceso activo con PID: %d", pid)
+		return
 	}
-	log.Printf("No se encontró un proceso activo con PID: %d", pid)
+	log.Printf("## (%d) - Métricas de estado: NEW (%d) (%.2f ms), READY (%d) (%.2f ms), EXEC (%d) (%.2f ms), BLOCKED (%d) (%.2f ms), SUSP. READY (%d) (%.2f ms), SUSP. BLOCKED (%d) (%.2f ms), EXIT (%d) (%.2f ms)",
+		pcb.PID,
+		pcb.ME.TimesNew, pcb.MT.TimeSpentNew,
+		pcb.ME.TimesReady, pcb.MT.TimeSpentReady,
+		pcb.ME.TimesExec, pcb.MT.TimeSpentExec,
+		pcb.ME.TimesBlocked, pcb.MT.TimeSpentBlocked,
+		pcb.ME.TimesSuspReady, pcb.MT.TimeSpentSuspReady,
+		pcb.ME.TimesSuspBlocked, pcb.MT.TimeSpentSuspBlocked,
+		pcb.ME.TimesExit, pcb.MT.TimeSpentExit,
+	)
+}
+
+func AlgoritmoColaReady() func(a, b *structs.PCB) bool {
+	if variables.KernelConfig.SchedulerAlgorithm == "SJF" {
+		return SJFCompare
+	}
+	return FIFOCompare
+}
+
+func AlgortimoColaSuspReady() func(a, b *structs.PCB) bool {
+	if variables.KernelConfig.ReadyIngressAlgorithm == "PMCP" {
+		return PMCPCompare
+	}
+	return FIFOCompare
 }

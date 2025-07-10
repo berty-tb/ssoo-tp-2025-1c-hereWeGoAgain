@@ -25,7 +25,7 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if data.Name == "" || data.IP == "" || data.Puerto <= 0 {
-		jsonR.RespondWithError(w, http.StatusBadRequest, "Faltan campos en la solicitud")
+		jsonR.RespondWithError(w, http.StatusInternalServerError, "Faltan campos en la solicitud")
 		return
 	}
 
@@ -57,28 +57,36 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 		pcb, existe := variables.PCBAsociados[instanciaDesconectada.ProcesoEnIO.PID]
 		variables.PCBmutex.Unlock()
 		if existe {
-			funciones.SetExit(pcb)
+			funciones.FinalizarProceso(pcb.PID)
 			log.Printf("Proceso %d movido a EXIT por desconexión de instancia IO '%s'", pcb.PID, data.Name)
 		}
 	}
 
 	variables.IoMutex.RLock()
-	noQuedanInstancias := len(variables.IOs[data.Name].Instancias) == 0
+	quedanInstanciasConectadas := false
+	for _, inst := range variables.IOs[data.Name].Instancias {
+		if inst.Conectada {
+			quedanInstanciasConectadas = true
+			break
+		}
+	}
+
 	colados := recurso.Cola
 	variables.IoMutex.RUnlock()
 
-	if noQuedanInstancias {
+	if !quedanInstanciasConectadas {
 		for _, entrada := range colados {
 			variables.PCBmutex.Lock()
 			pcb, existe := variables.PCBAsociados[entrada.Proceso.PID]
 			variables.PCBmutex.Unlock()
 			if existe {
-				funciones.SetExit(pcb)
+				funciones.FinalizarProceso(pcb.PID)
 				log.Printf("Proceso %d movido a EXIT por falta total de instancias IO '%s'", pcb.PID, data.Name)
 			}
 		}
 		variables.IoMutex.Lock()
 		recurso.Cola = nil
+		delete(variables.IOs, data.Name)
 		variables.IoMutex.Unlock()
 	}
 

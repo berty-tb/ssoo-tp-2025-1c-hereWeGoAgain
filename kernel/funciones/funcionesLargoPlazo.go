@@ -2,11 +2,10 @@ package funciones
 
 import (
 	"fmt"
-	"log"
-	"net/http"
-
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
+	"log"
+	"net/http"
 )
 
 func PlanificadorLargoPlazo() {
@@ -39,6 +38,12 @@ func AgregarAColaNew(proceso structs.Proceso) {
 
 func FinalizarProceso(pid uint) {
 	log.Printf("[Kernel] Iniciando finalización del proceso con PID: %d", pid)
+
+	variables.MetricasMutex.Lock()
+	pcb := variables.PCBAsociados[pid]
+	ActualizarTiempoEstado(pcb)
+	pcb.ME.TimesExit++
+	variables.MetricasMutex.Unlock()
 
 	if !FinalizarEnMemoria(pid) {
 		log.Printf("[ERROR] Memoria no confirmó la finalización del proceso con PID: %d", pid)

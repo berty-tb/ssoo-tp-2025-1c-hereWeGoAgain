@@ -25,6 +25,7 @@ func HandlerExit(w http.ResponseWriter, r *http.Request) {
 	PID := uint(pidInt)
 
 	log.Printf("Recibida syscall EXIT para PID: %d", PID)
+	
 	funciones.FinalizarProceso(PID)
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]any{

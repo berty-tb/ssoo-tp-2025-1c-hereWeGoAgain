@@ -3,6 +3,7 @@ package funciones
 import (
 	"log"
 	"sync"
+	"time"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
@@ -26,11 +27,17 @@ func SJFCompare(a, b *structs.PCB) bool { // ver?
 	return a.EstimacionRafaga < b.EstimacionRafaga
 }
 
+func PMCPCompare(a, b *structs.PCB) bool {
+	sizeProcA := variables.ProcesoAsociados[a.PID].Size
+	sizeProcB := variables.ProcesoAsociados[b.PID].Size
+
+	return sizeProcA < sizeProcB
+}
+
 var ColaNew = &ProcesoQueue{}
-var ColaReady = &PCBQueue{Compare: FIFOCompare}
+var ColaReady = &PCBQueue{Compare: AlgoritmoColaReady()}
 var ColaBlocked = &PCBQueue{}
-var ColaExit = &PCBQueue{}
-var ColaSuspReady = &PCBQueue{Compare: FIFOCompare}
+var ColaSuspReady = &PCBQueue{Compare: AlgortimoColaSuspReady()}
 var ColaSuspBlocked = &PCBQueue{}
 
 func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
@@ -83,33 +90,64 @@ func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
 	}
 	var menor *structs.PCB
 	var idxMenor int
+	variables.SJFmutex.Lock()
 	for idx, pcb := range q.Items {
 		if menor == nil || pcb.EstimacionRafaga < menor.EstimacionRafaga {
 			menor = pcb
 			idxMenor = idx
 		}
 	}
+	variables.SJFmutex.Unlock()
 	q.Items = append(q.Items[:idxMenor], q.Items[idxMenor+1:]...)
 	return menor, true
 }
 
+func ActualizarTiempoEstado(pcb *structs.PCB) {
+	now := time.Now().UnixNano() // timestamp actual
+	variables.PCBmutex.Lock()
+	defer variables.PCBmutex.Unlock()
+	if pcb.UltimoCambioEstado != 0 {
+		result := float32(now-pcb.UltimoCambioEstado) / 1e6 // nanosegundos a milisegundos
+		switch pcb.EstadoActual {
+		case "NEW":
+			pcb.MT.TimeSpentNew += result
+		case "READY":
+			pcb.MT.TimeSpentReady += result
+		case "EXEC":
+			pcb.MT.TimeSpentExec += result
+		case "BLOCKED":
+			pcb.MT.TimeSpentBlocked += result
+		case "SUSP_READY":
+			pcb.MT.TimeSpentSuspReady += result
+		case "SUSP_BLOCKED":
+			pcb.MT.TimeSpentSuspBlocked += result
+		case "EXIT":
+			pcb.MT.TimeSpentExit += result
+		}
+	}
+	pcb.UltimoCambioEstado = now
+}
+
 func SetNew(proceso structs.Proceso) {
 	variables.MetricasMutex.Lock()
-	proceso.PCB.ME.TimesNew++
+	pcb := proceso.PCB
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = "NEW"
+	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
+	proceso.PCB.ME.TimesNew++
 	log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
 }
 
 func SetReady(pcb *structs.PCB) {
-	ColaReady.Enqueue(pcb)
-
 	variables.MetricasMutex.Lock()
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = "READY"
 	pcb.ME.TimesReady++
+	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
 
-	if variables.KernelConfig.SchedulerAlgorithm == "SRT" {
-		desalojoSRT(pcb)
-	}
+	ColaReady.Enqueue(pcb)
 
 	go EnviarAExec()
 }
@@ -128,28 +166,30 @@ func SetBlocked(pcb *structs.PCB) {
 	ColaBlocked.Items = append(ColaBlocked.Items, pcb)
 	ColaBlocked.mu.Unlock()
 	variables.MetricasMutex.Lock()
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = "BLOCKED"
 	pcb.ME.TimesBlocked++
+	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
 }
 
 func SetSuspBlocked(pcb *structs.PCB) {
 	ColaSuspBlocked.Items = append(ColaSuspBlocked.Items, pcb)
 	variables.MetricasMutex.Lock()
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = "SUSP_BLOCKED"
 	pcb.ME.TimesSuspBlocked++
+	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
 }
 
 func SetSuspReady(pcb *structs.PCB) {
 	ColaSuspReady.Items = append(ColaSuspReady.Items, pcb)
 	variables.MetricasMutex.Lock()
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = "SUSP_READY"
 	pcb.ME.TimesSuspReady++
-	variables.MetricasMutex.Unlock()
-}
-
-func SetExit(pcb *structs.PCB) {
-	ColaExit.Items = append(ColaExit.Items, pcb)
-	variables.MetricasMutex.Lock()
-	pcb.ME.TimesExit++
+	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
 }
 

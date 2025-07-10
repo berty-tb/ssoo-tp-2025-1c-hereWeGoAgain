@@ -13,13 +13,13 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 	var instanciaLibre *globals.InstanciaIO
 	var recurso *globals.RecursoIO
 	var existe bool
-	
+
 	variables.IoMutex.Lock()
 	recurso, existe = variables.IOs[ioName]
 	if !existe {
 		variables.IoMutex.Unlock()
 		log.Printf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", ioName, proceso.PID)
-		funciones.SetExit(proceso)
+		funciones.FinalizarProceso(proceso.PID)
 		return
 	}
 
@@ -51,7 +51,7 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 		)
 		if err != nil {
 			log.Printf("Error enviando solicitud de IO: %v", err)
-			funciones.SetExit(proceso)
+			funciones.FinalizarProceso(proceso.PID)
 			return
 		}
 		funciones.SetBlocked(proceso)

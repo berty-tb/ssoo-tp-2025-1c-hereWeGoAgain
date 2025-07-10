@@ -65,9 +65,7 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 
 	go func() {
 		time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
-		log.Printf("caca")
 		InformarFinIO(peticionIO.PID)
-		log.Printf("caca 2")
 		log.Printf("## PID: <%d> - Fin de IO", peticionIO.PID)
 	}()
 
@@ -76,14 +74,12 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 
 func InformarFinIO(pid uint) {
 	url := fmt.Sprintf("http://%s:%d/finIO?pid=%v", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel, pid)
-	log.Printf("caca 3")
 	resp, err := http.Post(url, "application/json", nil)
 	if err != nil {
 		log.Printf("Error informando fin de IO a Kernel: %s", err.Error())
 		return
 	}
 	defer resp.Body.Close()
-	log.Printf("caca 4")
 }
 
 func ManejarSenialFin() {
@@ -94,18 +90,25 @@ func ManejarSenialFin() {
 		sig := <-sigs
 		log.Printf("Señal de finalización recibida (%s). Notificando al Kernel...", sig)
 
-		body, err := json.Marshal(map[string]string{
-			"name": variables.IOConfig.Name,
+		body, err := json.Marshal(struct {
+			Name   string `json:"name"`
+			IP     string `json:"ip"`
+			Puerto int    `json:"puerto"`
+		}{
+			Name:   variables.IOConfig.Name,
+			IP:     variables.IOConfig.IpIO,
+			Puerto: variables.IOConfig.PortIO,
 		})
+
 		if err != nil {
 			log.Printf("Error serializando el JSON: %v", err)
 			os.Exit(1)
 		}
 
-		url := fmt.Sprintf("http://%s:%d/", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel)
+		url := fmt.Sprintf("http://%s:%d/desconectarIO", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel)
 		resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 		if err != nil {
-			log.Printf("Error notificando al Kernel: %v", err)
+			log.Printf("Error al enviar la solicitud de desconexión al Kernel: %s", err.Error())
 		} else {
 			log.Printf("Respuesta del Kernel al desconectar IO: %s", resp.Status)
 			resp.Body.Close()

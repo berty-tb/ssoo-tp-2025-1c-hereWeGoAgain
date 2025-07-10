@@ -28,8 +28,6 @@ func EnviarAExec() {
 		}
 
 		SetExecEnCPU(cpuID, procesoAEjecutar)
-		log.Printf("## (%d) Pasa del estado READY al estado EXEC en CPU %s", procesoAEjecutar.PID, cpuID)
-		EnviarInterfazProceso(cpuID, procesoAEjecutar.PID)
 	}
 }
 
@@ -46,15 +44,33 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		variables.ProcEjecMutex.Unlock()
 		EnviarAExec()
 	case "BLOCKED":
+		EnviarInterrupcion(respuesta.CpuId)
+		variables.PCBmutex.Lock()
 		pcb.PC = respuesta.PC
+		variables.PCBmutex.Unlock()
 		ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
 		variables.ProcEjecMutex.Lock()
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
 		variables.ProcEjecMutex.Unlock()
-		SetBlocked(pcb)
+		//SetBlocked(pcb)
 		EnviarAExec()
 	case "PROXIMA_INSTRUCCION":
+		ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
+		variables.PCBmutex.Lock()
 		pcb.PC = respuesta.PC
+		variables.PCBmutex.Unlock()
+		if variables.KernelConfig.SchedulerAlgorithm == "SRT" {
+			if ColaReady.Len() > 0 && len(ObtenerCPUsLibres()) == 0 {
+				proc, _ := DequeueSJF(ColaReady)
+				go desalojoSRT(proc)
+				variables.PCBmutex.Lock()
+				pcbProc := variables.PCBAsociados[respuesta.PID]
+				variables.PCBmutex.Unlock()
+				SetReady(pcbProc)
+			}
+		}
+	case "INTERRUPCION":
+		log.Printf("## Llega interrupción al puerto Interrupt de Kernel %s", respuesta.CpuId)
 	default:
 		log.Printf("Motivo desconocido de la CPU: %s", respuesta.Motivo)
 	}
@@ -81,6 +97,8 @@ func SetExecEnCPU(cpuID string, pcb *structs.PCB) {
 	variables.MetricasMutex.Lock()
 	pcb.ME.TimesExec++
 	variables.MetricasMutex.Unlock()
+	log.Printf("## (%d) Pasa del estado READY al estado EXEC en CPU %s", pcb.PID, cpuID)
+	EnviarInterfazProceso(cpuID, pcb.PID)
 }
 
 func ObtenerPorAlgoritmoCP() *structs.PCB {
@@ -105,10 +123,14 @@ func ObtenerPorAlgoritmoCP() *structs.PCB {
 	return nil
 }
 
-func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal float64) {
+func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal int) {
 	alpha := variables.KernelConfig.Alpha
-	pcb.EstimacionRafaga = float64(alpha)*rafagaReal + (1-float64(alpha))*pcb.EstimacionRafaga // (fórmula de SJF)
+	variables.PCBmutex.Lock()
+	log.Printf("Estimación anterior: %v Rafaga Real: %v", pcb.EstimacionRafaga, rafagaReal)
+	pcb.EstimacionRafaga = float64(alpha)*float64(rafagaReal) + (1-float64(alpha))*pcb.EstimacionRafaga // (fórmula de SJF)
 	pcb.RafagaRestante = pcb.EstimacionRafaga
+	log.Printf("Estimación actualizada: %v", pcb.RafagaRestante)
+	variables.PCBmutex.Unlock()
 }
 
 func desalojoSRT(nuevo *structs.PCB) {
@@ -128,6 +150,11 @@ func desalojoSRT(nuevo *structs.PCB) {
 
 	if pcbAEjecutar != nil && nuevo.RafagaRestante < pcbAEjecutar.RafagaRestante {
 		EnviarInterrupcion(cpuIDDesalojar)
-		log.Printf("## (%d) será desalojado por SRT. Entra proceso (%d)", pcbAEjecutar.PID, nuevo.PID)
+		log.Printf("=====================================\n ## (%d) será desalojado por SRT. Entra proceso (%d)\n=====================================", pcbAEjecutar.PID, nuevo.PID)
+		SetExecEnCPU(cpuIDDesalojar, nuevo)
+	}
+
+	if pcbAEjecutar != nil && nuevo.RafagaRestante > pcbAEjecutar.RafagaRestante {
+		log.Printf("=====================================\n ## (%d) NO VOY A HACER DESALOJO (%d)\n=====================================", pcbAEjecutar.PID, nuevo.PID)
 	}
 }

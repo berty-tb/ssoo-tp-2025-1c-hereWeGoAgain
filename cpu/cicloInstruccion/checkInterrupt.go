@@ -1,14 +1,11 @@
 package cicloInstruccion
 
 import (
-	"fmt"
-	"log"
-	"net/http"
-
 	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
 	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
+	"log"
 )
 
 func CheckInterrupt(interfazProceso globals.InterfazProceso) error {
@@ -24,8 +21,9 @@ func CheckInterrupt(interfazProceso globals.InterfazProceso) error {
 
 		err := funciones.EnviarRespuestaAKernel(respuesta)
 		if err != nil {
-			return fmt.Errorf("error al enviar la respuesta e Kernel: %v", http.StatusInternalServerError)
+			log.Printf("Error al enviar la respuesta al Kernel (INTERRUPCION): %v", err)
 		}
+
 	}
 	return nil
 }

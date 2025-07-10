@@ -31,3 +31,4 @@ var PIDLibreMutex sync.Mutex
 var ProcEjecMutex sync.Mutex
 var BloqueoPCB sync.Mutex
 var MetricasMutex sync.Mutex
+var SJFmutex sync.Mutex

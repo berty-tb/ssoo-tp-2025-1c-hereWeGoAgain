@@ -3,7 +3,6 @@ package cicloInstruccion
 import (
 	"encoding/json"
 	"fmt"
-
 	"github.com/sisoputnfrba/tp-golang/cpu/cache"
 	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
 	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
@@ -28,6 +27,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 	interrupcion.Set(false)
 
 	cache.CacheCPU.PID = datos.PID
+	variables.ContadorDeRafaga = 0
 
 	err = CicloDeInstruccion(datos)
 
@@ -60,6 +60,8 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 			return fmt.Errorf("error al ejecutar la instrucción: %v", http.StatusInternalServerError)
 		}
 
+		variables.ContadorDeRafaga++
+
 		var motivo string
 		switch instruccionDecodificada.Codigo {
 		case "EXIT":
@@ -71,10 +73,11 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		}
 
 		respuesta := globals.RespuestaCPU{
-			PID:    interfaz.PID,
-			PC:     interfaz.PC,
-			Motivo: motivo,
-			CpuId:  variables.IdCpu,
+			PID:        interfaz.PID,
+			PC:         interfaz.PC,
+			Motivo:     motivo,
+			CpuId:      variables.IdCpu,
+			RafagaReal: variables.ContadorDeRafaga,
 		}
 
 		err = funciones.EnviarRespuestaAKernel(respuesta)

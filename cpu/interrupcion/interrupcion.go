@@ -10,8 +10,8 @@ var InterrupcionMutex sync.Mutex
 
 func Set(valor bool) {
 	InterrupcionMutex.Lock()
-	defer InterrupcionMutex.Unlock()
 	Interrupcion = valor
+	InterrupcionMutex.Unlock()
 }
 
 func Get() bool {
