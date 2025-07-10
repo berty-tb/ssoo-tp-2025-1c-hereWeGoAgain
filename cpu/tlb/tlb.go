@@ -1,6 +1,7 @@
 package tlb
 
 import (
+	"log"
 	"slices"
 	"time"
 )
@@ -56,9 +57,11 @@ func (t *TLB) AgregarEntrada(pagina, frame uint) {
 }
 
 func (t *TLB) eliminarEntrada() {
+	var entradaEliminada int
 	switch t.Reemplazo {
 	case "FIFO":
 		t.Entradas = t.Entradas[1:] // eliminar el primero
+		entradaEliminada = 0
 	case "LRU":
 		indiceMasViejo := 0
 		masViejo := t.Entradas[0].UltimoAcceso
@@ -69,7 +72,9 @@ func (t *TLB) eliminarEntrada() {
 			}
 		}
 		t.Entradas = slices.Delete(t.Entradas, indiceMasViejo, indiceMasViejo+1)
+		entradaEliminada = indiceMasViejo
 	}
+	log.Printf("TLB Reemplazo - Entrada %v eliminada", entradaEliminada)
 }
 
 // ============ BUSCAR ENTRADA ============ //

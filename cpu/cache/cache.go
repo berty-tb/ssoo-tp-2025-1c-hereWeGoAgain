@@ -2,6 +2,7 @@ package cache
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -34,6 +35,9 @@ const (
 	CacheHit  RespuestaCache = true
 	CacheMiss RespuestaCache = false
 )
+
+var ErrCacheDeshabilitada = errors.New("la caché está deshabilitada")
+var ErrEntradaAusenteEnCache = errors.New("la entrada no está presente en caché")
 
 func (c *Cache) EstaHabilitada() bool {
 	return c.Capacidad > 0
@@ -73,7 +77,7 @@ func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]b
 
 func (c *Cache) ActualizarEntradaParcialmente(pagina uint, desplazamiento uint, contenido []byte) error {
 	if !c.EstaHabilitada() {
-		return fmt.Errorf("la caché está deshabilitada")
+		return ErrCacheDeshabilitada
 	}
 
 	for i, entrada := range c.Entradas {
@@ -87,13 +91,13 @@ func (c *Cache) ActualizarEntradaParcialmente(pagina uint, desplazamiento uint, 
 
 			copy(c.Entradas[i].Contenido[desplazamiento:], contenido)
 
-			log.Printf("PID: %v - Cache Write Hit - Pagina: %v", c.PID, pagina)
+			log.Printf("PID: %v - Cache Hit - Pagina: %v", c.PID, pagina)
 			return nil
 		}
 	}
 
-	log.Printf("PID: %v - Cache Write Miss - Pagina: %v", c.PID, pagina)
-	return fmt.Errorf("la entrada no está presente en caché")
+	log.Printf("PID: %v - Cache Miss - Pagina: %v", c.PID, pagina)
+	return ErrEntradaAusenteEnCache
 }
 
 func (c *Cache) ActualizarEntradaCompleta(pagina uint, direccionFisica uint) error {
