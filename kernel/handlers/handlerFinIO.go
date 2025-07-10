@@ -13,8 +13,6 @@ import (
 )
 
 func HandleFinIO(w http.ResponseWriter, r *http.Request) {
-	variables.IoMutex.Lock()
-	defer variables.IoMutex.Unlock()
 	pidStr := r.URL.Query().Get("pid")
 	if pidStr == "" {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Falta el parámetro 'pid'")
@@ -29,82 +27,89 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var ioName string
-	var instanciaEncontrada *globals.InstanciaIO
-	var recurso *globals.RecursoIO
+	ioName, instancia, recurso := buscarInstanciaPorPID(pid)
+	if instancia == nil {
+		log.Printf("No se encontró la instancia IO para el PID %d", pid)
+		jsonR.RespondWithJSON(w, http.StatusNotFound, map[string]string{
+			"status":  "error",
+			"message": "Proceso no encontrado en IO",
+		})
+		return
+	}
+
+	manejarFinDeIO(instancia)
+	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	log.Printf("Respondido OK al fin de IO de PID %d", pid)
+
+	go despacharProximoEnCola(ioName, recurso)
+}
+
+func buscarInstanciaPorPID(pid int) (string, *globals.InstanciaIO, *globals.RecursoIO) {
+	variables.IoMutex.Lock()
+	defer variables.IoMutex.Unlock()
 
 	for nombre, rec := range variables.IOs {
 		for _, inst := range rec.Instancias {
 			if inst.ProcesoEnIO != nil && inst.ProcesoEnIO.PID == uint(pid) {
-				ioName = nombre
-				instanciaEncontrada = inst
-				recurso = rec
-				break
+				return nombre, inst, rec
 			}
 		}
-		if instanciaEncontrada != nil {
-			break
-		}
 	}
+	return "", nil, nil
+}
 
-	if instanciaEncontrada == nil {
-		log.Printf("No se encontró la instancia IO para el PID %d", pid)
-		jsonR.RespondWithJSON(w, http.StatusNotFound, map[string]string{"status": "error", "message": "Proceso no encontrado en IO"})
+func manejarFinDeIO(instancia *globals.InstanciaIO) {
+	if funciones.EstaSuspendido(instancia.ProcesoEnIO) {
+		funciones.SetSuspReady(instancia.ProcesoEnIO)
+		go funciones.PlanificadorLargoPlazo()
+	} else {
+		funciones.SetReady(instancia.ProcesoEnIO)
+	}
+	instancia.ProcesoEnIO = nil
+	instancia.Libre = true
+}
+
+func despacharProximoEnCola(ioName string, recurso *globals.RecursoIO) {
+	variables.RecursoMutex.Lock()
+	defer variables.RecursoMutex.Unlock()
+
+	if len(recurso.Cola) == 0 {
+		log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
 		return
 	}
 
-	if funciones.EstaSuspendido(instanciaEncontrada.ProcesoEnIO) {
-		funciones.SetSuspReady(instanciaEncontrada.ProcesoEnIO)
-		go funciones.PlanificadorLargoPlazo()
-	} else {
-		funciones.SetReady(instanciaEncontrada.ProcesoEnIO)
-	}
+	proxProceso, nuevaCola := recurso.Cola[0], recurso.Cola[1:]
+	recurso.Cola = nuevaCola
 
-	instanciaEncontrada.ProcesoEnIO = nil
-	instanciaEncontrada.Libre = true
-
-	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
-	log.Printf("Respondido OK al fin de IO de PID %d", pid)
-
-	go func() {
-		variables.RecursoMutex.Lock()
-		defer variables.RecursoMutex.Unlock()
-		if len(recurso.Cola) == 0 {
-			log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
-			return
-		}
-
-		var proxProceso *globals.EntradaColaIO
-		proxProceso, recurso.Cola = recurso.Cola[0], recurso.Cola[1:]
-
-		var instanciaAsignada *globals.InstanciaIO
-		for _, inst := range recurso.Instancias {
-			if inst.Libre && inst.Conectada {
-				instanciaAsignada = inst
-				break
-			}
-		}
-
-		if instanciaAsignada != nil {
-			err := funciones.EnviarSolicitudIO(
-				globals.BasicInterfazIO{
-					Name:   recurso.Nombre,
-					IP:     instanciaAsignada.IP,
-					Puerto: instanciaAsignada.Puerto,
-				},
-				proxProceso.Proceso.PID,
-				proxProceso.TiempoIO,
-			)
-			if err != nil {
-				log.Printf("Error enviando solicitud IO al proceso %d: %v", proxProceso.Proceso.PID, err)
-			} else {
-				instanciaAsignada.ProcesoEnIO = proxProceso.Proceso
-				instanciaAsignada.Libre = false
-				log.Printf("Proceso %d movido a ejecución en IO '%s'", proxProceso.Proceso.PID, ioName)
-			}
+	instanciaAsignada := buscarInstanciaLibre(recurso)
+	if instanciaAsignada != nil {
+		err := funciones.EnviarSolicitudIO(
+			globals.BasicInterfazIO{
+				Name:   recurso.Nombre,
+				IP:     instanciaAsignada.IP,
+				Puerto: instanciaAsignada.Puerto,
+			},
+			proxProceso.Proceso.PID,
+			proxProceso.TiempoIO,
+		)
+		if err != nil {
+			log.Printf("Error enviando solicitud IO al proceso %d: %v", proxProceso.Proceso.PID, err)
 		} else {
-			recurso.Cola = append([]*globals.EntradaColaIO{proxProceso}, recurso.Cola...)
-			log.Printf("No hay instancias libres para IO '%s'. Proceso %d re-encolado.", ioName, proxProceso.Proceso.PID)
+			instanciaAsignada.ProcesoEnIO = proxProceso.Proceso
+			instanciaAsignada.Libre = false
+			log.Printf("Proceso %d movido a ejecución en IO '%s'", proxProceso.Proceso.PID, ioName)
 		}
-	}()
+	} else {
+		recurso.Cola = append([]*globals.EntradaColaIO{proxProceso}, recurso.Cola...)
+		log.Printf("No hay instancias libres para IO '%s'. Proceso %d re-encolado.", ioName, proxProceso.Proceso.PID)
+	}
+}
+
+func buscarInstanciaLibre(recurso *globals.RecursoIO) *globals.InstanciaIO {
+	for _, inst := range recurso.Instancias {
+		if inst.Libre && inst.Conectada {
+			return inst
+		}
+	}
+	return nil
 }

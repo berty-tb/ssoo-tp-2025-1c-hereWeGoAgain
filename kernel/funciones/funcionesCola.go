@@ -34,6 +34,8 @@ var ColaSuspReady = &PCBQueue{Compare: FIFOCompare}
 var ColaSuspBlocked = &PCBQueue{}
 
 func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
 	if q.Compare == nil || len(q.Items) == 0 {
 		q.Items = append(q.Items, pcb)
 		return
@@ -162,22 +164,16 @@ func SetExit(pcb *structs.PCB) {
 }
 
 func EstaSuspendido(pcb *structs.PCB) bool {
-	log.Printf("TOMO LOCK DE COLA SUSP BLOCKED 1")
-	ColaSuspBlocked.mu.Lock()
-	log.Printf("ENTRO LOCK DE COLA SUSP BLOCKED 1")
-	defer func() {
-		ColaSuspBlocked.mu.Unlock()
-		log.Printf("LIBERO LOCK DE COLA SUSP BLOCKED 1")
-	}()
-
-	for _, p := range ColaSuspBlocked.Items {
-		if p.PID == pcb.PID {
-			return true
-		}
+	if estaEnCola(ColaSuspBlocked, pcb) {
+		return true
 	}
-	ColaSuspReady.mu.Lock()
-	defer ColaSuspReady.mu.Unlock()
-	for _, p := range ColaSuspReady.Items {
+	return estaEnCola(ColaSuspReady, pcb)
+}
+
+func estaEnCola(q *PCBQueue, pcb *structs.PCB) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for _, p := range q.Items {
 		if p.PID == pcb.PID {
 			return true
 		}
