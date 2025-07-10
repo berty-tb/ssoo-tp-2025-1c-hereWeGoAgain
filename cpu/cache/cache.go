@@ -45,10 +45,10 @@ func (c *Cache) EstaHabilitada() bool {
 
 // ============ LEER ENTRADA ============ //
 
-func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]byte, RespuestaCache) {
+func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]byte, error) {
 	if !c.EstaHabilitada() {
 		log.Printf("PID %v - La cache está deshabilitada", c.PID)
-		return nil, CacheMiss
+		return nil, ErrCacheDeshabilitada
 	}
 
 	for i, entrada := range c.Entradas {
@@ -59,18 +59,18 @@ func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]b
 
 			if desplazamiento+tamanio > uint(len(entrada.Contenido)) {
 				log.Printf("PID: %v - Lectura fallida por exceso de fin de página", c.PID)
-				return nil, CacheMiss
+				return nil, ErrEntradaAusenteEnCache
 			}
 
 			lectura := make([]byte, tamanio)
 			copy(lectura, entrada.Contenido[desplazamiento:desplazamiento+tamanio])
 
-			return lectura, CacheHit
+			return lectura, nil
 		}
 	}
 
 	log.Printf("PID: %v - Cache Miss - Pagina: %v", c.PID, pagina)
-	return nil, CacheMiss
+	return nil, ErrEntradaAusenteEnCache
 }
 
 // ============ ACTUALIZAR ENTRADA ============ //

@@ -31,28 +31,45 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 
 	nroPagina, desplazamiento := mmu.ObtenerNumeroDePagina(uint(direccionLog))
 
-	contenido, rta := cache.CacheCPU.LeerEntrada(nroPagina, desplazamiento, uint(tamanio))
+	var valorLeido []byte
+	var direccionFisica uint
+	cacheMiss := false
+	if cache.CacheCPU.EstaHabilitada() { // Si la cache está habilitada
+		valorLeido, err = cache.CacheCPU.LeerEntrada(nroPagina, desplazamiento, uint(tamanio))
+		if err == cache.ErrEntradaAusenteEnCache {
+			cacheMiss = true
+			direccionFisica, err = mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
+			if err != nil {
+				return fmt.Errorf("error traduciendo dirección lógica: %v", err)
+			}
 
-	if rta == cache.CacheMiss {
-		direccionFisica, err := mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
+			valorLeido, err = enviarSolicitudDeLectura(interfazProceso.PID, direccionFisica, uint(tamanio))
+			if err != nil {
+				return fmt.Errorf("error leyendo memoria: %v", err)
+			}
+
+			err = cache.CacheCPU.ActualizarEntradaCompleta(nroPagina, direccionFisica-desplazamiento)
+			if err != nil {
+				return fmt.Errorf("error actualizando entrada de caché: %v", err)
+			}
+
+		}
+	} else { // Si la caché está deshabilitada
+		direccionFisica, err = mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
 		if err != nil {
 			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
 		}
 
-		valorLeido, err := enviarSolicitudDeLectura(interfazProceso.PID, direccionFisica, uint(tamanio))
+		valorLeido, err = enviarSolicitudDeLectura(interfazProceso.PID, direccionFisica, uint(tamanio))
 		if err != nil {
 			return fmt.Errorf("error leyendo memoria: %v", err)
 		}
-
-		err = cache.CacheCPU.ActualizarEntradaCompleta(nroPagina, direccionFisica-desplazamiento)
-		if err != nil {
-			return fmt.Errorf("error actualizando entrada de caché: %v", err)
-		}
-
-		log.Printf("PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, string(valorLeido))
-	} else {
-		log.Printf("PID: %d - Acción: LEER CACHE - Pagina: %d - Valor: %s", interfazProceso.PID, nroPagina, contenido)
 	}
+
+	if !cacheMiss {
+		log.Printf("PID: %d - Acción: LEER CACHE - Pagina: %d - Valor: %s", interfazProceso.PID, nroPagina, valorLeido)
+	}
+	log.Printf("PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, string(valorLeido))
 
 	(*interfazProceso).PC += 1
 
