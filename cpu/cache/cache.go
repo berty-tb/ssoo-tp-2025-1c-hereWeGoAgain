@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 )
@@ -43,8 +44,20 @@ func (c *Cache) EstaHabilitada() bool {
 	return c.Capacidad > 0
 }
 
-// ============ LEER ENTRADA ============ //
+// ============ LOGGING DEL ESTADO DE LA CACHE ============ //
+func (c *Cache) logCache() {
+	var contenido []string
+	for i := 0; i < c.Capacidad; i++ {
+		if i < len(c.Entradas) {
+			contenido = append(contenido, fmt.Sprintf("Pag %d", c.Entradas[i].Pagina))
+		} else {
+			contenido = append(contenido, "-")
+		}
+	}
+	log.Printf("Cache Actualizada: [ %s ]", strings.Join(contenido, " , "))
+}
 
+// ============ LEER ENTRADA ============ //
 func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]byte, error) {
 	if !c.EstaHabilitada() {
 		log.Printf("PID %v - La cache está deshabilitada", c.PID)
@@ -172,6 +185,8 @@ func (c *Cache) agregarEntrada(pagina uint, contenido []byte) {
 			M:         false,
 		})
 	}
+
+	c.logCache() // Mostrar el estado de la caché
 }
 
 func (c *Cache) eliminarEntrada() uint {

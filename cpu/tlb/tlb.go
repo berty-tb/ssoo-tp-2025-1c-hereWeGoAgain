@@ -35,7 +35,7 @@ func (t *TLB) EstaHabilitada() bool {
 	return t.Capacidad > 0
 }
 
-// ============ LOGGIN DEL ESTADO DE LA TLB ============ //
+// ============ LOGGING DEL ESTADO DE LA TLB ============ //
 func (t *TLB) logTLB() {
 	var contenido []string
 	for i := 0; i < t.Capacidad; i++ {
