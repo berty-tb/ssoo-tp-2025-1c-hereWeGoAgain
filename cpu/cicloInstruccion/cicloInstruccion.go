@@ -11,6 +11,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/cpu/cache"
 	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
 	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
+	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
@@ -96,7 +97,7 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		fmt.Printf("FINAL DEL CICLO: PC = %d\n", interfaz.PC)
 	}
 
-	variables.TLB.LimpiarTLB()
+	tlb.TLBCpu.LimpiarTLB()
 	cache.CacheCPU.LimpiarCache()
 	return nil
 }

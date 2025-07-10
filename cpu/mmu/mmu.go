@@ -15,8 +15,8 @@ func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 	nroPagina, desplazamiento := ObtenerNumeroDePagina(direccionLogica)
 
 	// Verifica si la TLB está habilitada antes de consultarla
-	if variables.TLB.EstaHabilitada() {
-		if frame, resultado := variables.TLB.BuscarEntrada(nroPagina); resultado == tlb.TLBHit {
+	if tlb.TLBCpu.EstaHabilitada() {
+		if frame, resultado := tlb.TLBCpu.BuscarEntrada(nroPagina); resultado == tlb.TLBHit {
 			log.Printf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina)
 			return frame*uint(variables.PageSize) + desplazamiento, nil
 		}
@@ -33,8 +33,8 @@ func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 	log.Printf("PID: %d - OBTENER MARCO - Pagina: %d - Marco %d", pid, nroPagina, frame)
 
 	// Solo agrega a la TLB si está habilitada
-	if variables.TLB.EstaHabilitada() {
-		variables.TLB.AgregarEntrada(nroPagina, frame)
+	if tlb.TLBCpu.EstaHabilitada() {
+		tlb.TLBCpu.AgregarEntrada(nroPagina, frame)
 	}
 
 	return frame*uint(variables.PageSize) + desplazamiento, nil

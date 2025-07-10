@@ -4,11 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/cpu/cache"
 	"log"
 	"net/http"
 	"os"
 	"strings"
+
+	"github.com/sisoputnfrba/tp-golang/cpu/cache"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
 	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
@@ -26,18 +27,18 @@ func VerificarEIniciar() {
 
 func InitTLB() {
 	if variables.CPUConfig.TlbEntries <= 0 {
-		variables.TLB = tlb.TLB{} // Deshabilitada
+		tlb.TLBCpu = tlb.TLB{} // Deshabilitada
 		return
 	}
 
-	variables.TLB = tlb.TLB{
+	tlb.TLBCpu = tlb.TLB{
 		Capacidad: variables.CPUConfig.TlbEntries,
 		Reemplazo: strings.ToUpper(variables.CPUConfig.TlbReplacement),
 		Entradas:  make([]tlb.EntradaTLB, 0),
 	}
 
-	if variables.TLB.Reemplazo != "FIFO" && variables.TLB.Reemplazo != "LRU" {
-		log.Fatalf("Algoritmo de reemplazo TLB inválido: %s", variables.TLB.Reemplazo)
+	if tlb.TLBCpu.Reemplazo != "FIFO" && tlb.TLBCpu.Reemplazo != "LRU" {
+		log.Fatalf("Algoritmo de reemplazo TLB inválido: %s", tlb.TLBCpu.Reemplazo)
 	}
 }
 
