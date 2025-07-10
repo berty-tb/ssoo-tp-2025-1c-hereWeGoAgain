@@ -14,14 +14,17 @@ import (
 func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 	nroPagina, desplazamiento := ObtenerNumeroDePagina(direccionLogica)
 
-	// Primero busca en la TLB
-	if frame, resultado := variables.TLB.BuscarEntrada(nroPagina); resultado == tlb.TLBHit {
-		log.Printf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina)
-		return frame*uint(variables.PageSize) + desplazamiento, nil
+	// Verifica si la TLB está habilitada antes de consultarla
+	if variables.TLB.EstaHabilitada() {
+		if frame, resultado := variables.TLB.BuscarEntrada(nroPagina); resultado == tlb.TLBHit {
+			log.Printf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina)
+			return frame*uint(variables.PageSize) + desplazamiento, nil
+		}
+
+		log.Printf("PID: %d - TLB MISS - Pagina: %d", pid, nroPagina)
 	}
 
-	// Si hay TLB Miss, la pide a memoria
-	log.Printf("PID: %d - TLB MISS - Pagina: %d", pid, nroPagina)
+	// Si no hay TLB o está deshabilitada, consulta a memoria
 	frame, err := SolicitarDireccionFisica(pid, direccionLogica)
 	if err != nil {
 		return 0, err
@@ -29,7 +32,10 @@ func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 
 	log.Printf("PID: %d - OBTENER MARCO - Pagina: %d - Marco %d", pid, nroPagina, frame)
 
-	variables.TLB.AgregarEntrada(nroPagina, frame)
+	// Solo agrega a la TLB si está habilitada
+	if variables.TLB.EstaHabilitada() {
+		variables.TLB.AgregarEntrada(nroPagina, frame)
+	}
 
 	return frame*uint(variables.PageSize) + desplazamiento, nil
 }
