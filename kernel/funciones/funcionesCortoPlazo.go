@@ -14,7 +14,7 @@ func EnviarAExec() {
 		log.Println("No hay CPUs libres para ejecutar procesos")
 		return
 	}
-	
+
 	if len(ColaReady.Items) == 0 {
 		log.Println("No hay procesos en READY para ejecutar")
 		return
@@ -78,7 +78,9 @@ func SetExecEnCPU(cpuID string, pcb *structs.PCB) {
 	variables.ProcEjecMutex.Lock()
 	variables.ProcesosEnEjecucion[cpuID] = pcb
 	variables.ProcEjecMutex.Unlock()
+	variables.MetricasMutex.Lock()
 	pcb.ME.TimesExec++
+	variables.MetricasMutex.Unlock()
 }
 
 func ObtenerPorAlgoritmoCP() *structs.PCB {

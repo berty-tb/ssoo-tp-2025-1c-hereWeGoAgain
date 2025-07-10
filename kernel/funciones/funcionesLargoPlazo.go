@@ -10,7 +10,6 @@ import (
 )
 
 func PlanificadorLargoPlazo() {
-	log.Printf("HOLA DESDE PlanificadorLargoPlazo")
 	for ColaSuspReady.Len() > 0 {
 		if !IntentarInicializarDesdeColaSuspReady() {
 			break
@@ -83,7 +82,9 @@ func IntentarInicializarDesdeColaNew() bool {
 			return true
 		}
 		ColaNew.Enqueue(proceso)
+		variables.MetricasMutex.Lock()
 		proceso.PCB.ME.TimesNew++
+		variables.MetricasMutex.Unlock()
 		log.Printf("## (%d) No hay espacio en memoria, se mantiene en NEW", proceso.PCB.PID)
 		return false
 

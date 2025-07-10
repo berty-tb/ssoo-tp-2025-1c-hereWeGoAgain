@@ -55,7 +55,6 @@ func main() {
 	mux.HandleFunc("POST /syscall/INIT_PROC", handlers.HandlerinitProc)
 	mux.HandleFunc("POST /syscall/DUMP_MEMORY", handlers.HandlerDumpMemory)
 	mux.HandleFunc("POST /syscall/EXIT", handlers.HandlerExit)
-	mux.HandleFunc("POST /printPC", handlers.HandlePrintPC)
 	mux.HandleFunc("POST /respuestaCPU", handlers.RecibirRespuestaCPU())
 
 	err = globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)

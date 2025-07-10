@@ -10,8 +10,12 @@ import (
 )
 
 func IO(ioName string, useTime uint, proceso *structs.PCB) {
+	var instanciaLibre *globals.InstanciaIO
+	var recurso *globals.RecursoIO
+	var existe bool
+	
 	variables.IoMutex.Lock()
-	recurso, existe := variables.IOs[ioName]
+	recurso, existe = variables.IOs[ioName]
 	if !existe {
 		variables.IoMutex.Unlock()
 		log.Printf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", ioName, proceso.PID)
@@ -24,7 +28,6 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 		TiempoIO: int(useTime),
 	}
 
-	var instanciaLibre *globals.InstanciaIO
 	for _, inst := range recurso.Instancias {
 		if inst.Libre && inst.Conectada {
 			instanciaLibre = inst
@@ -33,6 +36,10 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 	}
 
 	if instanciaLibre != nil {
+		instanciaLibre.ProcesoEnIO = proceso
+		instanciaLibre.Libre = false
+		variables.IoMutex.Unlock()
+
 		err := funciones.EnviarSolicitudIO(
 			globals.BasicInterfazIO{
 				Name:   recurso.Nombre,
@@ -43,16 +50,12 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 			int(useTime),
 		)
 		if err != nil {
-			variables.IoMutex.Unlock()
 			log.Printf("Error enviando solicitud de IO: %v", err)
 			funciones.SetExit(proceso)
 			return
 		}
 		funciones.SetBlocked(proceso)
 		go funciones.IniciarTimerSuspension(proceso)
-		instanciaLibre.ProcesoEnIO = proceso
-		instanciaLibre.Libre = false
-		variables.IoMutex.Unlock()
 
 		log.Printf("Proceso %d ejecutando en IO '%s' directamente (%d ms)", proceso.PID, ioName, useTime)
 	} else {
@@ -60,7 +63,6 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 		variables.IoMutex.Unlock()
 
 		funciones.SetBlocked(proceso)
-
 		go funciones.IniciarTimerSuspension(proceso)
 
 		log.Printf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, useTime)

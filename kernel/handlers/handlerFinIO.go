@@ -27,7 +27,26 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ioName, instancia, recurso := buscarInstanciaPorPID(pid)
+	var ioName string
+	var instancia *globals.InstanciaIO
+	var recurso *globals.RecursoIO
+
+	variables.IoMutex.Lock()
+	for nombre, rec := range variables.IOs {
+		for _, inst := range rec.Instancias {
+			if inst.ProcesoEnIO != nil && inst.ProcesoEnIO.PID == uint(pid) {
+				ioName = nombre
+				instancia = inst
+				recurso = rec
+				break
+			}
+		}
+		if instancia != nil {
+			break
+		}
+	}
+	variables.IoMutex.Unlock()
+
 	if instancia == nil {
 		log.Printf("No se encontró la instancia IO para el PID %d", pid)
 		jsonR.RespondWithJSON(w, http.StatusNotFound, map[string]string{
@@ -41,21 +60,11 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	log.Printf("Respondido OK al fin de IO de PID %d", pid)
 
-	go despacharProximoEnCola(ioName, recurso)
-}
-
-func buscarInstanciaPorPID(pid int) (string, *globals.InstanciaIO, *globals.RecursoIO) {
-	variables.IoMutex.Lock()
-	defer variables.IoMutex.Unlock()
-
-	for nombre, rec := range variables.IOs {
-		for _, inst := range rec.Instancias {
-			if inst.ProcesoEnIO != nil && inst.ProcesoEnIO.PID == uint(pid) {
-				return nombre, inst, rec
-			}
-		}
-	}
-	return "", nil, nil
+	go func() {
+		variables.IoMutex.Lock()
+		defer variables.IoMutex.Unlock()
+		despacharProximoEnCola(ioName, recurso)
+	}()
 }
 
 func manejarFinDeIO(instancia *globals.InstanciaIO) {
@@ -70,9 +79,6 @@ func manejarFinDeIO(instancia *globals.InstanciaIO) {
 }
 
 func despacharProximoEnCola(ioName string, recurso *globals.RecursoIO) {
-	variables.RecursoMutex.Lock()
-	defer variables.RecursoMutex.Unlock()
-
 	if len(recurso.Cola) == 0 {
 		log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
 		return

@@ -34,8 +34,6 @@ var ColaSuspReady = &PCBQueue{Compare: FIFOCompare}
 var ColaSuspBlocked = &PCBQueue{}
 
 func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
 	if q.Compare == nil || len(q.Items) == 0 {
 		q.Items = append(q.Items, pcb)
 		return
@@ -50,8 +48,6 @@ func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
 }
 
 func (q *PCBQueue) Dequeue() (*structs.PCB, bool) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
 	if len(q.Items) == 0 {
 		return nil, false
 	}
@@ -61,20 +57,14 @@ func (q *PCBQueue) Dequeue() (*structs.PCB, bool) {
 }
 
 func (q *PCBQueue) Len() int {
-	q.mu.Lock()
-	defer q.mu.Unlock()
 	return len(q.Items)
 }
 
 func (q *ProcesoQueue) Enqueue(proc *structs.Proceso) {
-	q.Mu.Lock()
-	defer q.Mu.Unlock()
 	q.Items = append(q.Items, proc) // FIFO puro
 }
 
 func (q *ProcesoQueue) Dequeue() (*structs.Proceso, bool) {
-	q.Mu.Lock()
-	defer q.Mu.Unlock()
 	if len(q.Items) == 0 {
 		return nil, false
 	}
@@ -84,8 +74,6 @@ func (q *ProcesoQueue) Dequeue() (*structs.Proceso, bool) {
 }
 
 func (q *ProcesoQueue) Len() int {
-	q.Mu.Lock()
-	defer q.Mu.Unlock()
 	return len(q.Items)
 }
 
@@ -105,17 +93,19 @@ func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
 	return menor, true
 }
 
-// SetNew TODO
-// pcb.MT.TimeSpentNew = ... ??? como manejamos esto?
 func SetNew(proceso structs.Proceso) {
+	variables.MetricasMutex.Lock()
 	proceso.PCB.ME.TimesNew++
+	variables.MetricasMutex.Unlock()
 	log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
 }
 
 func SetReady(pcb *structs.PCB) {
 	ColaReady.Enqueue(pcb)
 
+	variables.MetricasMutex.Lock()
 	pcb.ME.TimesReady++
+	variables.MetricasMutex.Unlock()
 
 	if variables.KernelConfig.SchedulerAlgorithm == "SRT" {
 		desalojoSRT(pcb)
@@ -134,33 +124,33 @@ func SetBlocked(pcb *structs.PCB) {
 		}
 	}
 	variables.ProcEjecMutex.Unlock()
-
 	ColaBlocked.mu.Lock()
 	ColaBlocked.Items = append(ColaBlocked.Items, pcb)
-	pcb.ME.TimesBlocked++
 	ColaBlocked.mu.Unlock()
+	variables.MetricasMutex.Lock()
+	pcb.ME.TimesBlocked++
+	variables.MetricasMutex.Unlock()
 }
 
 func SetSuspBlocked(pcb *structs.PCB) {
-	ColaSuspBlocked.mu.Lock()
 	ColaSuspBlocked.Items = append(ColaSuspBlocked.Items, pcb)
+	variables.MetricasMutex.Lock()
 	pcb.ME.TimesSuspBlocked++
-	ColaSuspBlocked.mu.Unlock()
+	variables.MetricasMutex.Unlock()
 }
 
 func SetSuspReady(pcb *structs.PCB) {
-	log.Printf("TOMO LOCK DE COLA SUSP READY 2")
-	ColaSuspReady.mu.Lock()
-	log.Printf("ENTRO AL LOCK DE COLA SUSP READY 2")
 	ColaSuspReady.Items = append(ColaSuspReady.Items, pcb)
+	variables.MetricasMutex.Lock()
 	pcb.ME.TimesSuspReady++
-	ColaSuspReady.mu.Unlock()
-	log.Printf("LIBERO LOCK DE COLA SUSP READY 2")
+	variables.MetricasMutex.Unlock()
 }
 
 func SetExit(pcb *structs.PCB) {
 	ColaExit.Items = append(ColaExit.Items, pcb)
+	variables.MetricasMutex.Lock()
 	pcb.ME.TimesExit++
+	variables.MetricasMutex.Unlock()
 }
 
 func EstaSuspendido(pcb *structs.PCB) bool {
@@ -171,8 +161,6 @@ func EstaSuspendido(pcb *structs.PCB) bool {
 }
 
 func estaEnCola(q *PCBQueue, pcb *structs.PCB) bool {
-	q.mu.Lock()
-	defer q.mu.Unlock()
 	for _, p := range q.Items {
 		if p.PID == pcb.PID {
 			return true
