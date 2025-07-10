@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
@@ -15,7 +14,5 @@ var CPUClient = http.Client{
 }
 
 var IdCpu string
-
-var TLB tlb.TLB
 
 var PageSize uint = 32 // Por ahora lo pongo acá, habría que ver donde ubicarlo

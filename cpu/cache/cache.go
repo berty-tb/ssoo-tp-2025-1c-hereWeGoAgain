@@ -2,12 +2,15 @@ package cache
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"io"
 	"log"
 	"net/http"
 	"slices"
+	"strings"
+
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 )
 
 var CacheCPU Cache
@@ -34,16 +37,31 @@ const (
 	CacheMiss RespuestaCache = false
 )
 
+var ErrCacheDeshabilitada = errors.New("la caché está deshabilitada")
+var ErrEntradaAusenteEnCache = errors.New("la entrada no está presente en caché")
+
 func (c *Cache) EstaHabilitada() bool {
 	return c.Capacidad > 0
 }
 
-// ============ LEER ENTRADA ============ //
+// ============ LOGGING DEL ESTADO DE LA CACHE ============ //
+func (c *Cache) logCache() {
+	var contenido []string
+	for i := 0; i < c.Capacidad; i++ {
+		if i < len(c.Entradas) {
+			contenido = append(contenido, fmt.Sprintf("Pag %d", c.Entradas[i].Pagina))
+		} else {
+			contenido = append(contenido, "-")
+		}
+	}
+	log.Printf("Cache Actualizada: [ %s ]", strings.Join(contenido, " , "))
+}
 
-func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]byte, RespuestaCache) {
+// ============ LEER ENTRADA ============ //
+func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]byte, error) {
 	if !c.EstaHabilitada() {
 		log.Printf("PID %v - La cache está deshabilitada", c.PID)
-		return nil, CacheMiss
+		return nil, ErrCacheDeshabilitada
 	}
 
 	for i, entrada := range c.Entradas {
@@ -54,25 +72,25 @@ func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]b
 
 			if desplazamiento+tamanio > uint(len(entrada.Contenido)) {
 				log.Printf("PID: %v - Lectura fallida por exceso de fin de página", c.PID)
-				return nil, CacheMiss
+				return nil, ErrEntradaAusenteEnCache
 			}
 
 			lectura := make([]byte, tamanio)
 			copy(lectura, entrada.Contenido[desplazamiento:desplazamiento+tamanio])
 
-			return lectura, CacheHit
+			return lectura, nil
 		}
 	}
 
 	log.Printf("PID: %v - Cache Miss - Pagina: %v", c.PID, pagina)
-	return nil, CacheMiss
+	return nil, ErrEntradaAusenteEnCache
 }
 
 // ============ ACTUALIZAR ENTRADA ============ //
 
 func (c *Cache) ActualizarEntradaParcialmente(pagina uint, desplazamiento uint, contenido []byte) error {
 	if !c.EstaHabilitada() {
-		return fmt.Errorf("la caché está deshabilitada")
+		return ErrCacheDeshabilitada
 	}
 
 	for i, entrada := range c.Entradas {
@@ -86,13 +104,13 @@ func (c *Cache) ActualizarEntradaParcialmente(pagina uint, desplazamiento uint, 
 
 			copy(c.Entradas[i].Contenido[desplazamiento:], contenido)
 
-			log.Printf("PID: %v - Cache Write Hit - Pagina: %v", c.PID, pagina)
+			log.Printf("PID: %v - Cache Hit - Pagina: %v", c.PID, pagina)
 			return nil
 		}
 	}
 
-	log.Printf("PID: %v - Cache Write Miss - Pagina: %v", c.PID, pagina)
-	return fmt.Errorf("la entrada no está presente en caché")
+	log.Printf("PID: %v - Cache Miss - Pagina: %v", c.PID, pagina)
+	return ErrEntradaAusenteEnCache
 }
 
 func (c *Cache) ActualizarEntradaCompleta(pagina uint, direccionFisica uint) error {
@@ -167,6 +185,8 @@ func (c *Cache) agregarEntrada(pagina uint, contenido []byte) {
 			M:         false,
 		})
 	}
+
+	c.logCache() // Mostrar el estado de la caché
 }
 
 func (c *Cache) eliminarEntrada() uint {
@@ -184,7 +204,7 @@ func (c *Cache) eliminarEntrada() uint {
 		return 0
 	}
 
-	log.Printf("Entrada eliminada: %v", entradaEliminada.Pagina)
+	log.Printf("PID: %v - Cache Reemplazo - Entrada %v eliminada con el algoritmo %v", c.PID, entradaEliminada.Pagina, variables.CPUConfig.CacheReplacement)
 
 	if entradaEliminada.M {
 		err := c.EnviarActualizacionDePagina(entradaEliminada.Pagina, entradaEliminada.Contenido)
