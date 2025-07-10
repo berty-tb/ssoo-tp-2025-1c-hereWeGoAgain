@@ -1,12 +1,12 @@
 {
     "port_memory": 8002,
-    "memory_size": 512,
+    "memory_size": 2048,
     "page_size": 32,
-    "entries_per_page": 32,
-    "number_of_levels": 1,
+    "entries_per_page": 4,
+    "number_of_levels": 3,
     "memory_delay": 500,
     "swapfile_path": "/home/utnso/swapfile.bin",
-    "swap_delay": 2500,
+    "swap_delay": 5000,
     "log_level": "DEBUG",
     "dump_path": "/home/utnso/dump_files/"
 }

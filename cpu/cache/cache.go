@@ -3,11 +3,12 @@ package cache
 import (
 	"bytes"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"io"
 	"log"
 	"net/http"
 	"slices"
+
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 )
 
 var CacheCPU Cache
@@ -184,7 +185,7 @@ func (c *Cache) eliminarEntrada() uint {
 		return 0
 	}
 
-	log.Printf("Entrada eliminada: %v", entradaEliminada.Pagina)
+	log.Printf("PID: %v - Cache Reemplazo - Entrada %v eliminada con el algoritmo %v", c.PID, entradaEliminada.Pagina, variables.CPUConfig.CacheReplacement)
 
 	if entradaEliminada.M {
 		err := c.EnviarActualizacionDePagina(entradaEliminada.Pagina, entradaEliminada.Contenido)
