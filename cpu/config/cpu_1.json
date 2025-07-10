@@ -5,7 +5,7 @@
     "port_memory": 8002,
     "ip_kernel": "127.0.0.1",
     "port_kernel": 8001,
-    "tlb_entries": 0,
+    "tlb_entries": 4,
     "tlb_replacement": "FIFO",
     "cache_entries": 0,
     "cache_replacement": "CLOCK-M",

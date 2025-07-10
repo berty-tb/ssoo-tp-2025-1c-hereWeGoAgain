@@ -58,23 +58,29 @@ func (t *TLB) AgregarEntrada(pagina, frame uint) {
 
 func (t *TLB) eliminarEntrada() {
 	var entradaEliminada int
+	var paginaEliminada uint
+
 	switch t.Reemplazo {
 	case "FIFO":
-		t.Entradas = t.Entradas[1:] // eliminar el primero
+		paginaEliminada = t.Entradas[0].Pagina // Guardar antes de eliminar
+		t.Entradas = t.Entradas[1:]
 		entradaEliminada = 0
+
 	case "LRU":
 		indiceMasViejo := 0
 		masViejo := t.Entradas[0].UltimoAcceso
-		for i, e := range t.Entradas { // buscar el que fue accedido hace más tiempo
+		for i, e := range t.Entradas {
 			if e.UltimoAcceso.Before(masViejo) {
 				indiceMasViejo = i
 				masViejo = e.UltimoAcceso
 			}
 		}
+		paginaEliminada = t.Entradas[indiceMasViejo].Pagina
 		t.Entradas = slices.Delete(t.Entradas, indiceMasViejo, indiceMasViejo+1)
 		entradaEliminada = indiceMasViejo
 	}
-	log.Printf("TLB Reemplazo - Entrada %v eliminada", entradaEliminada)
+
+	log.Printf("TLB Reemplazo - Entrada %v eliminada (Pagina %v)", entradaEliminada, paginaEliminada)
 }
 
 // ============ BUSCAR ENTRADA ============ //
