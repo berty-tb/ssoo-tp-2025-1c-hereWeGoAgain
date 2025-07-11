@@ -64,6 +64,15 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 		variables.UserMemory.Memory[direccionFisica+i] = b
 	}
 
+	inicioFrame := direccionFisica / variables.MemoryConfig.PageSize
+	finFrame := (direccionFisica + len(valores) - 1) / variables.MemoryConfig.PageSize
+
+	variables.FramesOcupadosMutex.Lock()
+	for f := inicioFrame; f <= finFrame; f++ {
+		variables.BitMap[f] = true
+	}
+	variables.FramesOcupadosMutex.Unlock()
+	
 	log.Printf("##PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Datos: %s", PID, direccionFisica, len(valores), string(valores))
 
 	variables.ProcesosMutex.Lock()

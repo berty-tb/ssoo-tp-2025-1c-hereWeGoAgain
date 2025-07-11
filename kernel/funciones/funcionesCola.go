@@ -37,7 +37,7 @@ func PMCPCompare(a, b *structs.PCB) bool {
 var ColaNew = &ProcesoQueue{}
 var ColaReady = &PCBQueue{Compare: AlgoritmoColaReady()}
 var ColaBlocked = &PCBQueue{}
-var ColaSuspReady = &PCBQueue{Compare: AlgortimoColaSuspReady()}
+var ColaSuspReady = &ProcesoQueue{}
 var ColaSuspBlocked = &PCBQueue{}
 
 func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
@@ -190,7 +190,10 @@ func SetSuspBlocked(pcb *structs.PCB) {
 }
 
 func SetSuspReady(pcb *structs.PCB) {
-	ColaSuspReady.Items = append(ColaSuspReady.Items, pcb)
+	variables.ProcAsociadosMutex.Lock()
+	proc := variables.ProcesoAsociados[pcb.PID]
+	variables.ProcAsociadosMutex.Unlock()
+	InsertarPorAlgoritmoLP(&proc, ColaSuspReady)
 	variables.MetricasMutex.Lock()
 	ActualizarTiempoEstado(pcb)
 	pcb.EstadoActual = "SUSP_READY"
@@ -206,12 +209,21 @@ func EstaSuspendido(pcb *structs.PCB) bool {
 	if estaEnCola(ColaSuspBlocked, pcb) {
 		return true
 	}
-	return estaEnCola(ColaSuspReady, pcb)
+	return estaEnColaProc(ColaSuspReady, pcb)
 }
 
 func estaEnCola(q *PCBQueue, pcb *structs.PCB) bool {
 	for _, p := range q.Items {
 		if p.PID == pcb.PID {
+			return true
+		}
+	}
+	return false
+}
+
+func estaEnColaProc(q *ProcesoQueue, pcb *structs.PCB) bool {
+	for _, p := range q.Items {
+		if p.PCB.PID == pcb.PID {
 			return true
 		}
 	}
