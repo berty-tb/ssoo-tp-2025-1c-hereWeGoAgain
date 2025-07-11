@@ -102,6 +102,8 @@ func SetExecEnCPU(cpuID string, pcb *structs.PCB) {
 	variables.ProcesosEnEjecucion[cpuID] = pcb
 	variables.ProcEjecMutex.Unlock()
 	variables.MetricasMutex.Lock()
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = structs.EXEC
 	pcb.ME.TimesExec++
 	variables.MetricasMutex.Unlock()
 	log.Printf("## (%d) Pasa del estado READY al estado EXEC en CPU %s", pcb.PID, cpuID)

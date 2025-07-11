@@ -25,7 +25,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 	cache.CacheCPU.PID = datos.PID
 	//variables.ContadorDeRafaga = 0
-	variables.InicioRafaga = time.Now() //opcion 1
+	variables.InicioRafaga = time.Now()
 	tlb.TLBCpu.LimpiarTLB()
 	cache.CacheCPU.LimpiarCache()
 
@@ -47,7 +47,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 	for !interrupcion.Get() {
-		//variables.InicioRafaga = time.Now() //opcion 2
+		//variables.InicioRafaga = time.Now()
 		fmt.Printf("\n---------------------------------------\n")
 
 		instruccion, err := Fetch(interfaz)

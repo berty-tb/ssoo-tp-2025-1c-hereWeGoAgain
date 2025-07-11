@@ -19,7 +19,7 @@ func HandlerDesSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	}
 	paginas, ok := variables.SwapTable[uint(pid)]
 	if !ok {
-		jsonR.RespondWithJSON(w, http.StatusInternalServerError, "el proceso no tiene entradas en SWAP")
+		jsonR.RespondWithJSON(w, http.StatusOK, "el proceso no tiene entradas en SWAP")
 		log.Printf("Desuspendido: el proceso con PID %d no tiene entradas en SWAP", pid)
 		return
 	}
@@ -65,6 +65,6 @@ func HandlerDesSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	variables.ProcesosMutex.Unlock()
 
 	log.Printf("Desuspendido: el proceso con PID %d ha sido des-suspendido correctamente", pid)
-	
+
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"mensaje": "Proceso des-suspendido correctamente"})
 }

@@ -90,6 +90,38 @@ func (q *ProcesoQueue) Len() int {
 	return len(q.Items)
 }
 
+func SacarDeColaPorPID(q *PCBQueue, pid uint) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	nueva := q.Items[:0]
+	for _, pcb := range q.Items {
+		if pcb.PID != pid {
+			nueva = append(nueva, pcb)
+		}
+	}
+	q.Items = nueva
+}
+
+func SacarDeColaProcesoPorPID(q *ProcesoQueue, pid uint) {
+	q.Mu.Lock()
+	defer q.Mu.Unlock()
+	nueva := q.Items[:0]
+	for _, proc := range q.Items {
+		if proc.PCB.PID != pid {
+			nueva = append(nueva, proc)
+		}
+	}
+	q.Items = nueva
+}
+
+func EliminarDeTodasLasColas(pid uint) {
+	SacarDeColaPorPID(ColaReady, pid)
+	SacarDeColaPorPID(ColaBlocked, pid)
+	SacarDeColaPorPID(ColaSuspBlocked, pid)
+	SacarDeColaProcesoPorPID(ColaSuspReady, pid)
+	SacarDeColaProcesoPorPID(ColaNew, pid)
+}
+
 func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
 	if len(q.Items) == 0 {
 		return nil, false

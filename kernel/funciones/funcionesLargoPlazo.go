@@ -50,6 +50,8 @@ func FinalizarProceso(pid uint) {
 	}
 	log.Println("[OK] Memoria confirmó la finalización del proceso.")
 
+	EliminarDeTodasLasColas(pid)
+
 	LoggearMetricasDeEstado(pid)
 
 	variables.PCBmutex.Lock()
