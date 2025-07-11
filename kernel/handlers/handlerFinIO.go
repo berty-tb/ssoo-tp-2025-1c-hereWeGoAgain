@@ -69,9 +69,15 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 
 func manejarFinDeIO(instancia *globals.InstanciaIO) {
 	if funciones.EstaSuspendido(instancia.ProcesoEnIO) {
+		log.Printf("********************************************************")
+		log.Printf("Proceso %d estaba desuspendido y ahora se va a desuspender", instancia.ProcesoEnIO.PID)
+		log.Printf("********************************************************")
 		funciones.SetSuspReady(instancia.ProcesoEnIO)
 		go funciones.PlanificadorLargoPlazo()
 	} else {
+		log.Printf("=========================================================")
+		log.Printf("Proceso %d ha finalizado su IO y está listo para continuar", instancia.ProcesoEnIO.PID)
+		log.Printf("=========================================================")
 		funciones.SetReady(instancia.ProcesoEnIO)
 	}
 	instancia.ProcesoEnIO = nil

@@ -15,9 +15,9 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (ok boo
 	url := fmt.Sprintf("http://%s:%d/process", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory)
 
 	requestBody := map[string]interface{}{
-		"PID":     pid,
-		"Path":    pathProceso,
-		"Tamanio": tamanioProceso,
+		"PID":  pid,
+		"Path": pathProceso,
+		"Size": tamanioProceso,
 	}
 
 	jsonBody, err := json.Marshal(requestBody)

@@ -65,6 +65,8 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 		funciones.SetBlocked(proceso)
 		go funciones.IniciarTimerSuspension(proceso)
 
+		log.Printf("==================================================")
 		log.Printf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, useTime)
+		log.Printf("==================================================")
 	}
 }

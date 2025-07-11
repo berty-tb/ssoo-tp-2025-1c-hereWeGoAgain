@@ -25,15 +25,23 @@ func PlanificadorLargoPlazo() {
 }
 
 func AgregarAColaNew(proceso structs.Proceso) {
+	log.Printf("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+	log.Printf("[Kernel] Agregando proceso con PID: %d a la cola NEW, Tamaño: %d", proceso.PCB.PID, proceso.Size)
+	log.Printf("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
 	SetNew(proceso)
 	if len(ColaNew.Items) == 0 && len(ColaSuspReady.Items) == 0 {
 		if SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
+			log.Printf("()()()((())())()()()()())()()(()()()()()))()(")
 			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
+			log.Printf("()()()((())())()()()()())()()(()()()()()))()(")
 			SetReady(proceso.PCB)
 			return
 		}
+		log.Printf("?¡?¡?¡?¡??¡?¡¡?¡?¡??¡¡??¡?¡?¡¡?¡??¡?¡¡??¡?¡?¡")
+		log.Printf("No hay espacio en memoria, se mantiene en NEW")
+		log.Printf("?¡?¡?¡?¡??¡?¡¡?¡?¡??¡¡??¡?¡?¡¡?¡??¡?¡¡??¡?¡?¡")
 	}
-	ObtenerPorAlgoritmoLP(&proceso)
+	InsertarPorAlgoritmoLP(&proceso)
 }
 
 func FinalizarProceso(pid uint) {
@@ -164,7 +172,7 @@ func InsertarOrdenadoPorTamanio(cola *ProcesoQueue, proceso *structs.Proceso) {
 	cola.Items[idx] = proceso
 }
 
-func ObtenerPorAlgoritmoLP(proceso *structs.Proceso) {
+func InsertarPorAlgoritmoLP(proceso *structs.Proceso) {
 	switch variables.KernelConfig.ReadyIngressAlgorithm {
 	case "FIFO":
 		ColaNew.Enqueue(proceso)

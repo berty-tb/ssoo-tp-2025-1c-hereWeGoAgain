@@ -22,14 +22,18 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	cache.CacheCPU.PID = datos.PID
+	variables.ContadorDeRafaga = 0
+	tlb.TLBCpu.LimpiarTLB()
+	cache.CacheCPU.LimpiarCache()
+
 	fmt.Printf("Recibido PID: %d, PC: %d\n", datos.PID, datos.PC)
 
 	interrupcion.Set(false)
 
-	cache.CacheCPU.PID = datos.PID
-	variables.ContadorDeRafaga = 0
-
 	err = CicloDeInstruccion(datos)
+
+	log.Printf("Cache limpiada: %v", cache.CacheCPU)
 
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, "Error enviando respuesta a Kernel")
@@ -97,7 +101,5 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		fmt.Printf("FINAL DEL CICLO: PC = %d\n", interfaz.PC)
 	}
 
-	tlb.TLBCpu.LimpiarTLB()
-	cache.CacheCPU.LimpiarCache()
 	return nil
 }

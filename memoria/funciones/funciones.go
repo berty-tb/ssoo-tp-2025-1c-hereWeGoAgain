@@ -51,17 +51,23 @@ func leerInstruccionesDelArchivo(file *os.File) ([]string, error) {
 func HayMemoriaParaProceso(tamanioProceso uint) bool {
 	frameSize := uint(variables.MemoryConfig.PageSize)
 
+	log.Printf("TAMAÑO DE PROCESO : %d, FRAME SIZE: %d\n", tamanioProceso, frameSize)
+
 	variables.FramesOcupadosMutex.RLock()
 	defer variables.FramesOcupadosMutex.RUnlock()
 
 	framesOcupados := variables.BitMap
 	framesNecesarios := (tamanioProceso + frameSize - 1) / frameSize
+
+	log.Printf("NECESITO  ESTOS FRAMES: %d\n", framesNecesarios)
+
 	libres := uint(0)
 	for _, ocupado := range framesOcupados {
 		if !ocupado {
 			libres++
 		}
 	}
+	log.Printf("FRAMES LIBRES: %d\n", libres)
 	return libres >= framesNecesarios
 }
 

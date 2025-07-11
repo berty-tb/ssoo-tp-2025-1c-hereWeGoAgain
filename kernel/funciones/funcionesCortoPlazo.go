@@ -48,14 +48,17 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		variables.PCBmutex.Lock()
 		pcb.PC = respuesta.PC
 		variables.PCBmutex.Unlock()
-		ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
+		if variables.KernelConfig.SchedulerAlgorithm == "SRT" || variables.KernelConfig.SchedulerAlgorithm == "SJF" {
+			ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
+		}
 		variables.ProcEjecMutex.Lock()
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
 		variables.ProcEjecMutex.Unlock()
-		//SetBlocked(pcb)
 		EnviarAExec()
 	case "PROXIMA_INSTRUCCION":
-		ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
+		if variables.KernelConfig.SchedulerAlgorithm == "SRT" || variables.KernelConfig.SchedulerAlgorithm == "SJF" {
+			ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
+		}
 		variables.PCBmutex.Lock()
 		pcb.PC = respuesta.PC
 		variables.PCBmutex.Unlock()

@@ -81,6 +81,8 @@ func (q *ProcesoQueue) Dequeue() (*structs.Proceso, bool) {
 }
 
 func (q *ProcesoQueue) Len() int {
+	q.Mu.Lock()
+	defer q.Mu.Unlock()
 	return len(q.Items)
 }
 
@@ -171,6 +173,10 @@ func SetBlocked(pcb *structs.PCB) {
 	pcb.ME.TimesBlocked++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
+
+	log.Printf("///////////////////////////////////////////////")
+	log.Printf("Me re bloquee perro: %d", pcb.PID)
+	log.Printf("///////////////////////////////////////////////")
 }
 
 func SetSuspBlocked(pcb *structs.PCB) {
@@ -194,6 +200,9 @@ func SetSuspReady(pcb *structs.PCB) {
 }
 
 func EstaSuspendido(pcb *structs.PCB) bool {
+	defer log.Printf("---------------------------------------")
+	defer log.Printf("## (%d) Verificando si el proceso está suspendido", pcb.PID)
+	defer log.Printf("----------------------------------------")
 	if estaEnCola(ColaSuspBlocked, pcb) {
 		return true
 	}

@@ -15,6 +15,10 @@ func IniciarTimerSuspension(pcb *structs.PCB) {
 	tiempoSusp := variables.KernelConfig.SuspensionTime
 	time.Sleep(time.Duration(tiempoSusp) * time.Millisecond)
 
+	log.Printf("&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&")
+	log.Printf("## (%d) Timer de suspensión finalizado", pid)
+	log.Printf("&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&")
+
 	if !procesoSigueEnBlocked(pcb) {
 		log.Printf("## (%d) Ya no está en BLOCKED, no se suspende", pid)
 		return
@@ -47,12 +51,13 @@ func IniciarTimerSuspension(pcb *structs.PCB) {
 
 func procesoSigueEnBlocked(pcb *structs.PCB) bool {
 	ColaBlocked.mu.Lock()
+	defer ColaBlocked.mu.Unlock()
 	for _, p := range ColaBlocked.Items {
 		if p.PID == pcb.PID {
 			return true
 		}
 	}
-	ColaBlocked.mu.Unlock()
+
 	return false
 }
 
