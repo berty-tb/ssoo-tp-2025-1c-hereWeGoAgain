@@ -165,28 +165,3 @@ func desalojoSRT(respuesta globals.RespuestaCPU) {
 		ColaReady.Enqueue(proc)
 	}
 }
-
-func DesalojoSRTv2(pcbNuevo *structs.PCB) {
-	cpusLibres := ObtenerCPUsLibres()
-	if len(cpusLibres) > 0 {
-		return
-	}
-	var maxEstimacion int64 = -1
-	var cpuADesalojar string
-	var pcbADesalojar *structs.PCB
-
-	for cpuID, pcb := range variables.ProcesosEnEjecucion {
-		if pcb != nil && int64(pcb.EstimacionRafaga) > maxEstimacion {
-			maxEstimacion = int64(pcb.EstimacionRafaga)
-			cpuADesalojar = cpuID
-			pcbADesalojar = pcb
-		}
-	}
-
-	if int64(pcbNuevo.EstimacionRafaga) < maxEstimacion {
-		//mandar interrupción?
-
-		SetExecEnCPU(cpuADesalojar, pcbNuevo)
-		log.Printf("## (%d) - Desalojado por algoritmo SJF/SRT", pcbADesalojar.PID)
-	}
-}
