@@ -102,6 +102,8 @@ func SetExecEnCPU(cpuID string, pcb *structs.PCB) {
 	variables.ProcesosEnEjecucion[cpuID] = pcb
 	variables.ProcEjecMutex.Unlock()
 	variables.MetricasMutex.Lock()
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = structs.EXEC
 	pcb.ME.TimesExec++
 	variables.MetricasMutex.Unlock()
 	log.Printf("## (%d) Pasa del estado READY al estado EXEC en CPU %s", pcb.PID, cpuID)
@@ -130,11 +132,11 @@ func ObtenerPorAlgoritmoCP() *structs.PCB {
 	return nil
 }
 
-func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal int) {
+func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal int64) {
 	alpha := variables.KernelConfig.Alpha
 	variables.PCBmutex.Lock()
 	log.Printf("Estimación anterior: %v Rafaga Real: %v", pcb.EstimacionRafaga, rafagaReal)
-	pcb.EstimacionRafaga = float64(alpha)*float64(rafagaReal) + (1-float64(alpha))*pcb.EstimacionRafaga // (fórmula de SJF)
+	pcb.EstimacionRafaga = float64(alpha)*float64(rafagaReal) + (1-float64(alpha))*pcb.EstimacionRafaga // fórmula de SJF/SRT
 	pcb.RafagaRestante = pcb.EstimacionRafaga
 	log.Printf("Estimación actualizada: %v", pcb.RafagaRestante)
 	variables.PCBmutex.Unlock()
