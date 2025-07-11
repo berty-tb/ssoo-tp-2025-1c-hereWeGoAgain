@@ -13,10 +13,11 @@ func CheckInterrupt(interfazProceso globals.InterfazProceso) error {
 		log.Printf("## Llega interrupción al puerto Interrupt\n")
 
 		respuesta := globals.RespuestaCPU{
-			PID:    interfazProceso.PID,
-			PC:     interfazProceso.PC,
-			Motivo: "INTERRUPCION",
-			CpuId:  variables.IdCpu,
+			PID:        interfazProceso.PID,
+			PC:         interfazProceso.PC,
+			Motivo:     "INTERRUPCION",
+			CpuId:      variables.IdCpu,
+			RafagaReal: variables.RafagaReal, //antes no se mandaba esto, preguntar a goncho
 		}
 
 		err := funciones.EnviarRespuestaAKernel(respuesta)

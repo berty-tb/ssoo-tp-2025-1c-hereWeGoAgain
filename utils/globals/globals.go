@@ -4,12 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 	"log"
 	"net/http"
 	"os"
 	"strconv"
-
-	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
 type Kernel struct {
@@ -186,7 +185,7 @@ type RespuestaCPU struct {
 	PC         uint   `json:"pc"`
 	Motivo     string `json:"motivo"`
 	CpuId      string `json:"cpu_id"`
-	RafagaReal int    `json:"rafaga_real"`
+	RafagaReal int64  `json:"rafaga_real"`
 }
 
 // DecoderConfig /*============Configs.json============*/

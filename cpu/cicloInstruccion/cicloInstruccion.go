@@ -12,6 +12,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"log"
 	"net/http"
+	"time"
 )
 
 func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
@@ -23,7 +24,8 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cache.CacheCPU.PID = datos.PID
-	variables.ContadorDeRafaga = 0
+	//variables.ContadorDeRafaga = 0
+	variables.InicioRafaga = time.Now() //opcion 1
 	tlb.TLBCpu.LimpiarTLB()
 	cache.CacheCPU.LimpiarCache()
 
@@ -45,6 +47,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 	for !interrupcion.Get() {
+		//variables.InicioRafaga = time.Now() //opcion 2
 		fmt.Printf("\n---------------------------------------\n")
 
 		instruccion, err := Fetch(interfaz)
@@ -64,8 +67,6 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 			return fmt.Errorf("error al ejecutar la instrucción: %v", http.StatusInternalServerError)
 		}
 
-		variables.ContadorDeRafaga++
-
 		var motivo string
 		switch instruccionDecodificada.Codigo {
 		case "EXIT":
@@ -76,12 +77,14 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 			motivo = "PROXIMA_INSTRUCCION"
 		}
 
+		variables.RafagaReal = time.Since(variables.InicioRafaga).Milliseconds()
+
 		respuesta := globals.RespuestaCPU{
 			PID:        interfaz.PID,
 			PC:         interfaz.PC,
 			Motivo:     motivo,
 			CpuId:      variables.IdCpu,
-			RafagaReal: variables.ContadorDeRafaga,
+			RafagaReal: variables.RafagaReal,
 		}
 
 		err = funciones.EnviarRespuestaAKernel(respuesta)
