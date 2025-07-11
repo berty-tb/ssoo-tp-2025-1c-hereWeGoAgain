@@ -63,17 +63,21 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		pcb.PC = respuesta.PC
 		variables.PCBmutex.Unlock()
 		if variables.KernelConfig.SchedulerAlgorithm == "SRT" {
-			if ColaReady.Len() > 0 && len(ObtenerCPUsLibres()) == 0 {
-				proc, _ := DequeueSJF(ColaReady)
-				go desalojoSRT(proc)
-				variables.PCBmutex.Lock()
-				pcbProc := variables.PCBAsociados[respuesta.PID]
-				variables.PCBmutex.Unlock()
-				SetReady(pcbProc)
-			}
+			desalojoSRT(respuesta)
 		}
 	case "INTERRUPCION":
 		log.Printf("## Llega interrupción al puerto Interrupt de Kernel %s", respuesta.CpuId)
+		variables.SRTMutex.Lock()
+		proximo, ok := variables.SRTPendientes[respuesta.CpuId]
+		variables.SRTMutex.Unlock()
+		if ok {
+			log.Printf("¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬¬")
+			log.Printf("## Proceso (%d) pasa del estado SRT al estado EXEC en CPU %s", proximo.PID, respuesta.CpuId)
+			variables.SRTMutex.Lock()
+			delete(variables.SRTPendientes, respuesta.CpuId)
+			variables.SRTMutex.Unlock()
+			SetExecEnCPU(respuesta.CpuId, proximo)
+		}
 	default:
 		log.Printf("Motivo desconocido de la CPU: %s", respuesta.Motivo)
 	}
@@ -136,28 +140,28 @@ func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal int) {
 	variables.PCBmutex.Unlock()
 }
 
-func desalojoSRT(nuevo *structs.PCB) {
-	var pcbAEjecutar *structs.PCB = nil
-	var cpuIDDesalojar string
-	var maxRafaga float64 = -1
+func desalojoSRT(respuesta globals.RespuestaCPU) {
+	if ColaReady.Len() > 0 && len(ObtenerCPUsLibres()) == 0 {
+		proc, _ := DequeueSJF(ColaReady)
 
-	variables.ProcEjecMutex.Lock()
-	for cpuID, enEjecucion := range variables.ProcesosEnEjecucion {
-		if enEjecucion != nil && enEjecucion.RafagaRestante > maxRafaga {
-			maxRafaga = enEjecucion.RafagaRestante
-			pcbAEjecutar = enEjecucion
-			cpuIDDesalojar = cpuID
+		variables.PCBmutex.Lock()
+		procEjec := variables.PCBAsociados[respuesta.PID]
+		variables.PCBmutex.Unlock()
+
+		if procEjec.EstimacionRafaga > proc.EstimacionRafaga {
+			log.Printf("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@")
+			log.Printf("## Proceso (%d) será desalojado por SRT. Entra proceso (%d) en CPU: (%s)", procEjec.PID, proc.PID, respuesta.CpuId)
+			log.Printf("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@")
+
+			variables.SRTMutex.Lock()
+			variables.SRTPendientes[respuesta.CpuId] = proc
+			variables.SRTMutex.Unlock()
+
+			log.Printf("llegue")
+			EnviarInterrupcion(respuesta.CpuId)
+			SetReady(procEjec)
+			return
 		}
-	}
-	variables.ProcEjecMutex.Unlock()
-
-	if pcbAEjecutar != nil && nuevo.RafagaRestante < pcbAEjecutar.RafagaRestante {
-		EnviarInterrupcion(cpuIDDesalojar)
-		log.Printf("=====================================\n ## (%d) será desalojado por SRT. Entra proceso (%d)\n=====================================", pcbAEjecutar.PID, nuevo.PID)
-		SetExecEnCPU(cpuIDDesalojar, nuevo)
-	}
-
-	if pcbAEjecutar != nil && nuevo.RafagaRestante > pcbAEjecutar.RafagaRestante {
-		log.Printf("=====================================\n ## (%d) NO VOY A HACER DESALOJO (%d)\n=====================================", pcbAEjecutar.PID, nuevo.PID)
+		ColaReady.Enqueue(proc)
 	}
 }
