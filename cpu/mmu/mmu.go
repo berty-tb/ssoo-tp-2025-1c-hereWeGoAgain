@@ -13,8 +13,7 @@ import (
 
 func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 	nroPagina, desplazamiento := ObtenerNumeroDePagina(direccionLogica)
-
-	// Verifica si la TLB está habilitada antes de consultarla
+	
 	if tlb.TLBCpu.EstaHabilitada() {
 		if frame, resultado := tlb.TLBCpu.BuscarEntrada(nroPagina); resultado == tlb.TLBHit {
 			log.Printf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina)
@@ -24,15 +23,13 @@ func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 		log.Printf("PID: %d - TLB MISS - Pagina: %d", pid, nroPagina)
 	}
 
-	// Si no hay TLB o está deshabilitada, consulta a memoria
-	frame, err := SolicitarDireccionFisica(pid, direccionLogica)
+	frame, err := solicitarFrame(pid, direccionLogica)
 	if err != nil {
 		return 0, err
 	}
 
 	log.Printf("PID: %d - OBTENER MARCO - Pagina: %d - Marco %d", pid, nroPagina, frame)
 
-	// Solo agrega a la TLB si está habilitada
 	if tlb.TLBCpu.EstaHabilitada() {
 		tlb.TLBCpu.AgregarEntrada(nroPagina, frame)
 	}
@@ -46,8 +43,8 @@ func ObtenerNumeroDePagina(direccionLogica uint) (nroPagina uint, desplazamiento
 	return nroPag, desp
 }
 
-func SolicitarDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
-	url := fmt.Sprintf("http://%s:%d/resolverDireccionFisica?PID=%d&direccionLogica=%d",
+func solicitarFrame(pid uint, direccionLogica uint) (uint, error) {
+	url := fmt.Sprintf("http://%s:%d/marco?PID=%d&direccionLogica=%d",
 		variables.CPUConfig.IpMemory,
 		variables.CPUConfig.PortMemory,
 		pid,
@@ -55,7 +52,7 @@ func SolicitarDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
 
 	resp, err := http.Get(url)
 	if err != nil {
-		log.Printf("Error al solicitar resolución de dirección física: %v", err)
+		log.Printf("Error al solicitar frame a memoria: %v", err)
 		return 0, err
 	}
 	defer resp.Body.Close()
@@ -65,10 +62,10 @@ func SolicitarDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
 		return 0, fmt.Errorf("memoria respondió error: %s", string(body))
 	}
 
-	var direccionFisica uint
-	if err := json.NewDecoder(resp.Body).Decode(&direccionFisica); err != nil {
+	var frame uint
+	if err := json.NewDecoder(resp.Body).Decode(&frame); err != nil {
 		return 0, fmt.Errorf("error al decodificar respuesta: %v", err)
 	}
 
-	return direccionFisica, nil
+	return frame, nil
 }

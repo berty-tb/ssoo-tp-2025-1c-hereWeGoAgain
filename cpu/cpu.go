@@ -19,7 +19,6 @@ func main() {
 
 	logs.ConfigurarLogger(fmt.Sprintf("%s.log", variables.IdCpu))
 
-	// Iniciar configuración
 	globals.IniciarConfig(fmt.Sprintf("config/%s.json", variables.IdCpu), &variables.CPUConfig)
 
 	log.Printf("CPU Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
@@ -36,17 +35,16 @@ func main() {
 		variables.CPUConfig.TlbEntries,
 	)
 
-	// Inicializo la TLB
 	funciones.InitTLB()
 
-	// Inicializo la Cache
 	funciones.InitCache()
 
 	mux := http.NewServeMux()
 
 	funciones.ConectarKernel(variables.IdCpu)
 
-	// Endpoints
+	variables.PageSize = funciones.SolicitarPageSize()
+	
 	mux.HandleFunc("POST /procesos", cicloInstruccion.RecibirInstruccionDeKernel)
 	mux.HandleFunc("POST /interrupcion", funciones.RecibirInterrupcion)
 

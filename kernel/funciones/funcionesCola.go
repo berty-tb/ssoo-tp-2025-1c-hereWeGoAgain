@@ -155,6 +155,12 @@ func SetReady(pcb *structs.PCB) {
 
 	ColaReady.Enqueue(pcb)
 
+	if variables.KernelConfig.SchedulerAlgorithm == "SRT" {
+		if len(ObtenerCPUsLibres()) == 0 {
+			DesalojoSRTv2(pcb)
+		}
+	}
+
 	go EnviarAExec()
 }
 

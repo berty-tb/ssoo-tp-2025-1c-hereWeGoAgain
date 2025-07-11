@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io/ioutil"
 	"log"
 	"net/http"
 	"os"
@@ -119,4 +120,28 @@ func EnviarRespuestaAKernel(respuesta globals.RespuestaCPU) error {
 func RecibirInterrupcion(w http.ResponseWriter, r *http.Request) {
 	interrupcion.Set(true)
 	jsonR.RespondWithJSON(w, 200, "Interrupcion recibida correctamente")
+}
+
+func SolicitarPageSize() (int, error) {
+	resp, err := http.Get(fmt.Sprintf("http:/tamanoPagina"))
+	if err != nil {
+		return 0, fmt.Errorf("error al solicitar tamaño de página: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("memoria respondió con código %d", resp.StatusCode)
+	}
+
+	body, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		return 0, fmt.Errorf("error leyendo respuesta de memoria: %w", err)
+	}
+
+	var respuesta globals.RespuestaTamanoPagina
+	if err := json.Unmarshal(body, &respuesta); err != nil {
+		return 0, fmt.Errorf("error parseando JSON: %w", err)
+	}
+
+	return respuesta.TamanoPagina, nil
 }

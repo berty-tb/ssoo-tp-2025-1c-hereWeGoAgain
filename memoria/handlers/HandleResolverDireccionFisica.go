@@ -8,7 +8,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
-func HandlerResolverDireccionFisica(w http.ResponseWriter, r *http.Request) {
+func HandlerObtenerMarco(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 
 	PIDstr := query.Get("PID")
@@ -26,7 +26,7 @@ func HandlerResolverDireccionFisica(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	direccionFisica, err := funciones.ResolverDireccionFisica(uint(PID), uint(direccionLogica))
+	direccionFisica, err := funciones.ObtenerMarco(uint(PID), uint(direccionLogica))
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, err.Error())
 		return

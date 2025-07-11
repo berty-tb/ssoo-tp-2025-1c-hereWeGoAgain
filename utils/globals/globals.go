@@ -189,6 +189,10 @@ type RespuestaCPU struct {
 	RafagaReal int    `json:"rafaga_real"`
 }
 
+type RespuestaTamanoPagina struct {
+	TamanoPagina int `json:"tamanoPagina"`
+}
+
 // DecoderConfig /*============Configs.json============*/
 func DecoderConfig(filePath string, configJson interface{}) error {
 	configFile, err := os.Open(filePath)

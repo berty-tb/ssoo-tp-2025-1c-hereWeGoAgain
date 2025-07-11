@@ -6,7 +6,7 @@ import (
 	"math"
 )
 
-func ResolverDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
+func ObtenerMarco(pid uint, direccionLogica uint) (uint, error) {
 	variables.ProcesosMutex.RLock()
 	proceso, ok := variables.Procesos[pid]
 	variables.ProcesosMutex.RUnlock()
