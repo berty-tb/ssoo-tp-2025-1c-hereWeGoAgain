@@ -5,6 +5,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
+	"log/slog"
 	"net/http"
 )
 
@@ -42,6 +43,8 @@ func HandleConexionIO(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	variables.IoMutex.Unlock()
-	
+
+	slog.Info("Conexión de IO recibida")
+
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"message": "Módulo IO registrado correctamente"})
 }

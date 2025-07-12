@@ -37,7 +37,7 @@ func HandlerExit(w http.ResponseWriter, r *http.Request) {
 		variables.ProcEjecMutex.Unlock()
 	}
 
-	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: IO", PID))
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: EXIT", PID))
 
 	funciones.FinalizarProceso(PID)
 

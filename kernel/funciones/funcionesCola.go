@@ -49,7 +49,7 @@ func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
 		return
 	}
 	idx := 0
-	for idx < len(q.Items) && q.Compare(q.Items[idx], pcb) {
+	for idx < q.Len() && q.Compare(q.Items[idx], pcb) {
 		idx++
 	}
 	q.Items = append(q.Items, nil)
@@ -58,7 +58,7 @@ func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
 }
 
 func (q *PCBQueue) Dequeue() (*structs.PCB, bool) {
-	if len(q.Items) == 0 {
+	if q.Len() == 0 {
 		return nil, false
 	}
 	item := q.Items[0]
@@ -73,15 +73,19 @@ func (q *PCBQueue) Len() int {
 }
 
 func (q *ProcesoQueue) Enqueue(proc *structs.Proceso) {
+	q.Mu.Lock()
+	defer q.Mu.Unlock()
 	q.Items = append(q.Items, proc) // FIFO puro
 }
 
 func (q *ProcesoQueue) Dequeue() (*structs.Proceso, bool) {
-	if len(q.Items) == 0 {
+	if q.Len() == 0 {
 		return nil, false
 	}
+	q.Mu.Lock()
 	item := q.Items[0]
 	q.Items = q.Items[1:]
+	q.Mu.Unlock()
 	return item, true
 }
 
@@ -124,27 +128,23 @@ func EliminarDeTodasLasColas(pid uint) {
 }
 
 func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
-	if len(q.Items) == 0 {
+	if q.Len() == 0 {
 		return nil, false
 	}
 	var menor *structs.PCB
 	var idxMenor int
-	variables.SJFmutex.Lock()
 	for idx, pcb := range q.Items {
 		if menor == nil || pcb.EstimacionRafaga < menor.EstimacionRafaga {
 			menor = pcb
 			idxMenor = idx
 		}
 	}
-	variables.SJFmutex.Unlock()
 	q.Items = append(q.Items[:idxMenor], q.Items[idxMenor+1:]...)
 	return menor, true
 }
 
 func ActualizarTiempoEstado(pcb *structs.PCB) {
 	now := time.Now().UnixNano() // timestamp actual
-	variables.PCBmutex.Lock()
-	defer variables.PCBmutex.Unlock()
 	if pcb.UltimoCambioEstado != 0 {
 		result := float32(now-pcb.UltimoCambioEstado) / 1e6 // nanosegundos a milisegundos
 		switch pcb.EstadoActual {
@@ -168,8 +168,10 @@ func ActualizarTiempoEstado(pcb *structs.PCB) {
 }
 
 func SetNew(proceso structs.Proceso) {
-	variables.MetricasMutex.Lock()
+	variables.PCBmutex.Lock()
 	pcb := proceso.PCB
+	variables.PCBmutex.Unlock()
+	variables.MetricasMutex.Lock()
 	ActualizarTiempoEstado(pcb)
 	pcb.EstadoActual = "NEW"
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
@@ -195,8 +197,9 @@ func SetReady(pcb *structs.PCB) {
 		}
 	}
 
-	go EnviarAExec()
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
+
+	go EnviarAExec()
 }
 
 func SetBlocked(pcb *structs.PCB) {

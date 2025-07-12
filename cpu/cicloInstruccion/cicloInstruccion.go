@@ -72,7 +72,8 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		}
 
 		variables.RafagaMutex.Lock()
-		variables.RafagaReal = time.Since(variables.InicioRafaga).Milliseconds()
+		duracion := time.Since(variables.InicioRafaga)
+		variables.RafagaReal = float64(duracion.Nanoseconds()) / 1e6
 
 		respuesta := globals.RespuestaCPU{
 			PID:        interfaz.PID,

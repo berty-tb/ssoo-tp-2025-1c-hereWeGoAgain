@@ -45,7 +45,7 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: DUMP_MEMORY", pid))
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: IO", pid))
 
 	syscalls.IO(ioName, uint(tiempo), proceso)
 

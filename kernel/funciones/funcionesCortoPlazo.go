@@ -12,12 +12,16 @@ func EnviarAExec() {
 	cpusLibres := ObtenerCPUsLibres()
 
 	if len(cpusLibres) == 0 {
+		slog.Info("No hay CPUs libres para ejecutar procesos")
 		return
 	}
 
-	if len(ColaReady.Items) == 0 {
+	if ColaReady.Len() == 0 {
+		slog.Info("No hay nada en ready")
 		return
 	}
+
+	slog.Info("DASDASDA")
 
 	for _, cpuID := range cpusLibres {
 		procesoAEjecutar := ObtenerPorAlgoritmoCP()
@@ -52,6 +56,9 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		variables.PCBmutex.Unlock()
 		if variables.KernelConfig.SchedulerAlgorithm == "SRT" || variables.KernelConfig.SchedulerAlgorithm == "SJF" {
 			ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
+			slog.Info("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+			slog.Info(fmt.Sprintf("## (%d) - Actualiza estimación de ráfaga a %f", pcb.PID, pcb.EstimacionRafaga))
+			slog.Info("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
 		}
 		variables.ProcEjecMutex.Lock()
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
@@ -61,7 +68,7 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		variables.PCBmutex.Lock()
 		defer variables.PCBmutex.Unlock()
 		pcb.PC = respuesta.PC
-		pcb.RafagaEjecutadaActual = float64(respuesta.RafagaReal)
+		pcb.RafagaEjecutadaActual = respuesta.RafagaReal
 	case "INTERRUPCION":
 		variables.SRTMutex.Lock()
 		proximo, ok := variables.SRTPendientes[respuesta.CpuId]
@@ -121,9 +128,7 @@ func ObtenerPorAlgoritmoCP() *structs.PCB {
 		}
 		return proceso
 	case "SJF", "SRT":
-		ColaReady.mu.Lock()
 		proceso, ok := DequeueSJF(ColaReady)
-		ColaReady.mu.Unlock()
 		if !ok {
 			return nil
 		}
@@ -134,19 +139,14 @@ func ObtenerPorAlgoritmoCP() *structs.PCB {
 	return nil
 }
 
-func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal int64) {
+func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal float64) {
 	alpha := variables.KernelConfig.Alpha
 	variables.PCBmutex.Lock()
-	pcb.EstimacionRafaga = float64(alpha)*float64(rafagaReal) + (1-float64(alpha))*pcb.EstimacionRafaga // fórmula de SJF/SRT
+	pcb.EstimacionRafaga = float64(alpha)*rafagaReal + (1-float64(alpha))*pcb.EstimacionRafaga
 	variables.PCBmutex.Unlock()
 }
 
 func DesalojoSRT(pcbNuevo *structs.PCB) {
-	cpusLibres := ObtenerCPUsLibres()
-	if len(cpusLibres) > 0 {
-		return
-	}
-
 	var maxEstimacion int64 = -1
 	var cpuADesalojar string
 	var pcbADesalojar *structs.PCB

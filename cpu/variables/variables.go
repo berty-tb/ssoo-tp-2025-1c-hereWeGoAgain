@@ -19,6 +19,6 @@ var IdCpu string
 var PageSize int
 
 var InicioRafaga time.Time
-var RafagaReal int64
+var RafagaReal float64
 var ContadorMutex = sync.Mutex{}
 var RafagaMutex = sync.Mutex{}

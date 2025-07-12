@@ -23,12 +23,13 @@ func PlanificadorLargoPlazo() {
 			break
 		}
 	}
+
 }
 
 func AgregarAColaNew(proceso structs.Proceso) {
 	SetNew(proceso)
 	InsertarPorAlgoritmoLP(&proceso, ColaNew)
-	PlanificadorLargoPlazo()
+	go PlanificadorLargoPlazo()
 }
 
 func FinalizarProceso(pid uint) {

@@ -5,6 +5,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"math"
+	"time"
 )
 
 func CrearTablasParaProceso(pid uint) error {
@@ -82,6 +83,7 @@ func LiberarTablaPaginas(tabla *globals.TablaPagina) {
 }
 func ObtenerMarcosDesdeTabla(tabla *globals.TablaPagina) []int {
 	var marcos []int
+	time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
 	recorrerTablaRecursivamente(tabla, &marcos)
 	return marcos
 }
