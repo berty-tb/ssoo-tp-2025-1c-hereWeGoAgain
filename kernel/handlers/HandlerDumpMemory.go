@@ -1,7 +1,8 @@
 package handlers
 
 import (
-	"log"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -20,12 +21,14 @@ func HandlerDumpMemory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.PCBmutex.Lock()
 	pcb, ok := variables.PCBAsociados[uint(pid)]
+	variables.PCBmutex.Unlock()
 	if !ok {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "El proceso no existe")
 		return
 	}
 
-	log.Printf("Petición DUMP_MEMORY recibida, notificando a memoria...\n")
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: DUMP_MEMORY", pid))
 	syscalls.DumpMemory(*pcb)
 }

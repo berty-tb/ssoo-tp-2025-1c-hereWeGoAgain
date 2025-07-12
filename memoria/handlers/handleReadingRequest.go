@@ -1,12 +1,13 @@
 package handlers
 
 import (
-	"log"
-	"net/http"
-	"strconv"
-
+	"fmt"
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"time"
 )
 
 func HandlerLecturaMemoria(w http.ResponseWriter, r *http.Request) {
@@ -34,6 +35,8 @@ func HandlerLecturaMemoria(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
+
 	memoria := variables.UserMemory.Memory
 	inicio := uint(direccionFisica)
 	final := inicio + uint(tamanio)
@@ -55,7 +58,7 @@ func HandlerLecturaMemoria(w http.ResponseWriter, r *http.Request) {
 
 	valor := memoria[inicio:final]
 
-	log.Printf("##PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, tamanio)
+	slog.Info(fmt.Sprintf("##PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, tamanio))
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"valor": string(valor)})
 }

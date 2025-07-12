@@ -1,9 +1,12 @@
 package handlers
 
 import (
-	"log"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
+
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -12,65 +15,108 @@ import (
 
 func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	pidStr := r.URL.Query().Get("pid")
-
 	if pidStr == "" {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Falta el parámetro 'pid'")
-		log.Printf("Error: fin de IO sin parámetro 'pid'")
+		slog.Error(fmt.Sprintf("Error: fin de IO sin parámetro 'pid'"))
 		return
 	}
 
 	pid, err := strconv.Atoi(pidStr)
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Parámetro 'pid' inválido")
-		log.Printf("Error: parámetro 'pid' inválido: %s", pidStr)
+		slog.Error(fmt.Sprintf(fmt.Sprintf("Error: parámetro 'pid' inválido: %s", pidStr)))
 		return
 	}
 
-	variables.IoMutex.RLock()
-	ioInstancias := variables.IOs
-	variables.IoMutex.RUnlock()
-
 	var ioName string
-	for name, io := range ioInstancias {
-		if io.ProcesoEnIO != nil && io.ProcesoEnIO.PID == uint(pid) {
-			ioName = name
+	var instancia *globals.InstanciaIO
+	var recurso *globals.RecursoIO
+
+	variables.IoMutex.Lock()
+	for nombre, rec := range variables.IOs {
+		for _, inst := range rec.Instancias {
+			if inst.ProcesoEnIO != nil && inst.ProcesoEnIO.PID == uint(pid) {
+				ioName = nombre
+				instancia = inst
+				recurso = rec
+				break
+			}
+		}
+		if instancia != nil {
 			break
 		}
 	}
+	variables.IoMutex.Unlock()
 
-	if ioName == "" {
-		log.Printf("No se encontró la instancia IO para el PID %d", pid)
-		jsonR.RespondWithJSON(w, http.StatusNotFound, map[string]string{"status": "error", "message": "Proceso no encontrado en IO"})
+	if instancia == nil {
+		jsonR.RespondWithJSON(w, http.StatusNotFound, map[string]string{
+			"status":  "error",
+			"message": "Proceso no encontrado en IO",
+		})
 		return
 	}
 
-	variables.IoMutex.RLock()
-	io := variables.IOs[ioName]
-	variables.IoMutex.RUnlock()
+	manejarFinDeIO(instancia)
 
-	if io.ProcesoEnIO != nil {
-		io.ProcesoEnIO.ME.TimesBlocked++
+	slog.Info(fmt.Sprintf("## (%d) Finalizo IO y pasa a READY", pid))
 
-		// TODO: desbloquear?
-		// no debería desbloquearse el proceso y pasar a ready?
-	}
-
-	io.ProcesoEnIO = nil
-	io.Libre = true
-
-	if len(io.Cola) > 0 {
-		proxProceso := io.Cola[0]
-		io.Cola = io.Cola[1:]
-		err := funciones.EnviarSolicitudIO(*io, proxProceso.Proceso.PID, proxProceso.TiempoIO)
-		if err != nil {
-			return
-		}
-		io.ProcesoEnIO = proxProceso.Proceso
-		io.Libre = false
-		log.Printf("Proceso %d movido a ejecución en IO '%s'", proxProceso.Proceso.PID, ioName)
-	} else {
-		log.Printf("No hay procesos en la cola de bloqueados para IO '%s'", ioName)
-	}
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 
+	go func() {
+		variables.IoMutex.Lock()
+		defer variables.IoMutex.Unlock()
+		despacharProximoEnCola(ioName, recurso)
+	}()
+}
+
+func manejarFinDeIO(instancia *globals.InstanciaIO) {
+	if funciones.EstaSuspendido(instancia.ProcesoEnIO) {
+		funciones.SacarDeColaPorPID(funciones.ColaSuspBlocked, instancia.ProcesoEnIO.PID)
+		funciones.SetSuspReady(instancia.ProcesoEnIO)
+		go funciones.PlanificadorLargoPlazo()
+	} else {
+		funciones.SacarDeColaPorPID(funciones.ColaBlocked, instancia.ProcesoEnIO.PID)
+		funciones.SetReady(instancia.ProcesoEnIO)
+	}
+	instancia.ProcesoEnIO = nil
+	instancia.Libre = true
+}
+
+func despacharProximoEnCola(ioName string, recurso *globals.RecursoIO) {
+	if len(recurso.Cola) == 0 {
+		return
+	}
+
+	proxProceso, nuevaCola := recurso.Cola[0], recurso.Cola[1:]
+	recurso.Cola = nuevaCola
+
+	instanciaAsignada := buscarInstanciaLibre(recurso)
+	if instanciaAsignada != nil {
+		err := funciones.EnviarSolicitudIO(
+			globals.BasicInterfazIO{
+				Name:   recurso.Nombre,
+				IP:     instanciaAsignada.IP,
+				Puerto: instanciaAsignada.Puerto,
+			},
+			proxProceso.Proceso.PID,
+			proxProceso.TiempoIO,
+		)
+		if err != nil {
+			slog.Error(fmt.Sprintf("Error enviando solicitud IO al proceso %d: %v", proxProceso.Proceso.PID, err))
+		} else {
+			instanciaAsignada.ProcesoEnIO = proxProceso.Proceso
+			instanciaAsignada.Libre = false
+		}
+	} else {
+		recurso.Cola = append([]*globals.EntradaColaIO{proxProceso}, recurso.Cola...)
+	}
+}
+
+func buscarInstanciaLibre(recurso *globals.RecursoIO) *globals.InstanciaIO {
+	for _, inst := range recurso.Instancias {
+		if inst.Libre && inst.Conectada {
+			return inst
+		}
+	}
+	return nil
 }

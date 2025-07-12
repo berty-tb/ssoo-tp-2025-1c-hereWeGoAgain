@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
@@ -14,11 +16,11 @@ import (
 )
 
 func main() {
-	logs.ConfigurarLogger("memoria.log")
+	logs.ConfigurarLogger("memoria.log", variables.MemoryConfig.LogLevel)
 	globals.IniciarConfig("config/memoriaConfig.json", &variables.MemoryConfig)
 
 	mux := http.NewServeMux()
-	log.Println("Memoria iniciada en el puerto", variables.MemoryConfig.PortMemory)
+	slog.Info(fmt.Sprintf("Memoria iniciada en el puerto: %d", variables.MemoryConfig.PortMemory))
 
 	variables.UserMemory = &globals.UserMemory{
 		Memory: make([]byte, variables.MemoryConfig.MemorySize),
@@ -28,7 +30,7 @@ func main() {
 
 	err := funciones.InitSwap()
 	if err != nil {
-		log.Printf("error initswap")
+		slog.Error(fmt.Sprintf("error initswap"))
 		return
 	}
 
@@ -37,18 +39,15 @@ func main() {
 	mux.HandleFunc("GET /suspender", handlers.HandlerSuspenderProceso)
 	mux.HandleFunc("POST /des-suspender", handlers.HandlerDesSuspenderProceso)
 	mux.HandleFunc("POST /finalizarProceso", handlers.HandlerFinalizarProceso)
-	mux.HandleFunc("GET /acceso-tablas", handlers.HandlerAccesoTabla)
 	mux.HandleFunc("GET /lectura", handlers.HandlerLecturaMemoria)
 	mux.HandleFunc("POST /escritura", handlers.HandlerEscrituraMemoria)
 	mux.HandleFunc("GET /lecturaCompleta", handlers.HandlerLeerPaginaCompleta)
 	mux.HandleFunc("POST /escrituraCompleta", handlers.HandlerActualizarPagina)
 	mux.HandleFunc("POST /dump", handlers.HandleMemoryDump)
-
+	mux.HandleFunc("GET /tamanoPagina", handlers.HandlerTamanoPagina)
 	mux.HandleFunc("GET /instrucciones", handlers.HandleInstructionRequest(variables.Instrucciones))
-	mux.HandleFunc("GET /resolverDireccionFisica", handlers.HandlerResolverDireccionFisica)
+	mux.HandleFunc("GET /marco", handlers.HandlerObtenerMarco)
 	mux.HandleFunc("POST /leerSwap", handlers.HandlerLeerSwap)
-
-	mux.HandleFunc("GET /tabla-siguiente", handlers.HandleObtenerTabla)
 
 	err = globals.IniciarServidor(variables.MemoryConfig.PortMemory, mux)
 	if err != nil {

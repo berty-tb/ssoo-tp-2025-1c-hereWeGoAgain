@@ -1,10 +1,11 @@
 package handlers
 
 import (
+	"fmt"
 	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 )
@@ -33,7 +34,7 @@ func HandlerFinalizarProceso(w http.ResponseWriter, r *http.Request) {
 		delete(variables.SwapTable, uint(pid))
 	}
 
-	log.Printf("## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
+	slog.Info(fmt.Sprintf("## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
 		pid,
 		proceso.Metricas.AccessToPageTables,
 		proceso.Metricas.InstructionsSent,
@@ -41,7 +42,7 @@ func HandlerFinalizarProceso(w http.ResponseWriter, r *http.Request) {
 		proceso.Metricas.UserMemoryUploads,
 		proceso.Metricas.MemoryReads,
 		proceso.Metricas.MemoryWrites,
-	)
+	))
 
 	variables.ProcesosMutex.Lock()
 	delete(variables.Procesos, uint(pid))

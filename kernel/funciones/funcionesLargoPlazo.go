@@ -2,77 +2,81 @@ package funciones
 
 import (
 	"fmt"
-	"log"
-	"net/http"
-
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
+	"log"
+	"log/slog"
+	"net/http"
 )
 
 func PlanificadorLargoPlazo() {
 	for ColaSuspReady.Len() > 0 {
 		if !IntentarInicializarDesdeColaSuspReady() {
-			return
+			break
 		}
 	}
-	for ColaNew.Len() > 0 {
+	for {
+		if ColaNew.Len() == 0 {
+			break
+		}
 		if !IntentarInicializarDesdeColaNew() {
-			return
+			break
 		}
 	}
 }
 
 func AgregarAColaNew(proceso structs.Proceso) {
-	if len(ColaNew.Items) == 0 && len(ColaSuspReady.Items) == 0 {
-		if SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
-			SetNew(proceso)
-			log.Printf("## (%d) Pasa del estado NEW al estado READY: ", proceso.PCB.PID)
-			SetReady(proceso.PCB)
-			return
-		}
-		ObtenerPorAlgoritmoLP(&proceso)
-		SetNew(proceso)
-	}
+	SetNew(proceso)
+	InsertarPorAlgoritmoLP(&proceso, ColaNew)
+	PlanificadorLargoPlazo()
 }
 
 func FinalizarProceso(pid uint) {
-	log.Printf("[Kernel] Iniciando finalización del proceso con PID: %d", pid)
+	variables.MetricasMutex.Lock()
+	pcb := variables.PCBAsociados[pid]
+	ActualizarTiempoEstado(pcb)
+	pcb.ME.TimesExit++
+	variables.MetricasMutex.Unlock()
 
-	confirmacion := FinalizarEnMemoria(pid)
-	if !confirmacion {
-		log.Printf("[ERROR] Memoria no confirmó la finalización del proceso con PID: %d", pid)
+	if !FinalizarEnMemoria(pid) {
 		return
 	}
-	log.Println("[OK] Memoria confirmó la finalización del proceso.")
+
+	slog.Info(fmt.Sprintf("## (%d) - Finaliza el proceso", pid))
+
+	EliminarDeTodasLasColas(pid)
+
 	LoggearMetricasDeEstado(pid)
+
+	variables.PCBmutex.Lock()
 	if _, exists := variables.PCBAsociados[pid]; exists {
 		delete(variables.PCBAsociados, pid)
+		variables.ProcAsociadosMutex.Lock()
 		delete(variables.ProcesoAsociados, pid)
-		log.Printf("PCB del proceso con PID: %d liberado correctamente.", pid)
-	} else {
-		log.Printf("[WARNING] No se encontró el PCB para el PID: %d, probablemente ya estaba liberado.", pid)
+		variables.ProcAsociadosMutex.Unlock()
 	}
+	variables.PCBmutex.Unlock()
 
-	log.Printf("Finalización del proceso con PID %d completada.", pid)
+	go PlanificadorLargoPlazo()
 }
 
 func IntentarInicializarDesdeColaNew() bool {
-	for len(ColaNew.Items) > 0 {
-		proceso, ok := ColaNew.Dequeue()
-		if !ok {
-			break
-		}
-		if SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
-			SetReady(proceso.PCB)
-			log.Printf("## (%d) Pasa del estado NEW al estado READY", proceso.PCB.PID)
-			return true
-		} else {
-			ColaNew.Enqueue(proceso)
-			proceso.PCB.ME.TimesNew++
-			log.Printf("## (%d) No hay espacio en memoria, se mantiene en NEW", proceso.PCB.PID)
-			break
-		}
+	if len(ColaNew.Items) == 0 {
+		return false
 	}
+	proceso, ok := ColaNew.Dequeue()
+
+	if !ok {
+		return false
+	}
+	if SolicitarMemoria(proceso.Path, proceso.Size, proceso.PCB.PID) {
+		SetReady(proceso.PCB)
+		return true
+	}
+	InsertarPorAlgoritmoLP(proceso, ColaNew)
+	variables.MetricasMutex.Lock()
+	proceso.PCB.ME.TimesNew++
+	variables.MetricasMutex.Unlock()
 	return false
 }
 
@@ -82,30 +86,28 @@ func IntentarInicializarDesdeColaSuspReady() bool {
 		if !ok {
 			return false
 		}
-		confirmacion := SolicitarDesSuspension(proceso.PID)
+		confirmacion := SolicitarDesSuspension(proceso.PCB.PID)
 		if !confirmacion {
-			log.Printf("Error: Memoria no confirmó la dessuspención del proceso con PID: %d", proceso.PID)
+			slog.Error(fmt.Sprintf("Error: Memoria no confirmó la dessuspención del proceso con PID: %d", proceso.PCB.PID))
 			return false
 		}
-		SetReady(proceso)
-		log.Printf("Proceso con PID %d movido de SUSP. READY a READY.", proceso.PID)
+		SetReady(proceso.PCB)
 		return true
 	}
 	return false
 }
 
 func SolicitarDesSuspension(pid uint) bool {
-	url := fmt.Sprintf("http://%s:%d/des-suspender?pid=%d", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, pid)
+	url := fmt.Sprintf("http://%s:%d/des-suspender?PID=%d", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, pid)
 	resp, err := http.Post(url, "application/json", nil)
 	if err != nil {
-		log.Printf("Error al solicitar desuspensión a memoria: %v", err)
+		slog.Error(fmt.Sprintf("Error al solicitar desuspensión a memoria: %v", err))
 		return false
 	}
 	defer resp.Body.Close()
 	return resp.StatusCode == http.StatusOK
 }
 
-// PMCP
 func InsertarOrdenadoPorTamanio(cola *ProcesoQueue, proceso *structs.Proceso) {
 	cola.Mu.Lock()
 	defer cola.Mu.Unlock()
@@ -118,12 +120,12 @@ func InsertarOrdenadoPorTamanio(cola *ProcesoQueue, proceso *structs.Proceso) {
 	cola.Items[idx] = proceso
 }
 
-func ObtenerPorAlgoritmoLP(proceso *structs.Proceso) {
+func InsertarPorAlgoritmoLP(proceso *structs.Proceso, cola *ProcesoQueue) {
 	switch variables.KernelConfig.ReadyIngressAlgorithm {
 	case "FIFO":
-		ColaNew.Enqueue(proceso)
+		cola.Enqueue(proceso)
 	case "PMCP":
-		InsertarOrdenadoPorTamanio(ColaNew, proceso)
+		InsertarOrdenadoPorTamanio(cola, proceso)
 	default:
 		log.Fatalf("Algoritmo de ingreso a NEW no válido: %s", variables.KernelConfig.ReadyIngressAlgorithm)
 	}

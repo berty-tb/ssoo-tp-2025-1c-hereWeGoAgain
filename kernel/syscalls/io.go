@@ -1,7 +1,8 @@
 package syscalls
 
 import (
-	"log"
+	"fmt"
+	"log/slog"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -10,13 +11,16 @@ import (
 )
 
 func IO(ioName string, useTime uint, proceso *structs.PCB) {
-	variables.IoMutex.Lock()
-	io, existe := variables.IOs[ioName]
-	variables.IoMutex.Unlock()
+	var instanciaLibre *globals.InstanciaIO
+	var recurso *globals.RecursoIO
+	var existe bool
 
+	variables.IoMutex.Lock()
+	recurso, existe = variables.IOs[ioName]
 	if !existe {
-		log.Printf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", ioName, proceso.PID)
-		funciones.SetExit(proceso)
+		variables.IoMutex.Unlock()
+		slog.Error(fmt.Sprintf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", ioName, proceso.PID))
+		funciones.FinalizarProceso(proceso.PID)
 		return
 	}
 
@@ -25,21 +29,45 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 		TiempoIO: int(useTime),
 	}
 
-	if io.Libre && io.ProcesoEnIO == nil {
-		err := funciones.EnviarSolicitudIO(*io, proceso.PID, int(useTime))
+	for _, inst := range recurso.Instancias {
+		if inst.Libre && inst.Conectada {
+			instanciaLibre = inst
+			break
+		}
+	}
+
+	if instanciaLibre != nil {
+		instanciaLibre.ProcesoEnIO = proceso
+		instanciaLibre.Libre = false
+		variables.IoMutex.Unlock()
+
+		err := funciones.EnviarSolicitudIO(
+			globals.BasicInterfazIO{
+				Name:   recurso.Nombre,
+				IP:     instanciaLibre.IP,
+				Puerto: instanciaLibre.Puerto,
+			},
+			proceso.PID,
+			int(useTime),
+		)
 		if err != nil {
-			log.Printf("Error enviando solicitud de IO: %v", err)
-			funciones.SetExit(proceso)
+			slog.Error(fmt.Sprintf("Error enviando solicitud de IO: %v", err))
+			funciones.FinalizarProceso(proceso.PID)
 			return
 		}
-		io.ProcesoEnIO = proceso
-		io.Libre = false
 		funciones.SetBlocked(proceso)
-		log.Printf("Proceso %d ejecutando en IO '%s' directamente (%d ms)", proceso.PID, ioName, useTime)
+		go funciones.IniciarTimerSuspension(proceso)
+
+		slog.Debug(fmt.Sprintf("Proceso %d ejecutando en IO '%s' directamente (%d ms)", proceso.PID, ioName, useTime))
 	} else {
-		io.Cola = append(io.Cola, entrada)
+		recurso.Cola = append(recurso.Cola, entrada)
+		variables.IoMutex.Unlock()
+
 		funciones.SetBlocked(proceso)
-		funciones.IniciarTimerSuspension(proceso) // (no sé si está bien esto)
-		log.Printf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, useTime)
+		go funciones.IniciarTimerSuspension(proceso)
+
+		slog.Debug(fmt.Sprintf("=================================================="))
+		slog.Debug(fmt.Sprintf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, useTime))
+		slog.Debug(fmt.Sprintf("=================================================="))
 	}
 }

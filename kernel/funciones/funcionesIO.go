@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
-func EnviarSolicitudIO(modulo globals.InterfazIO, pid uint, tiempo int) error {
+func EnviarSolicitudIO(modulo globals.BasicInterfazIO, pid uint, tiempo int) error {
 	if tiempo < 0 {
 		return fmt.Errorf("parámetros inválidos: pid=%d, tiempo=%d", pid, tiempo)
 	}
@@ -24,24 +24,23 @@ func EnviarSolicitudIO(modulo globals.InterfazIO, pid uint, tiempo int) error {
 		"Time": tiempo,
 	})
 	if err != nil {
-		log.Printf("Error al serializar la solicitud de IO: %s", err.Error())
+		slog.Error(fmt.Sprintf("Error al serializar la solicitud de IO: %s", err.Error()))
 		return err
 	}
 
 	url := fmt.Sprintf("http://%s:%d/peticionIO", modulo.IP, modulo.Puerto)
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 	if err != nil {
-		log.Printf("Error al enviar la solicitud de IO %s: %s", modulo.Name, err.Error())
+		slog.Error(fmt.Sprintf("Error al enviar la solicitud de IO %s: %s", modulo.Name, err.Error()))
 		return err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-		log.Printf("Solicitud de IO enviada correctamente al módulo '%s'", modulo.Name)
 		return nil
 	} else {
 		errorBody, _ := io.ReadAll(resp.Body)
-		log.Printf("Error al enviar la solicitud de IO al módulo '%s': %s. Detalle: %s", modulo.Name, resp.Status, string(errorBody))
+		slog.Error(fmt.Sprintf("Error al enviar la solicitud de IO al módulo '%s': %s. Detalle: %s", modulo.Name, resp.Status, string(errorBody)))
 		return fmt.Errorf("status: %s, detalle: %s", resp.Status, string(errorBody))
 	}
 }

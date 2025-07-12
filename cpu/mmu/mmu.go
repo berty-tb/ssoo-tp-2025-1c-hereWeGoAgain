@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
@@ -14,35 +14,37 @@ import (
 func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 	nroPagina, desplazamiento := ObtenerNumeroDePagina(direccionLogica)
 
-	// Primero busca en la TLB
-	if frame, resultado := variables.TLB.BuscarEntrada(nroPagina); resultado == tlb.TLBHit {
-		log.Printf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina)
-		return frame*uint(variables.PageSize) + desplazamiento, nil
+	if tlb.TLBCpu.EstaHabilitada() {
+		if frame, resultado := tlb.TLBCpu.BuscarEntrada(nroPagina); resultado == tlb.TLBHit {
+			slog.Info(fmt.Sprintf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina))
+			return frame*uint(variables.PageSize) + desplazamiento, nil
+		}
+
+		slog.Info(fmt.Sprintf("PID: %d - TLB MISS - Pagina: %d", pid, nroPagina))
 	}
 
-	// Si hay TLB Miss, la pide a memoria
-	log.Printf("PID: %d - TLB MISS - Pagina: %d", pid, nroPagina)
-	frame, err := SolicitarDireccionFisica(pid, direccionLogica)
+	frame, err := solicitarFrame(pid, direccionLogica)
 	if err != nil {
 		return 0, err
 	}
 
-	log.Printf("PID: %d - OBTENER MARCO - Pagina: %d - Marco %d", pid, nroPagina, frame)
+	slog.Debug(fmt.Sprintf("PID: %d - OBTENER MARCO - Pagina: %d - Marco %d", pid, nroPagina, frame))
 
-	// Agrega la entrada a la TLB
-	variables.TLB.AgregarEntrada(nroPagina, frame)
+	if tlb.TLBCpu.EstaHabilitada() {
+		tlb.TLBCpu.AgregarEntrada(nroPagina, frame)
+	}
 
 	return frame*uint(variables.PageSize) + desplazamiento, nil
 }
 
-func ObtenerNumeroDePagina(direccionLogica uint) (nro_pagina uint, desplazamiento uint) {
-	nro_pag := direccionLogica / uint(variables.PageSize)
+func ObtenerNumeroDePagina(direccionLogica uint) (nroPagina uint, desplazamiento uint) {
+	nroPag := direccionLogica / uint(variables.PageSize)
 	desp := direccionLogica % uint(variables.PageSize)
-	return nro_pag, desp
+	return nroPag, desp
 }
 
-func SolicitarDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
-	url := fmt.Sprintf("http://%s:%d/resolverDireccionFisica?PID=%d&direccionLogica=%d",
+func solicitarFrame(pid uint, direccionLogica uint) (uint, error) {
+	url := fmt.Sprintf("http://%s:%d/marco?PID=%d&direccionLogica=%d",
 		variables.CPUConfig.IpMemory,
 		variables.CPUConfig.PortMemory,
 		pid,
@@ -50,7 +52,7 @@ func SolicitarDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
 
 	resp, err := http.Get(url)
 	if err != nil {
-		log.Printf("Error al solicitar resolución de dirección física: %v", err)
+		slog.Error(fmt.Sprintf("Error al solicitar frame a memoria: %v", err))
 		return 0, err
 	}
 	defer resp.Body.Close()
@@ -60,10 +62,10 @@ func SolicitarDireccionFisica(pid uint, direccionLogica uint) (uint, error) {
 		return 0, fmt.Errorf("memoria respondió error: %s", string(body))
 	}
 
-	var direccionFisica uint
-	if err := json.NewDecoder(resp.Body).Decode(&direccionFisica); err != nil {
+	var frame uint
+	if err := json.NewDecoder(resp.Body).Decode(&frame); err != nil {
 		return 0, fmt.Errorf("error al decodificar respuesta: %v", err)
 	}
 
-	return direccionFisica, nil
+	return frame, nil
 }

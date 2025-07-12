@@ -1,16 +1,17 @@
 package handlers
 
 import (
-	"log"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 )
 
 func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
-	log.Printf("Llega a memoria\n")
 	query := r.URL.Query()
 
 	PIDstr := query.Get("PID")
@@ -46,6 +47,8 @@ func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
+
 	tamPagina := variables.MemoryConfig.PageSize
 
 	if dirFisica%tamPagina != 0 {
@@ -62,11 +65,13 @@ func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
 
 	pagina := mem[dirFisica : dirFisica+tamPagina]
 
-	log.Printf("##PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", PID, dirFisica, len(pagina))
+	slog.Info(fmt.Sprintf("##PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", PID, dirFisica, len(pagina)))
 
 	variables.ProcesosMutex.Lock()
 	proceso.Metricas.MemoryReads++
 	variables.ProcesosMutex.Unlock()
 
-	jsonR.RespondWithJSON(w, http.StatusOK, pagina)
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.WriteHeader(http.StatusOK)
+	w.Write(pagina)
 }

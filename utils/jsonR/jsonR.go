@@ -2,13 +2,14 @@ package jsonR
 
 import (
 	"encoding/json"
-	"log"
+	"fmt"
+	"log/slog"
 	"net/http"
 )
 
 func RespondWithError(w http.ResponseWriter, code int, message string) {
 	if code > 499 {
-		log.Printf("Responding with 5XX error: %v", message)
+		slog.Error(fmt.Sprintf("Responding with 5XX error: %v", message))
 	}
 
 	RespondWithJSON(w, code, map[string]string{"error": message})
@@ -17,7 +18,7 @@ func RespondWithError(w http.ResponseWriter, code int, message string) {
 func RespondWithJSON(w http.ResponseWriter, code int, payload interface{}) {
 	dat, err := json.Marshal(payload)
 	if err != nil {
-		log.Printf("Failed to marshal JSON response: %v. Error: %v", payload, err)
+		slog.Error(fmt.Sprintf("Failed to marshal JSON response: %v. Error: %v", payload, err))
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
@@ -26,6 +27,6 @@ func RespondWithJSON(w http.ResponseWriter, code int, payload interface{}) {
 	w.WriteHeader(code)
 	_, err = w.Write(dat)
 	if err != nil {
-		log.Printf("Failed to write JSON response: %v", err)
+		fmt.Errorf("Failed to write JSON response: %v", err)
 	}
 }

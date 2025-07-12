@@ -1,0 +1,14 @@
+{
+  "ip_cpu" : "127.0.0.1",
+  "port_cpu": 8090,
+  "ip_memory": "127.0.0.1",
+  "port_memory": 8002,
+  "ip_kernel": "127.0.0.1",
+  "port_kernel": 8001,
+  "tlb_entries": 256,
+  "tlb_replacement": "FIFO",
+  "cache_entries": 256,
+  "cache_replacement": "CLOCK",
+  "cache_delay": 1,
+  "log_level": "INFO"
+}

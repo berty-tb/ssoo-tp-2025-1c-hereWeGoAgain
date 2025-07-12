@@ -2,7 +2,7 @@ package funciones
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -10,25 +10,37 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
-// cuando un proceso ingresa al estado BLOCKED se inicia un timer
-// si el timer se termina y el proceso sigue en BLOCKED, se lo mueve a SUSP. BLOCKED
-// se debe informar a memoria que el proceso se debe mandar a swap
-// verificar si pueden ingresar procesos nuevos (de NEW o SUSP. READY)
-// en la syscall de IO se inicia el timer
 func IniciarTimerSuspension(pcb *structs.PCB) {
+	pid := pcb.PID
 	tiempoSusp := variables.KernelConfig.SuspensionTime
 	time.Sleep(time.Duration(tiempoSusp) * time.Millisecond)
-	if procesoSigueEnBlocked(pcb) {
-		ok := SolicitarSuspension(pcb.PID)
-		if !ok {
-			log.Printf("Error al solicitar suspensión del proceso %d a memoria", pcb.PID)
-			return
-		}
-		SacarDeBlocked(pcb.PID)
-		SetSuspBlocked(pcb)
-		log.Printf("## (%d) Pasa del estado BLOCKED al estado SUSP. BLOCKED", pcb.PID)
-		PlanificadorLargoPlazo() // Verifica si procesos en NEW o SUSP. READY pueden pasar a READY
+
+	if !procesoSigueEnBlocked(pcb) {
+		return
 	}
+
+	slog.Debug(fmt.Sprintf("## (%d) Tiempo de bloqueo excedido. Solicitando suspensión...", pid))
+
+	if !SolicitarSuspension(pid) {
+		slog.Error(fmt.Sprintf("Error al solicitar suspensión del proceso %d a memoria", pid))
+		return
+	}
+
+	SacarDeBlocked(pid)
+	variables.PCBmutex.Lock()
+	pcbActual := variables.PCBAsociados[pid]
+	variables.PCBmutex.Unlock()
+
+	if pcbActual == nil {
+		slog.Error(fmt.Sprintf("PCB %d no encontrado al suspender", pid))
+		return
+	}
+
+	variables.BloqueoPCB.Lock()
+	SetSuspBlocked(pcbActual)
+	defer variables.BloqueoPCB.Unlock()
+
+	PlanificadorLargoPlazo()
 }
 
 func procesoSigueEnBlocked(pcb *structs.PCB) bool {
@@ -39,27 +51,39 @@ func procesoSigueEnBlocked(pcb *structs.PCB) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
 func SolicitarSuspension(pid uint) bool {
-	url := fmt.Sprintf("http://%s:%d/suspender?pid=%d", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory, pid)
-	resp, err := http.Post(url, "application/json", nil)
+	url := fmt.Sprintf("http://%s:%d/suspender?PID=%d",
+		variables.KernelConfig.IpMemory,
+		variables.KernelConfig.PortMemory,
+		pid,
+	)
+
+	resp, err := http.Get(url)
 	if err != nil {
-		log.Printf("Error al solicitar suspensión a memoria: %v", err)
+		slog.Error(fmt.Sprintf("Error al solicitar suspensión a memoria: %v", err))
 		return false
 	}
 	defer resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+
+	if resp.StatusCode != http.StatusOK {
+		slog.Error(fmt.Sprintf("Memoria respondió con estado %d al suspender PID %d", resp.StatusCode, pid))
+		return false
+	}
+
+	return true
 }
 
 func SacarDeBlocked(pid uint) {
 	ColaBlocked.mu.Lock()
-	defer ColaBlocked.mu.Unlock()
 	for i, p := range ColaBlocked.Items {
 		if p.PID == pid {
 			ColaBlocked.Items = append(ColaBlocked.Items[:i], ColaBlocked.Items[i+1:]...)
 			break
 		}
 	}
+	ColaBlocked.mu.Unlock()
 }

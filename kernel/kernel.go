@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/kernel/syscalls"
 	"log"
 	"net/http"
 	"os"
@@ -10,7 +11,6 @@ import (
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/handlers"
 
-	//"github.com/sisoputnfrba/tp-golang/kernel/syscalls"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/logs"
@@ -18,7 +18,7 @@ import (
 
 func main() {
 
-	logs.ConfigurarLogger("kernel.log")
+	logs.ConfigurarLogger("kernel.log", variables.KernelConfig.LogLevel)
 
 	funciones.VerificarEIniciar()
 
@@ -28,22 +28,18 @@ func main() {
 		log.Fatalf("Error: El tamaño del proceso debe ser un número entero válido. %v", err)
 	}
 	sizeProcesoInicial := uint(sizeProcesoInicialTemp)
-	fmt.Printf("El archivo de pseudocódigo pasado por parámetro es: %s\n", pathProcesoInicial)
-	fmt.Printf("El tamaño del proceso pasado por parámetro es: %d\n", sizeProcesoInicial)
+	fmt.Printf("El archivo de pseudocódigo pasado por parámetro es: %s", pathProcesoInicial)
+	fmt.Printf("El tamaño del proceso pasado por parámetro es: %d", sizeProcesoInicial)
 
 	globals.IniciarConfig("config/kernelConfig.json", &variables.KernelConfig)
 
-	log.Printf("Kernel Config: %v, %v, %v, %v, %v, %v, %v\n",
-		variables.KernelConfig.IpMemory,
-		variables.KernelConfig.PortMemory,
-		variables.KernelConfig.PortKernel,
-		variables.KernelConfig.PortCPU,
-		variables.KernelConfig.LogLevel,
-		variables.KernelConfig.SchedulerAlgorithm,
-		variables.KernelConfig.SuspensionTime,
-	)
+	go func() {
+		<-variables.LargoPlazoIniciado
+		syscalls.InitProc(pathProcesoInicial, uint(sizeProcesoInicialTemp))
+		funciones.PlanificadorLargoPlazo()
+	}()
 
-	//syscalls.InitProc(pathProcesoInicial, sizeProcesoInicial)
+	go funciones.EsperarEnterParaIniciar()
 
 	//===============Rutas================//
 	mux := http.NewServeMux()
@@ -51,15 +47,13 @@ func main() {
 	//===============ENDPOINTS================//
 	mux.HandleFunc("POST /conectarInterfaz", handlers.HandleConexionIO)
 	mux.HandleFunc("POST /finIO", handlers.HandleFinIO)
-	mux.HandleFunc("POST /", handlers.HandleDesconectarIO)
-
+	mux.HandleFunc("POST /desconectarIO", handlers.HandleDesconectarIO)
 	mux.HandleFunc("POST /modificarPC", handlers.HandlerModificarPC)
 	mux.HandleFunc("POST /conectarInterfazCPU", handlers.HandleInterfazCPU)
 	mux.HandleFunc("POST /syscall/IO", handlers.HandlerIO)
 	mux.HandleFunc("POST /syscall/INIT_PROC", handlers.HandlerinitProc)
 	mux.HandleFunc("POST /syscall/DUMP_MEMORY", handlers.HandlerDumpMemory)
 	mux.HandleFunc("POST /syscall/EXIT", handlers.HandlerExit)
-	mux.HandleFunc("POST /printPC", handlers.HandlePrintPC)
 	mux.HandleFunc("POST /respuestaCPU", handlers.RecibirRespuestaCPU())
 
 	err = globals.IniciarServidor(variables.KernelConfig.PortKernel, mux)

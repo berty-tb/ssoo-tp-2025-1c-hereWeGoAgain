@@ -2,17 +2,23 @@ package variables
 
 import (
 	"net/http"
+	"sync"
+	"time"
 
-	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
 var CPUConfig globals.CPU
 
-var CPUClient = http.Client{}
+var CPUClient = http.Client{
+	Timeout: 2 * time.Second,
+}
 
 var IdCpu string
 
-var TLB tlb.TLB
+var PageSize int
 
-var PageSize uint = 64 // Por ahora lo pongo acá, habría que ver donde ubicarlo
+var InicioRafaga time.Time
+var RafagaReal int64
+var ContadorMutex = sync.Mutex{}
+var RafagaMutex = sync.Mutex{}

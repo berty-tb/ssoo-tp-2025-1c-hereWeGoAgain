@@ -2,18 +2,16 @@ package funciones
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
-	"log"
+	"log/slog"
 	"os"
-	"time"
 )
 
 func LeerPseudocodigo(pid uint, path string, memoria map[uint][]string) error {
 	file, err := os.Open(path)
 	if err != nil {
-		fmt.Printf("[ERROR] PID: %d - Error al abrir el archivo %s: %s\n", pid, path, err.Error())
+		slog.Error(fmt.Sprintf("[ERROR] PID: %d - Error al abrir el archivo %s: %s", pid, path, err.Error()))
 		return err
 	}
 	defer file.Close()
@@ -22,8 +20,6 @@ func LeerPseudocodigo(pid uint, path string, memoria map[uint][]string) error {
 	if err != nil {
 		return err
 	}
-
-	fmt.Printf("[DEBUG] PID: %d - Instrucciones cargadas (%d): %v\n", pid, len(instrucciones), instrucciones)
 
 	variables.MemoriaMutex.Lock()
 	memoria[pid] = instrucciones
@@ -41,7 +37,7 @@ func leerInstruccionesDelArchivo(file *os.File) ([]string, error) {
 	}
 
 	if err := scanner.Err(); err != nil {
-		log.Printf("[ERROR] Error al leer el archivo: %s\n", err.Error())
+		slog.Error(fmt.Sprintf("[ERROR] Error al leer el archivo: %s", err.Error()))
 		return nil, err
 	}
 
@@ -56,48 +52,13 @@ func HayMemoriaParaProceso(tamanioProceso uint) bool {
 
 	framesOcupados := variables.BitMap
 	framesNecesarios := (tamanioProceso + frameSize - 1) / frameSize
+
 	libres := uint(0)
 	for _, ocupado := range framesOcupados {
 		if !ocupado {
 			libres++
 		}
 	}
+
 	return libres >= framesNecesarios
-}
-
-func AccesoTablaPaginas(pid uint, direccionLogica uint) (int, error) {
-	variables.ProcesosMutex.RLock()
-	proceso, ok := variables.Procesos[pid]
-	variables.ProcesosMutex.RUnlock()
-	if !ok {
-		return -1, errors.New("proceso no encontrado")
-	}
-
-	indices, _ := TraducirDireccionLogica(direccionLogica)
-	tablaActual := proceso.TablaRaiz
-
-	for nivel, indice := range indices {
-		variables.ProcesosMutex.Lock()
-		proceso.Metricas.AccessToPageTables++
-		variables.ProcesosMutex.Unlock()
-		time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay))
-
-		if indice >= len(tablaActual.Entradas) {
-			return -1, errors.New("índice fuera de rango")
-		}
-		entrada := tablaActual.Entradas[indice]
-		if entrada == nil || !entrada.Presente {
-			return -1, errors.New("página no presente")
-		}
-
-		if nivel < variables.MemoryConfig.NumberOfLevels-1 {
-			tablaActual = entrada.SiguienteNivel
-			if tablaActual == nil {
-				return -1, errors.New("nivel intermedio vacío")
-			}
-		} else {
-			return entrada.NumeroMarco, nil
-		}
-	}
-	return -1, errors.New("acceso a tabla fallido")
 }

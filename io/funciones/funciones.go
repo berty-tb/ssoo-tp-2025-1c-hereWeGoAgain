@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -23,18 +24,18 @@ func AsignarNombreInterfaz(name string) string {
 	return name
 }
 
-func ConectarKernel(name string) {
-	var interfaz = globals.BasicInterfazIO{Name: name, IP: variables.IOConfig.IpIO, Puerto: variables.IOConfig.PortIO}
+func ConectarKernel() {
+	var interfaz = globals.BasicInterfazIO{Name: variables.IOConfig.Name, IP: variables.IOConfig.IpIO, Puerto: variables.IOConfig.PortIO}
 
 	body, err := json.Marshal(interfaz)
 	if err != nil {
-		log.Printf("Error codificando información de IO: %s", err.Error())
+		slog.Error(fmt.Sprintf("Error codificando información de IO: %s", err.Error()))
 		return
 	}
 
 	err = EnviarInterfaz(body)
 	if err != nil {
-		log.Printf("Error enviando información de IO a Kernel. Ip: %s, Puerto: %d", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel)
+		slog.Error(fmt.Sprintf("Error enviando información de IO a Kernel. Ip: %s, Puerto: %d", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel))
 		return
 	}
 }
@@ -57,55 +58,63 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 	err := json.NewDecoder(r.Body).Decode(&peticionIO)
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Error al decodificar la petición")
-		log.Printf("Error: %s", err.Error())
+		slog.Error(fmt.Sprintf("Error: %s", err.Error()))
 		return
 	}
 
-	log.Printf("## PID: <%d> - Inicio de IO - Tiempo: <%d>", peticionIO.PID, peticionIO.Time)
+	slog.Info(fmt.Sprintf("## PID: <%d> - Inicio de IO - Tiempo: <%d>", peticionIO.PID, peticionIO.Time))
 
-	time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
-
-	InformarFinIO(peticionIO.PID)
+	go func() {
+		time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
+		InformarFinIO(peticionIO.PID)
+		slog.Info(fmt.Sprintf("## PID: <%d> - Fin de IO", peticionIO.PID))
+	}()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, "Fin de IO para PID: "+fmt.Sprint(peticionIO.PID))
 }
 
 func InformarFinIO(pid uint) {
 	url := fmt.Sprintf("http://%s:%d/finIO?pid=%v", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel, pid)
-
 	resp, err := http.Post(url, "application/json", nil)
 	if err != nil {
-		log.Printf("Error informando fin de IO a Kernel: %s", err.Error())
+		slog.Error(fmt.Sprintf("Error informando fin de IO a Kernel: %s", err.Error()))
 		return
 	}
 	defer resp.Body.Close()
-	log.Printf("## PID: <%d> - Fin de IO", pid)
 }
 
-func ManejarSenialFin(nameOK string) {
+func ManejarSenialFin() {
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 
 	go func() {
 		sig := <-sigs
-		log.Printf("Señal de finalización recibida (%s). Notificando al Kernel...", sig)
+		slog.Debug(fmt.Sprintf("Señal de finalización recibida (%s). Notificando al Kernel...", sig))
 
-		body, err := json.Marshal(map[string]string{"name": nameOK})
+		body, err := json.Marshal(struct {
+			Name   string `json:"name"`
+			IP     string `json:"ip"`
+			Puerto int    `json:"puerto"`
+		}{
+			Name:   variables.IOConfig.Name,
+			IP:     variables.IOConfig.IpIO,
+			Puerto: variables.IOConfig.PortIO,
+		})
+
 		if err != nil {
-			log.Printf("Error serializando el JSON: %v", err)
+			slog.Error(fmt.Sprintf("Error serializando el JSON: %v", err))
 			os.Exit(1)
 		}
 
-		url := fmt.Sprintf("http://%s:%d/", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel)
+		url := fmt.Sprintf("http://%s:%d/desconectarIO", variables.IOConfig.IpKernel, variables.IOConfig.PortKernel)
 		resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 		if err != nil {
-			log.Printf("Error notificando al Kernel: %v", err)
+			slog.Error(fmt.Sprintf("Error al enviar la solicitud de desconexión al Kernel: %s", err.Error()))
 		} else {
-			log.Printf("Respuesta del Kernel al desconectar IO: %s", resp.Status)
+			slog.Debug(fmt.Sprintf("Respuesta del Kernel al desconectar IO: %s", resp.Status))
 			resp.Body.Close()
 		}
 
-		log.Println("IO finalizando de manera controlada")
 		os.Exit(0)
 	}()
 }

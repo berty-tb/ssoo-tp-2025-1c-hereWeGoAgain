@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io/ioutil"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/cache"
+
 	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
 	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
@@ -26,18 +29,18 @@ func VerificarEIniciar() {
 
 func InitTLB() {
 	if variables.CPUConfig.TlbEntries <= 0 {
-		variables.TLB = tlb.TLB{} // Deshabilitada
+		tlb.TLBCpu = tlb.TLB{} // Deshabilitada
 		return
 	}
 
-	variables.TLB = tlb.TLB{
+	tlb.TLBCpu = tlb.TLB{
 		Capacidad: variables.CPUConfig.TlbEntries,
 		Reemplazo: strings.ToUpper(variables.CPUConfig.TlbReplacement),
 		Entradas:  make([]tlb.EntradaTLB, 0),
 	}
 
-	if variables.TLB.Reemplazo != "FIFO" && variables.TLB.Reemplazo != "LRU" {
-		log.Fatalf("Algoritmo de reemplazo TLB inválido: %s", variables.TLB.Reemplazo)
+	if tlb.TLBCpu.Reemplazo != "FIFO" && tlb.TLBCpu.Reemplazo != "LRU" {
+		log.Fatalf("Algoritmo de reemplazo TLB inválido: %s", tlb.TLBCpu.Reemplazo)
 	}
 }
 
@@ -68,20 +71,19 @@ func ConectarKernel(id string) {
 
 	body, err := json.Marshal(interfaz)
 	if err != nil {
-		log.Printf("Error codificando información de CPU: %s", err.Error())
+		slog.Error(fmt.Sprintf("Error codificando información de CPU: %s", err.Error()))
 		return
 	}
 
 	err = EnviarInterfaz(body)
 	if err != nil {
-		log.Printf("Error enviando información de CPU a Kernel. Ip: %s, Puerto: %d",
-			variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
+		slog.Error(fmt.Sprintf("Error enviando información de CPU a Kernel. Ip: %s, Puerto: %d",
+			variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel))
 		return
 	}
 
 }
 
-// EnviarInterfaz Enviar informacion al kernel
 func EnviarInterfaz(body []byte) error {
 	url := fmt.Sprintf("http://%s:%d/conectarInterfazCPU", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
 
@@ -92,14 +94,13 @@ func EnviarInterfaz(body []byte) error {
 
 	defer resp.Body.Close()
 
-	log.Printf("Respuesta de Kernel: %s", resp.Status)
 	return nil
 }
 
 func EnviarRespuestaAKernel(respuesta globals.RespuestaCPU) error {
 	jsonData, err := json.Marshal(respuesta)
 	if err != nil {
-		log.Printf("Error serializando respuesta CPU: %v", err)
+		slog.Error(fmt.Sprintf("Error serializando respuesta CPU: %v", err))
 		return err
 	}
 
@@ -118,4 +119,28 @@ func EnviarRespuestaAKernel(respuesta globals.RespuestaCPU) error {
 func RecibirInterrupcion(w http.ResponseWriter, r *http.Request) {
 	interrupcion.Set(true)
 	jsonR.RespondWithJSON(w, 200, "Interrupcion recibida correctamente")
+}
+
+func SolicitarPageSize() (int, error) {
+	resp, err := http.Get(fmt.Sprintf("http://%s:%d/tamanoPagina", variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory))
+	if err != nil {
+		return 0, fmt.Errorf("error al solicitar tamaño de página: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("memoria respondió con código %d", resp.StatusCode)
+	}
+
+	body, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		return 0, fmt.Errorf("error leyendo respuesta de memoria: %w", err)
+	}
+
+	var respuesta globals.RespuestaTamanoPagina
+	if err := json.Unmarshal(body, &respuesta); err != nil {
+		return 0, fmt.Errorf("error parseando JSON: %w", err)
+	}
+
+	return respuesta.TamanoPagina, nil
 }

@@ -3,17 +3,16 @@ package cicloInstruccion
 import (
 	"encoding/json"
 	"fmt"
-
-	"log"
-	"net/http"
-	"time"
-
 	"github.com/sisoputnfrba/tp-golang/cpu/cache"
 	"github.com/sisoputnfrba/tp-golang/cpu/funciones"
 	"github.com/sisoputnfrba/tp-golang/cpu/interrupcion"
+	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
+	"log/slog"
+	"net/http"
+	"time"
 )
 
 func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
@@ -24,13 +23,15 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Printf("Recibido PID: %d, PC: %d\n", datos.PID, datos.PC)
+	cache.CacheCPU.PID = datos.PID
+	variables.InicioRafaga = time.Now()
+	tlb.TLBCpu.LimpiarTLB()
+	cache.CacheCPU.LimpiarCache()
 
 	interrupcion.Set(false)
 
-	cache.CacheCPU.PID = datos.PID
-
 	err = CicloDeInstruccion(datos)
+
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, "Error enviando respuesta a Kernel")
 		return
@@ -41,10 +42,6 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 
 func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 	for !interrupcion.Get() {
-		time.Sleep(3000 * time.Millisecond)
-		fmt.Printf("\n---------------------------------------\n")
-		fmt.Printf("ANTES DEL CICLO: PC=%d\n", interfaz.PC)
-
 		instruccion, err := Fetch(interfaz)
 		if err != nil {
 			return fmt.Errorf("error al solicitar instrucción a memoria: %v", http.StatusInternalServerError)
@@ -55,39 +52,50 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 			return fmt.Errorf("error al decodificar la instrucción: %v", http.StatusInternalServerError)
 		}
 
-		var motivo string
-		log.Printf("Instruccion: %v", instruccionDecodificada.Codigo)
-		if instruccionDecodificada.Codigo == "EXIT" {
-			motivo = "EXIT"
-		} else {
-			motivo = "PROXIMA_INSTRUCCION"
-		}
+		slog.Debug(fmt.Sprintf("Instruccion: %v", instruccionDecodificada.Codigo))
 
 		err = Execute(instruccionDecodificada, &interfaz)
 		if err != nil {
 			return fmt.Errorf("error al ejecutar la instrucción: %v", http.StatusInternalServerError)
 		}
 
-		respuesta := globals.RespuestaCPU{
-			PID:    interfaz.PID,
-			PC:     interfaz.PC,
-			Motivo: motivo,
-			CpuId:  variables.IdCpu,
+		var motivo string
+		switch instruccionDecodificada.Codigo {
+		case "EXIT":
+			motivo = "EXIT"
+		case "IO":
+			motivo = "BLOCKED"
+		case "DUMP_MEMORY":
+			motivo = "BLOCKED"
+		default:
+			motivo = "PROXIMA_INSTRUCCION"
 		}
 
+		variables.RafagaMutex.Lock()
+		variables.RafagaReal = time.Since(variables.InicioRafaga).Milliseconds()
+
+		respuesta := globals.RespuestaCPU{
+			PID:        interfaz.PID,
+			PC:         interfaz.PC,
+			Motivo:     motivo,
+			CpuId:      variables.IdCpu,
+			RafagaReal: variables.RafagaReal,
+		}
+		variables.RafagaMutex.Unlock()
 		err = funciones.EnviarRespuestaAKernel(respuesta)
 		if err != nil {
 			return fmt.Errorf("error al enviar la respuesta a Kernel: %v", http.StatusInternalServerError)
+		}
+
+		if motivo == "BLOCKED" || motivo == "EXIT" {
+			break
 		}
 
 		err = CheckInterrupt(interfaz)
 		if err != nil {
 			return fmt.Errorf("error al hacer el check interrupt: %v", http.StatusInternalServerError)
 		}
-		fmt.Printf("Ciclo de instrucción cumplido\n")
-		fmt.Printf("FINAL DEL CICLO: PC = %d\n", interfaz.PC)
 	}
-	variables.TLB.LimpiarTLB()
-	cache.CacheCPU.LimpiarCache()
+
 	return nil
 }

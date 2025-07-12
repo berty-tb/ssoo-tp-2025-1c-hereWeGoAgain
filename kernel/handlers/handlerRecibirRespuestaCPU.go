@@ -2,10 +2,11 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
-	"log"
+	"log/slog"
 	"net/http"
 )
 
@@ -19,8 +20,8 @@ func RecibirRespuestaCPU() func(w http.ResponseWriter, r *http.Request) {
 			jsonR.RespondWithError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		log.Printf("Respuesta recibida: %+v", answer)
-		log.Printf("Motivo: %s", answer.Motivo)
+		slog.Debug(fmt.Sprintf("Respuesta recibida: %+v", answer))
+		slog.Debug(fmt.Sprintf("Motivo: %s", answer.Motivo))
 
 		funciones.ProcesarMotivoDevolucion(answer)
 		jsonR.RespondWithJSON(w, http.StatusOK, answer)

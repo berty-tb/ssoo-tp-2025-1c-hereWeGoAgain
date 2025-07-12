@@ -1,20 +1,22 @@
 package tlb
 
 import (
-	"slices"
 	"time"
 )
 
+var TLBCpu TLB
+
 type EntradaTLB struct {
-	Pagina       uint
-	Frame        uint
-	UltimoAcceso time.Time // Para LRU
+	Pagina         uint
+	Frame          uint
+	UltimoAcceso   time.Time
+	TiempoCreacion time.Time
 }
 
 type TLB struct {
 	Entradas  []EntradaTLB
 	Capacidad int
-	Reemplazo string // FIFO o LRU
+	Reemplazo string
 }
 
 type RespuestaTLB bool
@@ -28,14 +30,11 @@ func (t *TLB) EstaHabilitada() bool {
 	return t.Capacidad > 0
 }
 
-// ============ AGREGAR ENTRADA ============ //
-
 func (t *TLB) AgregarEntrada(pagina, frame uint) {
 	if !t.EstaHabilitada() {
-		return // TLB está deshabilitada, no se agrega la entrada
+		return
 	}
 
-	// Si la entrada ya existe (no se si hace falta, pero lo dejo por si acaso)
 	for i, entrada := range t.Entradas {
 		if entrada.Pagina == pagina {
 			t.Entradas[i].UltimoAcceso = time.Now()
@@ -43,36 +42,49 @@ func (t *TLB) AgregarEntrada(pagina, frame uint) {
 		}
 	}
 
-	// Si la entrada no existe, se verifica la capacidad y se agrega la nueva entrada
-	if len(t.Entradas) >= t.Capacidad {
-		t.eliminarEntrada()
+	nuevaEntrada := EntradaTLB{
+		Pagina:         pagina,
+		Frame:          frame,
+		UltimoAcceso:   time.Now(),
+		TiempoCreacion: time.Now(),
 	}
 
-	t.Entradas = append(t.Entradas, EntradaTLB{
-		Pagina:       pagina,
-		Frame:        frame,
-		UltimoAcceso: time.Now(),
-	})
+	if len(t.Entradas) < t.Capacidad {
+		t.Entradas = append(t.Entradas, nuevaEntrada)
+	} else {
+		indice := t.eliminarEntrada()
+		t.Entradas[indice] = nuevaEntrada
+	}
 }
 
-func (t *TLB) eliminarEntrada() {
+func (t *TLB) eliminarEntrada() int {
+	var indiceEliminado int
+
 	switch t.Reemplazo {
 	case "FIFO":
-		t.Entradas = t.Entradas[1:] // eliminar el primero
+		indiceMasAntiguo := 0
+		masAntiguo := t.Entradas[0].TiempoCreacion
+		for i, e := range t.Entradas {
+			if e.TiempoCreacion.Before(masAntiguo) {
+				indiceMasAntiguo = i
+				masAntiguo = e.TiempoCreacion
+			}
+		}
+		indiceEliminado = indiceMasAntiguo
+
 	case "LRU":
 		indiceMasViejo := 0
 		masViejo := t.Entradas[0].UltimoAcceso
-		for i, e := range t.Entradas { // buscar el que fue accedido hace más tiempo
+		for i, e := range t.Entradas {
 			if e.UltimoAcceso.Before(masViejo) {
 				indiceMasViejo = i
 				masViejo = e.UltimoAcceso
 			}
 		}
-		t.Entradas = slices.Delete(t.Entradas, indiceMasViejo, indiceMasViejo+1)
+		indiceEliminado = indiceMasViejo
 	}
+	return indiceEliminado
 }
-
-// ============ BUSCAR ENTRADA ============ //
 
 func (t *TLB) BuscarEntrada(pagina uint) (uint, RespuestaTLB) {
 	if !t.EstaHabilitada() {
@@ -81,14 +93,12 @@ func (t *TLB) BuscarEntrada(pagina uint) (uint, RespuestaTLB) {
 
 	for i := range t.Entradas {
 		if t.Entradas[i].Pagina == pagina {
-			t.Entradas[i].UltimoAcceso = time.Now() // Actualizar el tiempo de acceso
+			t.Entradas[i].UltimoAcceso = time.Now()
 			return t.Entradas[i].Frame, TLBHit
 		}
 	}
-	return 0, TLBMiss // No se encontró la entrada
+	return 0, TLBMiss
 }
-
-// ============ LIMPIAR TLB ============ //
 
 func (t *TLB) LimpiarTLB() {
 	if !t.EstaHabilitada() {

@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -14,25 +16,22 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (ok boo
 	url := fmt.Sprintf("http://%s:%d/process", variables.KernelConfig.IpMemory, variables.KernelConfig.PortMemory)
 
 	requestBody := map[string]interface{}{
-		"PID":     pid,
-		"Path":    pathProceso,
-		"Tamanio": tamanioProceso,
+		"PID":  pid,
+		"Path": pathProceso,
+		"Size": tamanioProceso,
 	}
 
-	// Convertir el cuerpo a JSON
 	jsonBody, err := json.Marshal(requestBody)
 	if err != nil {
 		log.Fatalf("Error al codificar el cuerpo de la solicitud: %v", err)
 	}
 
-	// Crear la solicitud HTTP
 	req, err := http.NewRequest("PUT", url, bytes.NewBuffer(jsonBody))
 	if err != nil {
 		log.Fatalf("Error al crear la solicitud HTTP: %v", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	// Enviar la solicitud
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -40,7 +39,6 @@ func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (ok boo
 	}
 	defer resp.Body.Close()
 
-	// Leer la respuesta
 	if resp.StatusCode == http.StatusOK {
 		return true
 	} else {
@@ -66,20 +64,39 @@ func FinalizarEnMemoria(pid uint) (error bool) {
 }
 
 func LoggearMetricasDeEstado(pid uint) {
-	for _, pcb := range variables.PCBAsociados {
-		if pcb.PID == pid {
-			log.Printf("## PID: %d - Métricas - NEW: %d; READY: %d; EXEC: %d; BLOCKED: %d; SUSP. READY: %d; SUSP. BLOCKED: %d; EXIT: %d",
-				pcb.PID,
-				pcb.ME.TimesNew,
-				pcb.ME.TimesReady,
-				pcb.ME.TimesExec,
-				pcb.ME.TimesBlocked,
-				pcb.ME.TimesSuspReady,
-				pcb.ME.TimesSuspBlocked,
-				pcb.ME.TimesExit,
-			)
-			return
+	variables.PCBmutex.Lock()
+	defer variables.PCBmutex.Unlock()
+	pcb, ok := variables.PCBAsociados[pid]
+	if !ok {
+		slog.Error(fmt.Sprintf("No se encontró un proceso activo con PID: %d", pid))
+		return
+	}
+	slog.Info(fmt.Sprintf("## (%d) - Métricas de estado: NEW (%d) (%.2f ms), READY (%d) (%.2f ms), EXEC (%d) (%.2f ms), BLOCKED (%d) (%.2f ms), SUSP. READY (%d) (%.2f ms), SUSP. BLOCKED (%d) (%.2f ms), EXIT (%d) (%.2f ms)",
+		pcb.PID,
+		pcb.ME.TimesNew, pcb.MT.TimeSpentNew,
+		pcb.ME.TimesReady, pcb.MT.TimeSpentReady,
+		pcb.ME.TimesExec, pcb.MT.TimeSpentExec,
+		pcb.ME.TimesBlocked, pcb.MT.TimeSpentBlocked,
+		pcb.ME.TimesSuspReady, pcb.MT.TimeSpentSuspReady,
+		pcb.ME.TimesSuspBlocked, pcb.MT.TimeSpentSuspBlocked,
+		pcb.ME.TimesExit, pcb.MT.TimeSpentExit,
+	))
+}
+
+func AlgoritmoColaReady() func(a, b *structs.PCB) bool {
+	if variables.KernelConfig.SchedulerAlgorithm == "SJF" {
+		return SJFCompare
+	}
+	return FIFOCompare
+}
+
+func ObtenerIDCPU(procesoBuscado *structs.PCB) (string, bool) {
+	variables.ProcEjecMutex.Lock()
+	defer variables.ProcEjecMutex.Unlock()
+	for idCPU, proceso := range variables.ProcesosEnEjecucion {
+		if proceso == procesoBuscado {
+			return idCPU, true
 		}
 	}
-	log.Printf("No se encontró un proceso activo con PID: %d", pid)
+	return "", false
 }

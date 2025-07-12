@@ -1,15 +1,13 @@
 package globals
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 	"log"
 	"net/http"
 	"os"
 	"strconv"
-
-	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
 type Kernel struct {
@@ -26,6 +24,7 @@ type Kernel struct {
 }
 
 type IO struct {
+	Name       string `json:"name"`
 	IpKernel   string `json:"ip_kernel"`
 	PortKernel int    `json:"port_kernel"`
 	IpIO       string `json:"ip_io"`
@@ -64,11 +63,18 @@ type Memory struct {
 type Message struct {
 	Mensaje string `json:"mensaje"`
 }
-type InterfazIO struct {
-	BasicInterfazIO
-	Libre       bool             `json:"Libre"`
-	ProcesoEnIO *structs.PCB     `json:"ProcesoEnIO"`
-	Cola        []*EntradaColaIO `json:"Cola"`
+type InstanciaIO struct {
+	IP          string
+	Puerto      int
+	Libre       bool
+	Conectada   bool
+	ProcesoEnIO *structs.PCB
+}
+
+type RecursoIO struct {
+	Nombre     string
+	Cola       []*EntradaColaIO
+	Instancias []*InstanciaIO
 }
 
 type EntradaColaIO struct {
@@ -174,11 +180,15 @@ type Frame struct {
 }
 
 type RespuestaCPU struct {
-	PID        uint    `json:"pid"`
-	PC         uint    `json:"pc"`
-	Motivo     string  `json:"motivo"`
-	CpuId      string  `json:"cpu_id"`
-	RafagaReal float64 `json:"rafaga_real"`
+	PID        uint   `json:"pid"`
+	PC         uint   `json:"pc"`
+	Motivo     string `json:"motivo"`
+	CpuId      string `json:"cpu_id"`
+	RafagaReal int64  `json:"rafaga_real"`
+}
+
+type RespuestaTamanoPagina struct {
+	TamanoPagina int `json:"tamanoPagina"`
 }
 
 // DecoderConfig /*============Configs.json============*/
@@ -224,45 +234,6 @@ func IniciarServidor(puerto int, mux *http.ServeMux) error {
 	}
 
 	return nil
-}
-
-// EnviarMensaje /*============Enviar mensaje al servidor============*/
-func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
-	mensaje := Message{Mensaje: mensajeTxt}
-	body, err := json.Marshal(mensaje) //Convertir una estructura de Go en una secuencia de bytes JSON
-	if err != nil {
-		log.Printf("error codificando mensaje: %s", err.Error())
-	}
-
-	url := fmt.Sprintf("http://%s:%d/message", ip, puerto)
-
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
-	if err != nil {
-		log.Printf("error enviando mensaje a ip:%s puerto:%d", ip, puerto)
-	}
-
-	log.Printf("respuesta del servidor: %s", resp.Status)
-}
-
-// RecibirMensaje /*============Recibir mensaje de cliente============*/
-func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
-	decoder := json.NewDecoder(r.Body)
-
-	var mensaje Message
-
-	err := decoder.Decode(&mensaje)
-	if err != nil {
-		log.Printf("Error al decodificar mensaje: %s\n", err.Error())
-		w.WriteHeader(http.StatusBadRequest)
-		w.Write([]byte("Error al decodificar mensaje"))
-		return
-	}
-
-	log.Println("Me llego un mensaje de un cliente")
-	log.Printf("%+v\n", mensaje)
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("ok"))
 }
 
 // ArchivoExiste /*============Verificar si un archivo existe en tal ruta============*/

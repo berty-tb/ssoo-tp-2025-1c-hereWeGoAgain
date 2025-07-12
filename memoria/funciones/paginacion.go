@@ -8,7 +8,7 @@ import (
 )
 
 func CrearTablasParaProceso(pid uint) error {
-	tablaRaiz := CrearTabla() // Crea una tabla vacía
+	tablaRaiz := CrearTabla()
 
 	variables.ProcesosMutex.Lock()
 	variables.Procesos[pid] = &globals.Proceso{
@@ -146,13 +146,11 @@ func SuspenderPagina(pid uint, nroPagina uint, entrada *globals.EntradaTablaPagi
 		return fmt.Errorf("marco %d fuera de rango", marco)
 	}
 
-	if entrada.Modificado {
-		contenido := make([]byte, pageSize)
-		copy(contenido, variables.UserMemory.Memory[inicio:fin])
-		err := EscribirPaginaASwap(pid, nroPagina, contenido)
-		if err != nil {
-			return fmt.Errorf("error escribiendo página %d en SWAP: %v", nroPagina, err)
-		}
+	contenido := make([]byte, pageSize)
+	copy(contenido, variables.UserMemory.Memory[inicio:fin])
+	err := EscribirPaginaASwap(pid, nroPagina, contenido)
+	if err != nil {
+		return fmt.Errorf("error escribiendo página %d en SWAP: %v", nroPagina, err)
 	}
 
 	LiberarMarco(marco)

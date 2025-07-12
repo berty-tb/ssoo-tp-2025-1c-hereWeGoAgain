@@ -2,8 +2,9 @@ package instructionHandlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -31,35 +32,42 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 
 	nroPagina, desplazamiento := mmu.ObtenerNumeroDePagina(uint(direccionLog))
 
-	contenido, rta := cache.CacheCPU.LeerEntrada(nroPagina, desplazamiento, uint(tamanio))
+	var valorLeido []byte
+	var direccionFisica uint
+	if cache.CacheCPU.EstaHabilitada() {
+		valorLeido, err = cache.CacheCPU.LeerEntrada(nroPagina, desplazamiento, uint(tamanio))
+		if errors.Is(err, cache.ErrEntradaAusenteEnCache) {
+			direccionFisica, err = mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
+			if err != nil {
+				return fmt.Errorf("error traduciendo dirección lógica: %v", err)
+			}
 
-	// contenidoEnBytes, err := base64.StdEncoding.DecodeString(string(contenido))
-	if err != nil {
-		return err
-	}
+			valorLeido, err = enviarSolicitudDeLectura(interfazProceso.PID, direccionFisica, uint(tamanio))
+			if err != nil {
+				return fmt.Errorf("error leyendo memoria: %v", err)
+			}
 
-	if err != nil {
-		return fmt.Errorf("error al decodificar base64: %w", err)
-	}
-	if rta == cache.CacheMiss {
+			err = cache.CacheCPU.ActualizarEntradaCompleta(nroPagina, direccionFisica-desplazamiento)
+			if err != nil {
+				return fmt.Errorf("error actualizando entrada de caché: %v", err)
+			}
 
-		direccionFisica, err := mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
+		}
+		slog.Debug(fmt.Sprintf("PID: %d - Acción: LEER CACHE - Pagina: %d - Valor: %s", interfazProceso.PID, nroPagina, valorLeido))
+	} else {
+		direccionFisica, err = mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
 		if err != nil {
 			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
 		}
 
-		valorLeido, err := enviarSolicitudDeLectura(interfazProceso.PID, direccionFisica, uint(tamanio))
+		valorLeido, err = enviarSolicitudDeLectura(interfazProceso.PID, direccionFisica, uint(tamanio))
 		if err != nil {
-			return fmt.Errorf("error escribiendo en memoria: %v", err)
+			return fmt.Errorf("error leyendo memoria: %v", err)
 		}
-
-		log.Printf("PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, string(valorLeido))
-	} else {
-		log.Printf("PID: %d - Acción: LEER CACHE - Pagina: %d - Valor: %s", interfazProceso.PID, nroPagina, contenido)
+		slog.Info(fmt.Sprintf("PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, string(valorLeido)))
 	}
 
 	(*interfazProceso).PC += 1
-
 	return nil
 }
 
@@ -68,13 +76,13 @@ func enviarSolicitudDeLectura(PID uint, direccionFisica uint, tamanio uint) ([]b
 
 	resp, err := http.Get(url)
 	if err != nil {
-		log.Printf("Error enviando solicitud de lectura: %v", err)
+		slog.Error(fmt.Sprintf("Error enviando solicitud de lectura: %v", err))
 		return nil, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("Error en la respuesta de lectura: %s", resp.Status)
+		slog.Error(fmt.Sprintf("Error en la respuesta de lectura: %s", resp.Status))
 		return nil, fmt.Errorf("error en la respuesta de lectura: %s", resp.Status)
 	}
 
@@ -83,7 +91,7 @@ func enviarSolicitudDeLectura(PID uint, direccionFisica uint, tamanio uint) ([]b
 	}
 	errDecodificacion := json.NewDecoder(resp.Body).Decode(&respuesta)
 	if errDecodificacion != nil {
-		log.Printf("Error decodificando la respuesta JSON: %v", err)
+		slog.Error(fmt.Sprintf("Error decodificando la respuesta JSON: %v", err))
 		return nil, err
 	}
 

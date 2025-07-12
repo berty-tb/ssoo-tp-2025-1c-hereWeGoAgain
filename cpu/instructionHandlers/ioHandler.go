@@ -3,7 +3,7 @@ package instructionHandlers
 import (
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -23,11 +23,15 @@ func IOHandler(cpu *globals.CPU, proceso *globals.InterfazProceso, args []string
 		return fmt.Errorf("tiempo inválido para syscall IO: %w", err)
 	}
 
-	if err := realizarSyscallIO(dispositivo, tiempo, *proceso); err != nil {
-		return fmt.Errorf("fallo al realizar syscall IO: %w", err)
-	}
+	procesoCopia := *proceso
+	go func(p globals.InterfazProceso) {
+		err := realizarSyscallIO(dispositivo, tiempo, p)
+		if err != nil {
+			slog.Error(fmt.Sprintf("Error al realizar syscall IO: %v", err))
+		}
+	}(procesoCopia)
 
-	(*proceso).PC += 1
+	proceso.PC += 1
 
 	return nil
 }
@@ -40,7 +44,6 @@ func parsearTiempo(valor string) (uint, error) {
 	return uint(tiempo), nil
 }
 
-// realizarSyscallIO construye y envía la solicitud HTTP de syscall IO al Kernel.
 func realizarSyscallIO(dispositivo string, tiempo uint, proceso globals.InterfazProceso) error {
 	url := fmt.Sprintf(
 		"http://%s:%d/syscall/IO?dispositivo=%s&tiempo=%d&PID=%d",
@@ -53,13 +56,13 @@ func realizarSyscallIO(dispositivo string, tiempo uint, proceso globals.Interfaz
 
 	resp, err := http.Post(url, "", nil)
 	if err != nil {
-		log.Printf("Error al enviar solicitud IO al kernel: %v", err)
+		slog.Error(fmt.Sprintf("Error al enviar solicitud IO al kernel: %v", err))
 		return err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("Kernel respondió con error en syscall IO: %s", resp.Status)
+		slog.Error(fmt.Sprintf("Kernel respondió con error en syscall IO: %s", resp.Status))
 		return fmt.Errorf("respuesta no exitosa del kernel: %s", resp.Status)
 	}
 

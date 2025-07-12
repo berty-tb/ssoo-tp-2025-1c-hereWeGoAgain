@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
-	"log"
+	"log/slog"
 	"net/http"
 )
 
@@ -26,13 +26,13 @@ func realizarSyscallExit(pid uint) error {
 
 	resp, err := http.Post(url, "application/json", nil)
 	if err != nil {
-		log.Printf("Error al enviar solicitud EXIT al kernel: %v", err)
+		slog.Error(fmt.Sprintf("Error al enviar solicitud EXIT al kernel: %v", err))
 		return err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("Kernel respondió con error en syscall EXIT: %s", resp.Status)
+		slog.Error(fmt.Sprintf("Kernel respondió con error en syscall EXIT: %s", resp.Status))
 		return fmt.Errorf("respuesta no exitosa del kernel: %s", resp.Status)
 	}
 

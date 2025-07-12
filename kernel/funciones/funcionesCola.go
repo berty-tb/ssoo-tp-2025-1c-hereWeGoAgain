@@ -1,8 +1,10 @@
 package funciones
 
 import (
-	"log"
+	"fmt"
+	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
@@ -22,16 +24,21 @@ type ProcesoQueue struct {
 
 func FIFOCompare(a, b *structs.PCB) bool { return false }
 
-// SJFCompare TODO: Implementar SJFCompare
 func SJFCompare(a, b *structs.PCB) bool { // ver?
 	return a.EstimacionRafaga < b.EstimacionRafaga
 }
 
+func PMCPCompare(a, b *structs.PCB) bool {
+	sizeProcA := variables.ProcesoAsociados[a.PID].Size
+	sizeProcB := variables.ProcesoAsociados[b.PID].Size
+
+	return sizeProcA < sizeProcB
+}
+
 var ColaNew = &ProcesoQueue{}
-var ColaReady = &PCBQueue{Compare: FIFOCompare}
+var ColaReady = &PCBQueue{Compare: AlgoritmoColaReady()}
 var ColaBlocked = &PCBQueue{}
-var ColaExit = &PCBQueue{}
-var ColaSuspReady = &PCBQueue{Compare: FIFOCompare}
+var ColaSuspReady = &ProcesoQueue{}
 var ColaSuspBlocked = &PCBQueue{}
 
 func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
@@ -51,8 +58,6 @@ func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
 }
 
 func (q *PCBQueue) Dequeue() (*structs.PCB, bool) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
 	if len(q.Items) == 0 {
 		return nil, false
 	}
@@ -68,14 +73,10 @@ func (q *PCBQueue) Len() int {
 }
 
 func (q *ProcesoQueue) Enqueue(proc *structs.Proceso) {
-	q.Mu.Lock()
-	defer q.Mu.Unlock()
 	q.Items = append(q.Items, proc) // FIFO puro
 }
 
 func (q *ProcesoQueue) Dequeue() (*structs.Proceso, bool) {
-	q.Mu.Lock()
-	defer q.Mu.Unlock()
 	if len(q.Items) == 0 {
 		return nil, false
 	}
@@ -90,58 +91,185 @@ func (q *ProcesoQueue) Len() int {
 	return len(q.Items)
 }
 
-func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
+func SacarDeColaPorPID(q *PCBQueue, pid uint) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
+	nueva := q.Items[:0]
+	for _, pcb := range q.Items {
+		if pcb.PID != pid {
+			nueva = append(nueva, pcb)
+		}
+	}
+	q.Items = nueva
+}
+
+func SacarDeColaProcesoPorPID(q *ProcesoQueue, pid uint) {
+	q.Mu.Lock()
+	defer q.Mu.Unlock()
+	nueva := q.Items[:0]
+	for _, proc := range q.Items {
+		if proc.PCB.PID != pid {
+			nueva = append(nueva, proc)
+		}
+	}
+	q.Items = nueva
+}
+
+func EliminarDeTodasLasColas(pid uint) {
+	SacarDeColaPorPID(ColaReady, pid)
+	SacarDeColaPorPID(ColaBlocked, pid)
+	SacarDeColaPorPID(ColaSuspBlocked, pid)
+	SacarDeColaProcesoPorPID(ColaSuspReady, pid)
+	SacarDeColaProcesoPorPID(ColaNew, pid)
+}
+
+func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
 	if len(q.Items) == 0 {
 		return nil, false
 	}
 	var menor *structs.PCB
 	var idxMenor int
+	variables.SJFmutex.Lock()
 	for idx, pcb := range q.Items {
 		if menor == nil || pcb.EstimacionRafaga < menor.EstimacionRafaga {
 			menor = pcb
 			idxMenor = idx
 		}
 	}
+	variables.SJFmutex.Unlock()
 	q.Items = append(q.Items[:idxMenor], q.Items[idxMenor+1:]...)
 	return menor, true
 }
 
-// SetNew TODO
-// pcb.MT.TimeSpentNew = ... ??? como manejamos esto?
+func ActualizarTiempoEstado(pcb *structs.PCB) {
+	now := time.Now().UnixNano() // timestamp actual
+	variables.PCBmutex.Lock()
+	defer variables.PCBmutex.Unlock()
+	if pcb.UltimoCambioEstado != 0 {
+		result := float32(now-pcb.UltimoCambioEstado) / 1e6 // nanosegundos a milisegundos
+		switch pcb.EstadoActual {
+		case "NEW":
+			pcb.MT.TimeSpentNew += result
+		case "READY":
+			pcb.MT.TimeSpentReady += result
+		case "EXEC":
+			pcb.MT.TimeSpentExec += result
+		case "BLOCKED":
+			pcb.MT.TimeSpentBlocked += result
+		case "SUSP_READY":
+			pcb.MT.TimeSpentSuspReady += result
+		case "SUSP_BLOCKED":
+			pcb.MT.TimeSpentSuspBlocked += result
+		case "EXIT":
+			pcb.MT.TimeSpentExit += result
+		}
+	}
+	pcb.UltimoCambioEstado = now
+}
+
 func SetNew(proceso structs.Proceso) {
+	variables.MetricasMutex.Lock()
+	pcb := proceso.PCB
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = "NEW"
+	pcb.UltimoCambioEstado = time.Now().UnixNano()
+	variables.MetricasMutex.Unlock()
 	proceso.PCB.ME.TimesNew++
-	log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
+	slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID))
 }
 
 func SetReady(pcb *structs.PCB) {
-	ColaReady.Enqueue(pcb)
+	estadoAnterior := pcb.EstadoActual
+	variables.MetricasMutex.Lock()
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = "READY"
 	pcb.ME.TimesReady++
+	pcb.UltimoCambioEstado = time.Now().UnixNano()
+	variables.MetricasMutex.Unlock()
+
+	ColaReady.Enqueue(pcb)
 
 	if variables.KernelConfig.SchedulerAlgorithm == "SRT" {
-		desalojoSRT(pcb)
+		if len(ObtenerCPUsLibres()) == 0 {
+			DesalojoSRT(pcb)
+		}
 	}
 
-	EnviarAExec()
+	go EnviarAExec()
+	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
 }
 
 func SetBlocked(pcb *structs.PCB) {
+	estadoAnterior := pcb.EstadoActual
+	variables.ProcEjecMutex.Lock()
+	for cpuID, p := range variables.ProcesosEnEjecucion {
+		if p != nil && p.PID == pcb.PID {
+			delete(variables.ProcesosEnEjecucion, cpuID)
+			slog.Debug(fmt.Sprintf("Proceso %d eliminado de CPU %s (pasó a BLOCKED)", pcb.PID, cpuID))
+			break
+		}
+	}
+	variables.ProcEjecMutex.Unlock()
+	ColaBlocked.mu.Lock()
 	ColaBlocked.Items = append(ColaBlocked.Items, pcb)
+	ColaBlocked.mu.Unlock()
+	variables.MetricasMutex.Lock()
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = "BLOCKED"
 	pcb.ME.TimesBlocked++
+	pcb.UltimoCambioEstado = time.Now().UnixNano()
+	variables.MetricasMutex.Unlock()
+	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
 }
 
 func SetSuspBlocked(pcb *structs.PCB) {
+	estadoAnterior := pcb.EstadoActual
 	ColaSuspBlocked.Items = append(ColaSuspBlocked.Items, pcb)
+	variables.MetricasMutex.Lock()
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = "SUSP_BLOCKED"
 	pcb.ME.TimesSuspBlocked++
+	pcb.UltimoCambioEstado = time.Now().UnixNano()
+	variables.MetricasMutex.Unlock()
+	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
 }
 
 func SetSuspReady(pcb *structs.PCB) {
-	ColaSuspReady.Items = append(ColaSuspReady.Items, pcb)
+	estadoAnterior := pcb.EstadoActual
+	variables.ProcAsociadosMutex.Lock()
+	proc := variables.ProcesoAsociados[pcb.PID]
+	variables.ProcAsociadosMutex.Unlock()
+	InsertarPorAlgoritmoLP(&proc, ColaSuspReady)
+	variables.MetricasMutex.Lock()
+	ActualizarTiempoEstado(pcb)
+	pcb.EstadoActual = "SUSP_READY"
 	pcb.ME.TimesSuspReady++
+	pcb.UltimoCambioEstado = time.Now().UnixNano()
+	variables.MetricasMutex.Unlock()
+	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
 }
 
-func SetExit(pcb *structs.PCB) {
-	ColaExit.Items = append(ColaExit.Items, pcb)
-	pcb.ME.TimesExit++
+func EstaSuspendido(pcb *structs.PCB) bool {
+	if estaEnCola(ColaSuspBlocked, pcb) {
+		return true
+	}
+	return estaEnColaProc(ColaSuspReady, pcb)
+}
+
+func estaEnCola(q *PCBQueue, pcb *structs.PCB) bool {
+	for _, p := range q.Items {
+		if p.PID == pcb.PID {
+			return true
+		}
+	}
+	return false
+}
+
+func estaEnColaProc(q *ProcesoQueue, pcb *structs.PCB) bool {
+	for _, p := range q.Items {
+		if p.PCB.PID == pcb.PID {
+			return true
+		}
+	}
+	return false
 }
