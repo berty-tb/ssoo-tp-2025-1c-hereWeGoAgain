@@ -3,7 +3,7 @@ package instructionHandlers
 import (
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -27,7 +27,7 @@ func IOHandler(cpu *globals.CPU, proceso *globals.InterfazProceso, args []string
 	go func(p globals.InterfazProceso) {
 		err := realizarSyscallIO(dispositivo, tiempo, p)
 		if err != nil {
-			log.Printf("Error al realizar syscall IO: %v", err)
+			slog.Error(fmt.Sprintf("Error al realizar syscall IO: %v", err))
 		}
 	}(procesoCopia)
 
@@ -56,13 +56,13 @@ func realizarSyscallIO(dispositivo string, tiempo uint, proceso globals.Interfaz
 
 	resp, err := http.Post(url, "", nil)
 	if err != nil {
-		log.Printf("Error al enviar solicitud IO al kernel: %v", err)
+		slog.Error(fmt.Sprintf("Error al enviar solicitud IO al kernel: %v", err))
 		return err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("Kernel respondió con error en syscall IO: %s", resp.Status)
+		slog.Error(fmt.Sprintf("Kernel respondió con error en syscall IO: %s", resp.Status))
 		return fmt.Errorf("respuesta no exitosa del kernel: %s", resp.Status)
 	}
 

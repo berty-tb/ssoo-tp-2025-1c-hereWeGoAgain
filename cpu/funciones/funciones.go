@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
@@ -70,20 +71,19 @@ func ConectarKernel(id string) {
 
 	body, err := json.Marshal(interfaz)
 	if err != nil {
-		log.Printf("Error codificando información de CPU: %s", err.Error())
+		slog.Error(fmt.Sprintf("Error codificando información de CPU: %s", err.Error()))
 		return
 	}
 
 	err = EnviarInterfaz(body)
 	if err != nil {
-		log.Printf("Error enviando información de CPU a Kernel. Ip: %s, Puerto: %d",
-			variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
+		slog.Error(fmt.Sprintf("Error enviando información de CPU a Kernel. Ip: %s, Puerto: %d",
+			variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel))
 		return
 	}
 
 }
 
-// EnviarInterfaz Enviar informacion al kernel
 func EnviarInterfaz(body []byte) error {
 	url := fmt.Sprintf("http://%s:%d/conectarInterfazCPU", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel)
 
@@ -94,14 +94,13 @@ func EnviarInterfaz(body []byte) error {
 
 	defer resp.Body.Close()
 
-	log.Printf("Respuesta de Kernel: %s", resp.Status)
 	return nil
 }
 
 func EnviarRespuestaAKernel(respuesta globals.RespuestaCPU) error {
 	jsonData, err := json.Marshal(respuesta)
 	if err != nil {
-		log.Printf("Error serializando respuesta CPU: %v", err)
+		slog.Error(fmt.Sprintf("Error serializando respuesta CPU: %v", err))
 		return err
 	}
 
@@ -123,7 +122,7 @@ func RecibirInterrupcion(w http.ResponseWriter, r *http.Request) {
 }
 
 func SolicitarPageSize() (int, error) {
-	resp, err := http.Get(fmt.Sprintf("http:/tamanoPagina"))
+	resp, err := http.Get(fmt.Sprintf("http://%s:%d/tamanoPagina", variables.CPUConfig.IpMemory, variables.CPUConfig.PortMemory))
 	if err != nil {
 		return 0, fmt.Errorf("error al solicitar tamaño de página: %w", err)
 	}

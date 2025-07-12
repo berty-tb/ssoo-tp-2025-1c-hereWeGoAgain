@@ -2,10 +2,11 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
-	"log"
+	"log/slog"
 	"net/http"
 	"sync"
 )
@@ -29,7 +30,7 @@ func HandleInterfazCPU(w http.ResponseWriter, r *http.Request) {
 	variables.CPUmutexes[cpuID] = &sync.Mutex{}
 	variables.CPUPoolMutex.Unlock()
 
-	log.Printf("Kernel - CPU `%s` conectada desde IP: %s, Puerto: %d", interfaz.ID, interfaz.IP, interfaz.Puerto)
+	slog.Info(fmt.Sprintf("Kernel - CPU `%s` conectada desde IP: %s, Puerto: %d", interfaz.ID, interfaz.IP, interfaz.Puerto))
 
 	jsonR.RespondWithJSON(w, 200, "CPU conectada")
 }

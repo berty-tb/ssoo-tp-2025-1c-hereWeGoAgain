@@ -2,8 +2,9 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
-	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
@@ -34,7 +35,6 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 	if !existe {
 		variables.IoMutex.Unlock()
 		jsonR.RespondWithError(w, http.StatusNotFound, "No existe ese recurso IO")
-		log.Printf("Intento de desconectar IO inexistente: %s", data.Name)
 		return
 	}
 
@@ -50,15 +50,19 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 	recurso.Instancias = nuevaLista
 	variables.IoMutex.Unlock()
 
-	log.Printf("Instancia desconectada de IO '%s': %s:%d", data.Name, data.IP, data.Puerto)
-
 	if instanciaDesconectada != nil && instanciaDesconectada.ProcesoEnIO != nil {
 		variables.PCBmutex.Lock()
 		pcb, existe := variables.PCBAsociados[instanciaDesconectada.ProcesoEnIO.PID]
 		variables.PCBmutex.Unlock()
 		if existe {
+			cpuID, ok := funciones.ObtenerIDCPU(pcb)
+			if ok {
+				variables.ProcEjecMutex.Lock()
+				delete(variables.ProcesosEnEjecucion, cpuID)
+				variables.ProcEjecMutex.Unlock()
+			}
 			funciones.FinalizarProceso(pcb.PID)
-			log.Printf("Proceso %d movido a EXIT por desconexión de instancia IO '%s'", pcb.PID, data.Name)
+			slog.Debug(fmt.Sprintf("Proceso %d movido a EXIT por desconexión de instancia IO '%s'", pcb.PID, data.Name))
 		}
 	}
 
@@ -80,8 +84,14 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 			pcb, existe := variables.PCBAsociados[entrada.Proceso.PID]
 			variables.PCBmutex.Unlock()
 			if existe {
+				cpuID, ok := funciones.ObtenerIDCPU(pcb)
+				if ok {
+					variables.ProcEjecMutex.Lock()
+					delete(variables.ProcesosEnEjecucion, cpuID)
+					variables.ProcEjecMutex.Unlock()
+				}
 				funciones.FinalizarProceso(pcb.PID)
-				log.Printf("Proceso %d movido a EXIT por falta total de instancias IO '%s'", pcb.PID, data.Name)
+				slog.Info(fmt.Sprintf("## (%d) Pasa del estado BLOCKED a EXIT", pcb.PID))
 			}
 		}
 		variables.IoMutex.Lock()

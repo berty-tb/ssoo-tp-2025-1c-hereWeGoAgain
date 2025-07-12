@@ -14,7 +14,7 @@ import (
 
 func main() {
 
-	logs.ConfigurarLogger("io.log")
+	logs.ConfigurarLogger("io.log", variables.IOConfig.LogLevel)
 
 	globals.IniciarConfig("config/ioConfig.json", &variables.IOConfig)
 
@@ -28,14 +28,6 @@ func main() {
 	}
 
 	globals.IniciarConfig(rutaConfig, &variables.IOConfig)
-	log.Printf("IO '%s' Config: %v, %v, %v, %v, %v\n",
-		variables.IOConfig.Name,
-		variables.IOConfig.IpKernel,
-		variables.IOConfig.PortKernel,
-		variables.IOConfig.IpIO,
-		variables.IOConfig.PortIO,
-		variables.IOConfig.LogLevel,
-	)
 
 	mux := http.NewServeMux()
 

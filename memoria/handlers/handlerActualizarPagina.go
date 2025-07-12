@@ -5,9 +5,10 @@ import (
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 )
 
 func HandlerActualizarPagina(w http.ResponseWriter, r *http.Request) {
@@ -62,13 +63,15 @@ func HandlerActualizarPagina(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
+
 	copy(variables.UserMemory.Memory[direccionFisica:], body)
 
 	variables.ProcesosMutex.Lock()
 	proceso.Metricas.MemoryWrites++
 	variables.ProcesosMutex.Unlock()
 
-	log.Printf("##PID: %d - Escritura página - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, len(body))
+	slog.Info(fmt.Sprintf("##PID: %d - Escritura página - Dir. Física: %d - Tamaño: %d", PID, direccionFisica, len(body)))
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"estado": "OK"})
 }

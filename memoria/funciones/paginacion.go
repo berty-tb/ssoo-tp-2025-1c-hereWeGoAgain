@@ -4,12 +4,11 @@ import (
 	"fmt"
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
-	"log"
 	"math"
 )
 
 func CrearTablasParaProceso(pid uint) error {
-	tablaRaiz := CrearTabla() // Crea una tabla vacía
+	tablaRaiz := CrearTabla()
 
 	variables.ProcesosMutex.Lock()
 	variables.Procesos[pid] = &globals.Proceso{
@@ -105,7 +104,6 @@ func AsignarMarco() (int, error) {
 	for i, ocupado := range variables.BitMap {
 		if !ocupado {
 			variables.BitMap[i] = true
-			log.Printf("DEBUG - Asignando marco: %d", i)
 			return i, nil
 		}
 	}

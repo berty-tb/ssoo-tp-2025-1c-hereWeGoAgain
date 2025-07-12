@@ -2,9 +2,10 @@ package instructionHandlers
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -31,7 +32,7 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 		err = cache.CacheCPU.ActualizarEntradaParcialmente(nroPagina, desplazamiento, []byte(datos))
 		if err == nil {
 			cacheHit = true
-		} else if err == cache.ErrEntradaAusenteEnCache {
+		} else if errors.Is(err, cache.ErrEntradaAusenteEnCache) {
 			direccionFisica, err = mmu.TraducirDireccion((*interfazProceso).PID, uint(direccionLog))
 			if err != nil {
 				return fmt.Errorf("error traduciendo dirección lógica: %v", err)
@@ -54,7 +55,7 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 		if err != nil {
 			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
 		}
-		
+
 		err = enviarSolicitudDeEscritura((*interfazProceso).PID, direccionFisica, []byte(datos))
 		if err != nil {
 			return fmt.Errorf("error enviando solicitud de escritura: %v", err)
@@ -62,7 +63,7 @@ func WriteHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Ar
 	}
 
 	if !cacheHit {
-		log.Printf("PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, datos)
+		slog.Info(fmt.Sprintf("PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, datos))
 	}
 	(*interfazProceso).PC += 1
 	return nil
@@ -76,18 +77,18 @@ func enviarSolicitudDeEscritura(PID uint, direccionFisica uint, valor []byte) er
 		direccionFisica,
 	)
 
-	log.Printf("DEBUG - Enviando escritura - PID: %d, Dirección Física: %d, Valor: %s", PID, direccionFisica, string(valor))
+	slog.Debug(fmt.Sprintf("Enviando escritura - PID: %d, Dirección Física: %d, Valor: %s", PID, direccionFisica, string(valor)))
 
 	resp, err := http.Post(url, "application/octet-stream", bytes.NewBuffer(valor))
 	if err != nil {
-		log.Printf("Error enviando solicitud de escritura: %v", err)
+		slog.Error(fmt.Sprintf("Error enviando solicitud de escritura: %v", err))
 		return err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		bodyBytes, _ := io.ReadAll(resp.Body)
-		log.Printf("Error en respuesta de escritura: %s - Detalles: %s", resp.Status, string(bodyBytes))
+		slog.Error(fmt.Sprintf("Error en respuesta de escritura: %s - Detalles: %s", resp.Status, string(bodyBytes)))
 		return fmt.Errorf("error en respuesta de escritura: %s", resp.Status)
 	}
 

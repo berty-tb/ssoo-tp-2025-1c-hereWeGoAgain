@@ -2,7 +2,6 @@ package cicloInstruccion
 
 import (
 	"fmt"
-	"log"
 	"strings"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/instructionHandlers"
@@ -29,8 +28,6 @@ func Decode(respuestaInstruccion globals.RespuestaInstruccion) (globals.Instrucc
 		Argumentos: argumentos,
 		Handler:    instr.Handler,
 	}
-
-	log.Printf("## PID: %d - DECODE - Instrucción: %s - Parámetros: %v", respuestaInstruccion.InterfazProceso.PID, codigo, argumentos)
 
 	return instruccion, nil
 }

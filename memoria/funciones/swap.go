@@ -73,18 +73,3 @@ func LeerPaginaDeSwap(pid uint, nroPagina uint) ([]byte, error) {
 	}
 	return buf, nil
 }
-
-func EliminarPaginaDeSwap(pid uint, nroPagina uint) error {
-	_, ok := variables.SwapTable[pid][nroPagina]
-	if !ok {
-		return fmt.Errorf("la página %d del proceso %d no está en SWAP", nroPagina, pid)
-	}
-
-	delete(variables.SwapTable[pid], nroPagina)
-
-	if len(variables.SwapTable[pid]) == 0 {
-		delete(variables.SwapTable, pid)
-	}
-
-	return nil
-}

@@ -1,12 +1,7 @@
 package tlb
 
 import (
-	"fmt"
-	"log"
-	"strings"
 	"time"
-
-	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 )
 
 var TLBCpu TLB
@@ -21,7 +16,7 @@ type EntradaTLB struct {
 type TLB struct {
 	Entradas  []EntradaTLB
 	Capacidad int
-	Reemplazo string // FIFO o LRU
+	Reemplazo string
 }
 
 type RespuestaTLB bool
@@ -35,26 +30,11 @@ func (t *TLB) EstaHabilitada() bool {
 	return t.Capacidad > 0
 }
 
-// ============ LOGGING DEL ESTADO DE LA TLB ============ //
-func (t *TLB) logTLB() {
-	var contenido []string
-	for i := 0; i < t.Capacidad; i++ {
-		if i < len(t.Entradas) {
-			contenido = append(contenido, fmt.Sprintf("Pag %d", t.Entradas[i].Pagina))
-		} else {
-			contenido = append(contenido, "-")
-		}
-	}
-	log.Printf("TLB Actualizada: [ %s ]", strings.Join(contenido, " , "))
-}
-
-// ============ AGREGAR ENTRADA ============ //
 func (t *TLB) AgregarEntrada(pagina, frame uint) {
 	if !t.EstaHabilitada() {
 		return
 	}
 
-	// Si la entrada ya existe, actualizá el acceso (evitás duplicar)
 	for i, entrada := range t.Entradas {
 		if entrada.Pagina == pagina {
 			t.Entradas[i].UltimoAcceso = time.Now()
@@ -72,11 +52,9 @@ func (t *TLB) AgregarEntrada(pagina, frame uint) {
 	if len(t.Entradas) < t.Capacidad {
 		t.Entradas = append(t.Entradas, nuevaEntrada)
 	} else {
-		indice := t.eliminarEntrada() // ahora devuelve el índice
+		indice := t.eliminarEntrada()
 		t.Entradas[indice] = nuevaEntrada
 	}
-
-	t.logTLB() // imprime la TLB completa
 }
 
 func (t *TLB) eliminarEntrada() int {
@@ -105,14 +83,8 @@ func (t *TLB) eliminarEntrada() int {
 		}
 		indiceEliminado = indiceMasViejo
 	}
-
-	paginaEliminada := t.Entradas[indiceEliminado].Pagina
-	log.Printf("TLB Reemplazo - Entrada %d eliminada (Pagina %d) con el algoritmo %v", indiceEliminado, paginaEliminada, variables.CPUConfig.TlbReplacement)
-
 	return indiceEliminado
 }
-
-// ============ BUSCAR ENTRADA ============ //
 
 func (t *TLB) BuscarEntrada(pagina uint) (uint, RespuestaTLB) {
 	if !t.EstaHabilitada() {
@@ -121,14 +93,12 @@ func (t *TLB) BuscarEntrada(pagina uint) (uint, RespuestaTLB) {
 
 	for i := range t.Entradas {
 		if t.Entradas[i].Pagina == pagina {
-			t.Entradas[i].UltimoAcceso = time.Now() // Actualizar el tiempo de acceso
+			t.Entradas[i].UltimoAcceso = time.Now()
 			return t.Entradas[i].Frame, TLBHit
 		}
 	}
-	return 0, TLBMiss // No se encontró la entrada
+	return 0, TLBMiss
 }
-
-// ============ LIMPIAR TLB ============ //
 
 func (t *TLB) LimpiarTLB() {
 	if !t.EstaHabilitada() {

@@ -4,13 +4,13 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"github.com/sisoputnfrba/tp-golang/cpu/mmu"
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"slices"
-	"strings"
-
-	"github.com/sisoputnfrba/tp-golang/cpu/variables"
+	"time"
 )
 
 var CacheCPU Cache
@@ -30,13 +30,6 @@ type Cache struct {
 	PID       uint
 }
 
-type RespuestaCache bool
-
-const (
-	CacheHit  RespuestaCache = true
-	CacheMiss RespuestaCache = false
-)
-
 var ErrCacheDeshabilitada = errors.New("la caché está deshabilitada")
 var ErrEntradaAusenteEnCache = errors.New("la entrada no está presente en caché")
 
@@ -44,7 +37,6 @@ func (c *Cache) EstaHabilitada() bool {
 	return c.Capacidad > 0
 }
 
-// ============ LOGGING DEL ESTADO DE LA CACHE ============ //
 func (c *Cache) logCache() {
 	var contenido []string
 	for i := 0; i < c.Capacidad; i++ {
@@ -54,13 +46,11 @@ func (c *Cache) logCache() {
 			contenido = append(contenido, "-")
 		}
 	}
-	log.Printf("Cache Actualizada: [ %s ]", strings.Join(contenido, " , "))
 }
 
-// ============ LEER ENTRADA ============ //
 func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]byte, error) {
 	if !c.EstaHabilitada() {
-		log.Printf("PID %v - La cache está deshabilitada", c.PID)
+		slog.Debug(fmt.Sprintf("PID %v - La cache está deshabilitada", c.PID))
 		return nil, ErrCacheDeshabilitada
 	}
 
@@ -68,10 +58,12 @@ func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]b
 		if entrada.Pagina == pagina {
 			c.Entradas[i].R = true
 
-			log.Printf("PID: %v - Cache Hit - Pagina: %v", c.PID, pagina)
+			slog.Info(fmt.Sprintf("PID: %v - Cache Hit - Pagina: %v", c.PID, pagina))
+
+			time.Sleep(time.Millisecond * time.Duration(variables.CPUConfig.CacheDelay))
 
 			if desplazamiento+tamanio > uint(len(entrada.Contenido)) {
-				log.Printf("PID: %v - Lectura fallida por exceso de fin de página", c.PID)
+				slog.Error(fmt.Sprintf("PID: %v - Lectura fallida por exceso de fin de página", c.PID))
 				return nil, ErrEntradaAusenteEnCache
 			}
 
@@ -82,11 +74,9 @@ func (c *Cache) LeerEntrada(pagina uint, desplazamiento uint, tamanio uint) ([]b
 		}
 	}
 
-	log.Printf("PID: %v - Cache Miss - Pagina: %v", c.PID, pagina)
+	slog.Info(fmt.Sprintf("PID: %v - Cache Miss - Pagina: %v", c.PID, pagina))
 	return nil, ErrEntradaAusenteEnCache
 }
-
-// ============ ACTUALIZAR ENTRADA ============ //
 
 func (c *Cache) ActualizarEntradaParcialmente(pagina uint, desplazamiento uint, contenido []byte) error {
 	if !c.EstaHabilitada() {
@@ -102,14 +92,16 @@ func (c *Cache) ActualizarEntradaParcialmente(pagina uint, desplazamiento uint, 
 			c.Entradas[i].R = true
 			c.Entradas[i].M = true
 
+			time.Sleep(time.Millisecond * time.Duration(variables.CPUConfig.CacheDelay))
+
 			copy(c.Entradas[i].Contenido[desplazamiento:], contenido)
 
-			log.Printf("PID: %v - Cache Hit - Pagina: %v", c.PID, pagina)
+			slog.Info(fmt.Sprintf("PID: %v - Cache Hit - Pagina: %v", c.PID, pagina))
 			return nil
 		}
 	}
 
-	log.Printf("PID: %v - Cache Miss - Pagina: %v", c.PID, pagina)
+	slog.Info(fmt.Sprintf("PID: %v - Cache Miss - Pagina: %v", c.PID, pagina))
 	return ErrEntradaAusenteEnCache
 }
 
@@ -118,7 +110,7 @@ func (c *Cache) ActualizarEntradaCompleta(pagina uint, direccionFisica uint) err
 		return nil
 	}
 
-	log.Printf("PID: %v - Cache - Solicitando contenido de página %v", c.PID, pagina)
+	slog.Debug(fmt.Sprintf("PID: %v - Cache - Solicitando contenido de página %v", c.PID, pagina))
 
 	contenido, err := SolicitarContenidoDePagina(c.PID, direccionFisica)
 
@@ -126,11 +118,11 @@ func (c *Cache) ActualizarEntradaCompleta(pagina uint, direccionFisica uint) err
 		return fmt.Errorf("error al solicitar contenido de página: %s", err.Error())
 	}
 
-	log.Printf("PID: %v - Cache - Contenido recibido para página %v", c.PID, pagina)
+	slog.Debug(fmt.Sprintf("PID: %v - Cache - Contenido recibido para página %v", c.PID, pagina))
 
 	c.agregarEntrada(pagina, contenido)
 
-	log.Printf("PID: %v - Cache Add - Página: %v", c.PID, pagina)
+	slog.Info(fmt.Sprintf("PID: %v - Cache Add - Página: %v", c.PID, pagina))
 
 	return nil
 }
@@ -160,8 +152,8 @@ func SolicitarContenidoDePagina(pid uint, direccionFisica uint) ([]byte, error) 
 		return nil, fmt.Errorf("memoria devolvió %d: %s", resp.StatusCode, string(body))
 	}
 
-	if len(body) != int(variables.PageSize) {
-		log.Printf("PID: %d - Advertencia: se esperaba una página de %d bytes, pero se recibieron %d bytes", pid, variables.PageSize, len(body))
+	if len(body) != variables.PageSize {
+		slog.Error(fmt.Sprintf("PID: %d - Advertencia: se esperaba una página de %d bytes, pero se recibieron %d bytes", pid, variables.PageSize, len(body)))
 		return nil, fmt.Errorf("tamaño incorrecto de página recibida")
 	}
 
@@ -193,32 +185,34 @@ func (c *Cache) eliminarEntrada() uint {
 	var entradaEliminada *EntradaCache
 	var indiceEliminado uint
 
-	if c.Reemplazo == "CLOCK" {
+	switch c.Reemplazo {
+	case "CLOCK":
 		entradaEliminada, indiceEliminado = c.Clock()
-	} else if c.Reemplazo == "CLOCK-M" {
+	case "CLOCK-M":
 		entradaEliminada, indiceEliminado = c.ClockM()
 	}
 
 	if entradaEliminada == nil {
-		log.Printf("No se pudo encontrar una entrada a eliminar")
+		slog.Error(fmt.Sprintf("No se pudo encontrar una entrada a eliminar"))
 		return 0
 	}
-
-	log.Printf("PID: %v - Cache Reemplazo - Entrada %v eliminada con el algoritmo %v", c.PID, entradaEliminada.Pagina, variables.CPUConfig.CacheReplacement)
 
 	if entradaEliminada.M {
 		err := c.EnviarActualizacionDePagina(entradaEliminada.Pagina, entradaEliminada.Contenido)
 		if err != nil {
-			log.Printf("Error al enviar página modificada a Memoria (PID: %v, Pagina: %v): %v", c.PID, entradaEliminada.Pagina, err)
+			slog.Error(fmt.Sprintf("Error al enviar página modificada a Memoria (PID: %v, Pagina: %v): %v", c.PID, entradaEliminada.Pagina, err))
 		}
+	}
+
+	if int(indiceEliminado) >= len(c.Entradas) {
+		slog.Error(fmt.Sprintf("Índice fuera de rango al eliminar entrada: %d (len=%d)", indiceEliminado, len(c.Entradas)))
+		return 0
 	}
 
 	c.Entradas = slices.Delete(c.Entradas, int(indiceEliminado), int(indiceEliminado)+1)
 
 	return indiceEliminado
 }
-
-// ============ LIMPIAR CACHE ============ //
 
 func (c *Cache) LimpiarCache() {
 	if !c.EstaHabilitada() {
@@ -229,7 +223,7 @@ func (c *Cache) LimpiarCache() {
 		if entrada.M {
 			err := c.EnviarActualizacionDePagina(entrada.Pagina, entrada.Contenido)
 			if err != nil {
-				log.Printf("Error al enviar actualización de página (PID: %v, Pagina: %v): %v", c.PID, entrada.Pagina, err)
+				slog.Error(fmt.Sprintf("Error al enviar actualización de página (PID: %v, Pagina: %v): %v", c.PID, entrada.Pagina, err))
 				return
 			}
 		}
@@ -238,10 +232,13 @@ func (c *Cache) LimpiarCache() {
 	c.Puntero = 0
 }
 
-// ============ ENVÍO DE ACTUALIZACIONES A MEMORIA ============ //
-
 func (c *Cache) EnviarActualizacionDePagina(pagina uint, contenido []byte) error {
-	direccionFisica := pagina * variables.PageSize
+	direccionLogica := pagina * uint(variables.PageSize)
+
+	direccionFisica, err := mmu.TraducirDireccion(c.PID, direccionLogica)
+	if err != nil {
+		slog.Error(fmt.Sprintf("error al traducir la direccion lógica"))
+	}
 
 	url := fmt.Sprintf("http://%v:%v/escrituraCompleta?PID=%v&direccionFisica=%v",
 		variables.CPUConfig.IpMemory,
@@ -270,7 +267,9 @@ func (c *Cache) EnviarActualizacionDePagina(pagina uint, contenido []byte) error
 		return fmt.Errorf("PID %d - Memoria devolvió %d: %s", c.PID, resp.StatusCode, string(body))
 	}
 
-	log.Printf("PID: %v - Cache Writeback - Página: %v - Dirección física: %v", c.PID, pagina, direccionFisica)
+	frame := direccionFisica / uint(variables.PageSize)
+
+	slog.Info(fmt.Sprintf("PID: %v - Memory Update - Página: %v - Frame: %v", c.PID, pagina, frame))
 
 	return nil
 }

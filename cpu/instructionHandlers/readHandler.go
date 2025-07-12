@@ -2,8 +2,9 @@ package instructionHandlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -33,9 +34,9 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 
 	var valorLeido []byte
 	var direccionFisica uint
-	if cache.CacheCPU.EstaHabilitada() { // Si la cache está habilitada
+	if cache.CacheCPU.EstaHabilitada() {
 		valorLeido, err = cache.CacheCPU.LeerEntrada(nroPagina, desplazamiento, uint(tamanio))
-		if err == cache.ErrEntradaAusenteEnCache {
+		if errors.Is(err, cache.ErrEntradaAusenteEnCache) {
 			direccionFisica, err = mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
 			if err != nil {
 				return fmt.Errorf("error traduciendo dirección lógica: %v", err)
@@ -52,8 +53,8 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 			}
 
 		}
-		log.Printf("PID: %d - Acción: LEER CACHE - Pagina: %d - Valor: %s", interfazProceso.PID, nroPagina, valorLeido)
-	} else { // Si la caché está deshabilitada
+		slog.Debug(fmt.Sprintf("PID: %d - Acción: LEER CACHE - Pagina: %d - Valor: %s", interfazProceso.PID, nroPagina, valorLeido))
+	} else {
 		direccionFisica, err = mmu.TraducirDireccion(interfazProceso.PID, uint(direccionLog))
 		if err != nil {
 			return fmt.Errorf("error traduciendo dirección lógica: %v", err)
@@ -63,7 +64,7 @@ func ReadHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Arg
 		if err != nil {
 			return fmt.Errorf("error leyendo memoria: %v", err)
 		}
-		log.Printf("PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, string(valorLeido))
+		slog.Info(fmt.Sprintf("PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s", interfazProceso.PID, direccionFisica, string(valorLeido)))
 	}
 
 	(*interfazProceso).PC += 1
@@ -75,13 +76,13 @@ func enviarSolicitudDeLectura(PID uint, direccionFisica uint, tamanio uint) ([]b
 
 	resp, err := http.Get(url)
 	if err != nil {
-		log.Printf("Error enviando solicitud de lectura: %v", err)
+		slog.Error(fmt.Sprintf("Error enviando solicitud de lectura: %v", err))
 		return nil, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("Error en la respuesta de lectura: %s", resp.Status)
+		slog.Error(fmt.Sprintf("Error en la respuesta de lectura: %s", resp.Status))
 		return nil, fmt.Errorf("error en la respuesta de lectura: %s", resp.Status)
 	}
 
@@ -90,7 +91,7 @@ func enviarSolicitudDeLectura(PID uint, direccionFisica uint, tamanio uint) ([]b
 	}
 	errDecodificacion := json.NewDecoder(resp.Body).Decode(&respuesta)
 	if errDecodificacion != nil {
-		log.Printf("Error decodificando la respuesta JSON: %v", err)
+		slog.Error(fmt.Sprintf("Error decodificando la respuesta JSON: %v", err))
 		return nil, err
 	}
 

@@ -1,10 +1,12 @@
 package handlers
 
 import (
+	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
@@ -45,20 +47,17 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.Body.Close()
 
-	log.Printf("DEBUG antes de validar límites - PID: %d - Dirección física: %d - Tamaño valores: %d", PID, direccionFisica, len(valores))
-
 	if len(valores) == 0 {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "No se recibió ningún valor para escribir")
 		return
 	}
 
-	log.Printf("DEBUG - PID: %d - Dirección física: %d - Bytes a escribir: %d - Memoria total: %d",
-		PID, direccionFisica, len(valores), len(variables.UserMemory.Memory))
-
 	if direccionFisica+len(valores) > len(variables.UserMemory.Memory) {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, "La escritura excede los límites de memoria")
 		return
 	}
+
+	time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
 
 	for i, b := range valores {
 		variables.UserMemory.Memory[direccionFisica+i] = b
@@ -72,8 +71,8 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 		variables.BitMap[f] = true
 	}
 	variables.FramesOcupadosMutex.Unlock()
-	
-	log.Printf("##PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Datos: %s", PID, direccionFisica, len(valores), string(valores))
+
+	slog.Info(fmt.Sprintf("##PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Datos: %s", PID, direccionFisica, len(valores), string(valores)))
 
 	variables.ProcesosMutex.Lock()
 	proceso.Metricas.MemoryWrites++

@@ -2,7 +2,7 @@ package funciones
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -15,19 +15,14 @@ func IniciarTimerSuspension(pcb *structs.PCB) {
 	tiempoSusp := variables.KernelConfig.SuspensionTime
 	time.Sleep(time.Duration(tiempoSusp) * time.Millisecond)
 
-	log.Printf("&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&")
-	log.Printf("## (%d) Timer de suspensión finalizado", pid)
-	log.Printf("&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&")
-
 	if !procesoSigueEnBlocked(pcb) {
-		log.Printf("## (%d) Ya no está en BLOCKED, no se suspende", pid)
 		return
 	}
 
-	log.Printf("## (%d) Tiempo de bloqueo excedido. Solicitando suspensión...", pid)
+	slog.Debug(fmt.Sprintf("## (%d) Tiempo de bloqueo excedido. Solicitando suspensión...", pid))
 
 	if !SolicitarSuspension(pid) {
-		log.Printf("Error al solicitar suspensión del proceso %d a memoria", pid)
+		slog.Error(fmt.Sprintf("Error al solicitar suspensión del proceso %d a memoria", pid))
 		return
 	}
 
@@ -37,14 +32,13 @@ func IniciarTimerSuspension(pcb *structs.PCB) {
 	variables.PCBmutex.Unlock()
 
 	if pcbActual == nil {
-		log.Printf("PCB %d no encontrado al suspender", pid)
+		slog.Error(fmt.Sprintf("PCB %d no encontrado al suspender", pid))
 		return
 	}
 
 	variables.BloqueoPCB.Lock()
 	SetSuspBlocked(pcbActual)
 	defer variables.BloqueoPCB.Unlock()
-	log.Printf("## (%d) Pasa del estado BLOCKED al estado SUSP. BLOCKED", pid)
 
 	PlanificadorLargoPlazo()
 }
@@ -70,13 +64,13 @@ func SolicitarSuspension(pid uint) bool {
 
 	resp, err := http.Get(url)
 	if err != nil {
-		log.Printf("Error al solicitar suspensión a memoria: %v", err)
+		slog.Error(fmt.Sprintf("Error al solicitar suspensión a memoria: %v", err))
 		return false
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("Memoria respondió con estado %d al suspender PID %d", resp.StatusCode, pid)
+		slog.Error(fmt.Sprintf("Memoria respondió con estado %d al suspender PID %d", resp.StatusCode, pid))
 		return false
 	}
 

@@ -1,7 +1,8 @@
 package funciones
 
 import (
-	"log"
+	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -174,10 +175,11 @@ func SetNew(proceso structs.Proceso) {
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
 	proceso.PCB.ME.TimesNew++
-	log.Printf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID)
+	slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID))
 }
 
 func SetReady(pcb *structs.PCB) {
+	estadoAnterior := pcb.EstadoActual
 	variables.MetricasMutex.Lock()
 	ActualizarTiempoEstado(pcb)
 	pcb.EstadoActual = "READY"
@@ -189,19 +191,21 @@ func SetReady(pcb *structs.PCB) {
 
 	if variables.KernelConfig.SchedulerAlgorithm == "SRT" {
 		if len(ObtenerCPUsLibres()) == 0 {
-			DesalojoSRTv2(pcb)
+			DesalojoSRT(pcb)
 		}
 	}
 
 	go EnviarAExec()
+	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
 }
 
 func SetBlocked(pcb *structs.PCB) {
+	estadoAnterior := pcb.EstadoActual
 	variables.ProcEjecMutex.Lock()
 	for cpuID, p := range variables.ProcesosEnEjecucion {
 		if p != nil && p.PID == pcb.PID {
 			delete(variables.ProcesosEnEjecucion, cpuID)
-			log.Printf("Proceso %d eliminado de CPU %s (pasó a BLOCKED)", pcb.PID, cpuID)
+			slog.Debug(fmt.Sprintf("Proceso %d eliminado de CPU %s (pasó a BLOCKED)", pcb.PID, cpuID))
 			break
 		}
 	}
@@ -215,13 +219,11 @@ func SetBlocked(pcb *structs.PCB) {
 	pcb.ME.TimesBlocked++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
-
-	log.Printf("///////////////////////////////////////////////")
-	log.Printf("Me re bloquee perro: %d", pcb.PID)
-	log.Printf("///////////////////////////////////////////////")
+	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
 }
 
 func SetSuspBlocked(pcb *structs.PCB) {
+	estadoAnterior := pcb.EstadoActual
 	ColaSuspBlocked.Items = append(ColaSuspBlocked.Items, pcb)
 	variables.MetricasMutex.Lock()
 	ActualizarTiempoEstado(pcb)
@@ -229,9 +231,11 @@ func SetSuspBlocked(pcb *structs.PCB) {
 	pcb.ME.TimesSuspBlocked++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
+	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
 }
 
 func SetSuspReady(pcb *structs.PCB) {
+	estadoAnterior := pcb.EstadoActual
 	variables.ProcAsociadosMutex.Lock()
 	proc := variables.ProcesoAsociados[pcb.PID]
 	variables.ProcAsociadosMutex.Unlock()
@@ -242,12 +246,10 @@ func SetSuspReady(pcb *structs.PCB) {
 	pcb.ME.TimesSuspReady++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
+	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
 }
 
 func EstaSuspendido(pcb *structs.PCB) bool {
-	defer log.Printf("---------------------------------------")
-	defer log.Printf("## (%d) Verificando si el proceso está suspendido", pcb.PID)
-	defer log.Printf("----------------------------------------")
 	if estaEnCola(ColaSuspBlocked, pcb) {
 		return true
 	}

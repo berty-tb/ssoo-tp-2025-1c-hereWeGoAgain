@@ -17,38 +17,28 @@ func main() {
 	funciones.VerificarEIniciar()
 	variables.IdCpu = os.Args[1]
 
-	logs.ConfigurarLogger(fmt.Sprintf("%s.log", variables.IdCpu))
+	logs.ConfigurarLogger(fmt.Sprintf("%s.log", variables.IdCpu), variables.CPUConfig.LogLevel)
 
 	globals.IniciarConfig(fmt.Sprintf("config/%s.json", variables.IdCpu), &variables.CPUConfig)
-
-	log.Printf("CPU Config: %v, %v, %v, %v, %v, %v, %v, %v, %v, %v, %v\n",
-		variables.CPUConfig.PortCPU,
-		variables.CPUConfig.IpMemory,
-		variables.CPUConfig.PortMemory,
-		variables.CPUConfig.PortKernel,
-		variables.CPUConfig.LogLevel,
-		variables.CPUConfig.CacheEntries,
-		variables.CPUConfig.CacheReplacement,
-		variables.CPUConfig.CacheDelay,
-		variables.CPUConfig.LogLevel,
-		variables.CPUConfig.TlbReplacement,
-		variables.CPUConfig.TlbEntries,
-	)
 
 	funciones.InitTLB()
 
 	funciones.InitCache()
 
+	var err error
+	variables.PageSize, err = funciones.SolicitarPageSize()
+
+	if err != nil {
+		return
+	}
 	mux := http.NewServeMux()
 
 	funciones.ConectarKernel(variables.IdCpu)
 
-	variables.PageSize = funciones.SolicitarPageSize()
-	
 	mux.HandleFunc("POST /procesos", cicloInstruccion.RecibirInstruccionDeKernel)
 	mux.HandleFunc("POST /interrupcion", funciones.RecibirInterrupcion)
 
-	err := globals.IniciarServidor(variables.CPUConfig.PortCPU, mux)
+	err = globals.IniciarServidor(variables.CPUConfig.PortCPU, mux)
 	if err != nil {
 		log.Fatalf("Error al iniciar servidor para peticiones: %v", err)
 		return

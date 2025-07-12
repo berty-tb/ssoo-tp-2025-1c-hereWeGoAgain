@@ -7,6 +7,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
+	"log/slog"
 	"net/http"
 )
 
@@ -59,13 +60,12 @@ func EnviarInterrupcion(cpuID string) {
 
 	resp, err := http.Post(url, "", nil)
 	if err != nil {
-		log.Printf("Error al enviar interrupción a la CPU %s: %v", cpuID, err)
+		slog.Error(fmt.Sprintf("Error al enviar interrupción a la CPU %s: %v", cpuID, err))
 		return
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("Error al enviar interrupción a la CPU %s: %s", cpuID, resp.Status)
+		slog.Error(fmt.Sprintf("Error al enviar interrupción a la CPU %s: %s", cpuID, resp.Status))
 		return
 	}
-	log.Printf("Interrupción enviada a la CPU %s", cpuID)
 }

@@ -1,20 +1,23 @@
 package syscalls
 
 import (
+	"fmt"
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
+	"log/slog"
 )
 
 func InitProc(path string, size uint) {
+
 	variables.PIDLibreMutex.Lock()
 	newPCB := &structs.PCB{
-		PID:              variables.PIDLibre,
-		PC:               0,
-		ME:               structs.MetricasEstado{},
-		MT:               structs.MetricasTemporales{},
-		EstimacionRafaga: float64(variables.KernelConfig.InitialEstimate),
-		RafagaRestante:   float64(variables.KernelConfig.InitialEstimate),
+		PID:                   variables.PIDLibre,
+		PC:                    0,
+		ME:                    structs.MetricasEstado{},
+		MT:                    structs.MetricasTemporales{},
+		RafagaEjecutadaActual: 0,
+		EstimacionRafaga:      float64(variables.KernelConfig.InitialEstimate),
 	}
 	variables.PIDLibreMutex.Unlock()
 	proceso := structs.Proceso{
@@ -27,6 +30,7 @@ func InitProc(path string, size uint) {
 	variables.PIDLibre++
 	variables.PIDLibreMutex.Unlock()
 	variables.ProcAsociadosMutex.Lock()
+	slog.Debug(fmt.Sprintf("## (%d) - Inicializa el proceso", proceso.PCB.PID))
 	variables.ProcesoAsociados[proceso.PCB.PID] = proceso
 	variables.ProcAsociadosMutex.Unlock()
 	variables.PCBmutex.Lock()

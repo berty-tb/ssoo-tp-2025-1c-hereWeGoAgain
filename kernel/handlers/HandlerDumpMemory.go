@@ -1,7 +1,8 @@
 package handlers
 
 import (
-	"log"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -28,6 +29,6 @@ func HandlerDumpMemory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Printf("Petición DUMP_MEMORY recibida, notificando a memoria...\n")
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: DUMP_MEMORY", pid))
 	syscalls.DumpMemory(*pcb)
 }

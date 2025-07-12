@@ -1,10 +1,11 @@
 package handlers
 
 import (
+	"fmt"
 	"github.com/sisoputnfrba/tp-golang/kernel/syscalls"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 )
@@ -18,7 +19,7 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 
 	if ioName == "" {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Falta el parámetro 'dispositivo'")
-		log.Printf("Error: solicitud IO sin parámetro 'dispositivo'")
+		slog.Error(fmt.Sprintf("Error: solicitud IO sin parámetro 'dispositivo'"))
 		return
 	}
 
@@ -31,7 +32,7 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 	pid, err := strconv.Atoi(pidStr)
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "PID inválido")
-		log.Printf("Error al convertir PID: %s", err.Error())
+		slog.Error(fmt.Sprintf("Error al convertir PID: %s", err.Error()))
 		return
 	}
 
@@ -40,11 +41,15 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 	variables.PCBmutex.Unlock()
 	if !ok {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "El proceso no existe")
-		log.Printf("Error: solicitud IO para un proceso inexistente con PID %d", pid)
+		slog.Error(fmt.Sprintf("Error: solicitud IO para un proceso inexistente con PID %d", pid))
 		return
 	}
 
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: DUMP_MEMORY", pid))
+
 	syscalls.IO(ioName, uint(tiempo), proceso)
+
+	slog.Info(fmt.Sprintf("## (%d) Bloqueado por IO: %s", pid, ioName))
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

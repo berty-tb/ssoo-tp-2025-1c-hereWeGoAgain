@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
@@ -14,11 +16,11 @@ import (
 )
 
 func main() {
-	logs.ConfigurarLogger("memoria.log")
+	logs.ConfigurarLogger("memoria.log", variables.MemoryConfig.LogLevel)
 	globals.IniciarConfig("config/memoriaConfig.json", &variables.MemoryConfig)
 
 	mux := http.NewServeMux()
-	log.Println("Memoria iniciada en el puerto", variables.MemoryConfig.PortMemory)
+	slog.Info(fmt.Sprintf("Memoria iniciada en el puerto: %d", variables.MemoryConfig.PortMemory))
 
 	variables.UserMemory = &globals.UserMemory{
 		Memory: make([]byte, variables.MemoryConfig.MemorySize),
@@ -26,11 +28,9 @@ func main() {
 
 	variables.BitMap = make([]bool, variables.MemoryConfig.MemorySize/variables.MemoryConfig.PageSize)
 
-	log.Printf("Bitmap inicializado con %d marcos libres", len(variables.BitMap))
-
 	err := funciones.InitSwap()
 	if err != nil {
-		log.Printf("error initswap")
+		slog.Error(fmt.Sprintf("error initswap"))
 		return
 	}
 

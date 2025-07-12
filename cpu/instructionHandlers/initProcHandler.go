@@ -2,7 +2,7 @@ package instructionHandlers
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -18,9 +18,9 @@ func InitProcHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso,
 	}
 
 	go func() {
-		err := enviarsyscallinitProc(archivo, uint(tamanio))
+		err := enviarsyscallinitProc(interfazProceso.PID, archivo, uint(tamanio))
 		if err != nil {
-			log.Printf("Error al enviar syscall INIT_PROC: %v", err)
+			slog.Error(fmt.Sprintf("Error al enviar syscall INIT_PROC: %v", err))
 			return
 		}
 	}()
@@ -30,18 +30,18 @@ func InitProcHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso,
 	return nil
 }
 
-func enviarsyscallinitProc(archivo string, tamanio uint) error {
-	url := fmt.Sprintf("http://%s:%d/syscall/INIT_PROC?archivo=%s&tamanio=%d", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, archivo, tamanio)
+func enviarsyscallinitProc(pid uint, archivo string, tamanio uint) error {
+	url := fmt.Sprintf("http://%s:%d/syscall/INIT_PROC?PID=%d&archivo=%s&tamanio=%d", variables.CPUConfig.IpKernel, variables.CPUConfig.PortKernel, pid, archivo, tamanio)
 
 	resp, err := http.Post(url, "application/json", nil)
 	if err != nil {
-		log.Printf("Error enviando syscall INIT_PROC: %v", err)
+		slog.Error(fmt.Sprintf("Error enviando syscall INIT_PROC: %v", err))
 		return err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("Error en la respuesta de INIT_PROC: %s", resp.Status)
+		slog.Error(fmt.Sprintf("Error en la respuesta de INIT_PROC: %s", resp.Status))
 		return fmt.Errorf("error en la respuesta de INIT_PROC: %s", resp.Status)
 	}
 

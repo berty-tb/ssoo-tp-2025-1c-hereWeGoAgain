@@ -18,7 +18,7 @@ import (
 
 func main() {
 
-	logs.ConfigurarLogger("kernel.log")
+	logs.ConfigurarLogger("kernel.log", variables.KernelConfig.LogLevel)
 
 	funciones.VerificarEIniciar()
 
@@ -28,8 +28,8 @@ func main() {
 		log.Fatalf("Error: El tamaño del proceso debe ser un número entero válido. %v", err)
 	}
 	sizeProcesoInicial := uint(sizeProcesoInicialTemp)
-	fmt.Printf("El archivo de pseudocódigo pasado por parámetro es: %s\n", pathProcesoInicial)
-	fmt.Printf("El tamaño del proceso pasado por parámetro es: %d\n", sizeProcesoInicial)
+	fmt.Printf("El archivo de pseudocódigo pasado por parámetro es: %s", pathProcesoInicial)
+	fmt.Printf("El tamaño del proceso pasado por parámetro es: %d", sizeProcesoInicial)
 
 	globals.IniciarConfig("config/kernelConfig.json", &variables.KernelConfig)
 

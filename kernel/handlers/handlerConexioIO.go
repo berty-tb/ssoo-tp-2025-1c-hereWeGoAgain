@@ -5,7 +5,6 @@ import (
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
-	"log"
 	"net/http"
 )
 
@@ -20,7 +19,6 @@ func HandleConexionIO(w http.ResponseWriter, r *http.Request) {
 
 	if nuevaInstancia.Name == "" || nuevaInstancia.IP == "" || nuevaInstancia.Puerto <= 0 {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Campos inválidos en la información de IO")
-		log.Printf("Intento de registrar IO con campos inválidos: %+v", nuevaInstancia)
 		return
 	}
 
@@ -44,7 +42,6 @@ func HandleConexionIO(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	variables.IoMutex.Unlock()
-
-	log.Printf("Nueva instancia IO '%s' registrada. IP: %s, Puerto: %d", nuevaInstancia.Name, nuevaInstancia.IP, nuevaInstancia.Puerto)
+	
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"message": "Módulo IO registrado correctamente"})
 }

@@ -1,9 +1,11 @@
 package handlers
 
 import (
+	"fmt"
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 )
@@ -24,8 +26,19 @@ func HandlerExit(w http.ResponseWriter, r *http.Request) {
 	}
 	PID := uint(pidInt)
 
-	log.Printf("Recibida syscall EXIT para PID: %d", PID)
-	
+	variables.PCBmutex.Lock()
+	procEjec := variables.PCBAsociados[PID]
+	variables.PCBmutex.Unlock()
+
+	cpuID, ok := funciones.ObtenerIDCPU(procEjec)
+	if ok {
+		variables.ProcEjecMutex.Lock()
+		delete(variables.ProcesosEnEjecucion, cpuID)
+		variables.ProcEjecMutex.Unlock()
+	}
+
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: IO", PID))
+
 	funciones.FinalizarProceso(PID)
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]any{

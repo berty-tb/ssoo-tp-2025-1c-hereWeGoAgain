@@ -1,7 +1,8 @@
 package syscalls
 
 import (
-	"log"
+	"fmt"
+	"log/slog"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -18,7 +19,7 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 	recurso, existe = variables.IOs[ioName]
 	if !existe {
 		variables.IoMutex.Unlock()
-		log.Printf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", ioName, proceso.PID)
+		slog.Error(fmt.Sprintf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", ioName, proceso.PID))
 		funciones.FinalizarProceso(proceso.PID)
 		return
 	}
@@ -50,14 +51,14 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 			int(useTime),
 		)
 		if err != nil {
-			log.Printf("Error enviando solicitud de IO: %v", err)
+			slog.Error(fmt.Sprintf("Error enviando solicitud de IO: %v", err))
 			funciones.FinalizarProceso(proceso.PID)
 			return
 		}
 		funciones.SetBlocked(proceso)
 		go funciones.IniciarTimerSuspension(proceso)
 
-		log.Printf("Proceso %d ejecutando en IO '%s' directamente (%d ms)", proceso.PID, ioName, useTime)
+		slog.Debug(fmt.Sprintf("Proceso %d ejecutando en IO '%s' directamente (%d ms)", proceso.PID, ioName, useTime))
 	} else {
 		recurso.Cola = append(recurso.Cola, entrada)
 		variables.IoMutex.Unlock()
@@ -65,8 +66,8 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 		funciones.SetBlocked(proceso)
 		go funciones.IniciarTimerSuspension(proceso)
 
-		log.Printf("==================================================")
-		log.Printf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, useTime)
-		log.Printf("==================================================")
+		slog.Debug(fmt.Sprintf("=================================================="))
+		slog.Debug(fmt.Sprintf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, useTime))
+		slog.Debug(fmt.Sprintf("=================================================="))
 	}
 }

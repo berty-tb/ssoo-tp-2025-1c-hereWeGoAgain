@@ -7,7 +7,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
-	"log"
+	"log/slog"
 	"net/http"
 )
 
@@ -50,12 +50,12 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 			return
 		}
 
-		log.Printf("## PID: %d - Proceso Creado - Tamaño: %d\n", params.PID, params.Size)
+		slog.Info(fmt.Sprintf("## PID: %d - Proceso Creado - Tamaño: %d", params.PID, params.Size))
 
 		variables.ProcesosMutex.RLock()
 		tablaRaiz := variables.Procesos[params.PID].TablaRaiz
 		variables.ProcesosMutex.RUnlock()
-		
+
 		var process = globals.InitProcess{PID: params.PID, Estado: "NEW", TablaRaiz: tablaRaiz}
 
 		jsonR.RespondWithJSON(w, http.StatusOK, process)

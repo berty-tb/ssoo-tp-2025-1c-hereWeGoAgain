@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/variables"
@@ -27,7 +28,7 @@ func Fetch(interfazProceso globals.InterfazProceso) (globals.RespuestaInstruccio
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := variables.CPUClient.Do(req)
-	
+
 	if err != nil {
 		log.Fatalf("Error al hacer la request a Memoria: %s", err.Error())
 	}
@@ -43,7 +44,7 @@ func Fetch(interfazProceso globals.InterfazProceso) (globals.RespuestaInstruccio
 		log.Fatalf("Error al decodificar la respuesta de Memoria: %s", err.Error())
 	}
 
-	log.Printf("## PID: %d - FETCH - Program Counter: %d", instruccion.InterfazProceso.PID, instruccion.InterfazProceso.PC)
+	slog.Info(fmt.Sprintf("## PID: %d - FETCH - Program Counter: %d", instruccion.InterfazProceso.PID, instruccion.InterfazProceso.PC))
 
 	return instruccion, nil
 }

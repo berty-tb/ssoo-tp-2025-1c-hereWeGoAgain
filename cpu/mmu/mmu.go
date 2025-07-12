@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/cpu/tlb"
@@ -13,14 +13,14 @@ import (
 
 func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 	nroPagina, desplazamiento := ObtenerNumeroDePagina(direccionLogica)
-	
+
 	if tlb.TLBCpu.EstaHabilitada() {
 		if frame, resultado := tlb.TLBCpu.BuscarEntrada(nroPagina); resultado == tlb.TLBHit {
-			log.Printf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina)
+			slog.Info(fmt.Sprintf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina))
 			return frame*uint(variables.PageSize) + desplazamiento, nil
 		}
 
-		log.Printf("PID: %d - TLB MISS - Pagina: %d", pid, nroPagina)
+		slog.Info(fmt.Sprintf("PID: %d - TLB MISS - Pagina: %d", pid, nroPagina))
 	}
 
 	frame, err := solicitarFrame(pid, direccionLogica)
@@ -28,7 +28,7 @@ func TraducirDireccion(pid uint, direccionLogica uint) (uint, error) {
 		return 0, err
 	}
 
-	log.Printf("PID: %d - OBTENER MARCO - Pagina: %d - Marco %d", pid, nroPagina, frame)
+	slog.Debug(fmt.Sprintf("PID: %d - OBTENER MARCO - Pagina: %d - Marco %d", pid, nroPagina, frame))
 
 	if tlb.TLBCpu.EstaHabilitada() {
 		tlb.TLBCpu.AgregarEntrada(nroPagina, frame)
@@ -52,7 +52,7 @@ func solicitarFrame(pid uint, direccionLogica uint) (uint, error) {
 
 	resp, err := http.Get(url)
 	if err != nil {
-		log.Printf("Error al solicitar frame a memoria: %v", err)
+		slog.Error(fmt.Sprintf("Error al solicitar frame a memoria: %v", err))
 		return 0, err
 	}
 	defer resp.Body.Close()

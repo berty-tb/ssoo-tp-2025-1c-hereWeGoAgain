@@ -2,7 +2,8 @@ package syscalls
 
 import (
 	"fmt"
-	"log"
+	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
+	"log/slog"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -11,11 +12,14 @@ import (
 
 func DumpMemory(pcb structs.PCB) {
 	pid := pcb.PID
+	funciones.SetBlocked(&pcb)
 	err := SolicitarDumpMemoryAMemoria(pid)
 	if err != nil {
-		log.Printf("Error al notificarle DUMP_MEMORY a memoria\n")
+		slog.Error(fmt.Sprintf("Error al notificarle DUMP_MEMORY a memoria"))
+		funciones.FinalizarProceso(pcb.PID)
 	}
-
+	funciones.SacarDeColaPorPID(funciones.ColaBlocked, pcb.PID)
+	funciones.SetReady(&pcb)
 }
 
 func SolicitarDumpMemoryAMemoria(pid uint) error {
@@ -23,7 +27,7 @@ func SolicitarDumpMemoryAMemoria(pid uint) error {
 
 	req, err := http.Post(url, "", nil)
 	if err != nil {
-		log.Printf("Error al realizar la query a memoria\n")
+		slog.Error(fmt.Sprintf("Error al realizar la query a memoria"))
 		return err
 	}
 	defer req.Body.Close()

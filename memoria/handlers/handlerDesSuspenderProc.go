@@ -4,7 +4,6 @@ import (
 	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
-	"log"
 	"net/http"
 	"strconv"
 )
@@ -20,7 +19,6 @@ func HandlerDesSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	paginas, ok := variables.SwapTable[uint(pid)]
 	if !ok {
 		jsonR.RespondWithJSON(w, http.StatusOK, "el proceso no tiene entradas en SWAP")
-		log.Printf("Desuspendido: el proceso con PID %d no tiene entradas en SWAP", pid)
 		return
 	}
 	marcosNecesarios := len(paginas)
@@ -63,8 +61,6 @@ func HandlerDesSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	variables.ProcesosMutex.Lock()
 	variables.Procesos[uint(pid)].Metricas.UserMemoryUploads++
 	variables.ProcesosMutex.Unlock()
-
-	log.Printf("Desuspendido: el proceso con PID %d ha sido des-suspendido correctamente", pid)
-
+	
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"mensaje": "Proceso des-suspendido correctamente"})
 }

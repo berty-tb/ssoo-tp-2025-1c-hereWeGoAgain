@@ -1,11 +1,12 @@
 package handlers
 
 import (
-	"fmt"
 	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
+	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"net/http"
 	"strconv"
+	"time"
 )
 
 func HandlerLeerSwap(w http.ResponseWriter, r *http.Request) {
@@ -25,12 +26,16 @@ func HandlerLeerSwap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	time.Sleep(time.Duration(variables.MemoryConfig.SwapDelay) * time.Millisecond)
+
 	swap, err := funciones.LeerPaginaDeSwap(uint(pid), uint(npagina))
 	if err != nil {
 		return
 	}
 
-	fmt.Println("swap: ", swap)
+	variables.ProcesosMutex.Lock()
+	variables.Procesos[uint(pid)].Metricas.SwapOperations++
+	variables.ProcesosMutex.Unlock()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, swap)
 }

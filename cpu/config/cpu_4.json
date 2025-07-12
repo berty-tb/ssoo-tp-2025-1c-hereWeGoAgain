@@ -10,5 +10,5 @@
   "cache_entries": 0,
   "cache_replacement": "CLOCK",
   "cache_delay": 0,
-  "log_level": "DEBUG"
+  "log_level": "INFO"
 }
