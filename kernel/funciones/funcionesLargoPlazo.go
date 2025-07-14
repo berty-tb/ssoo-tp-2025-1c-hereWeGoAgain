@@ -33,11 +33,14 @@ func AgregarAColaNew(proceso structs.Proceso) {
 }
 
 func FinalizarProceso(pid uint) {
+	slog.Debug("quiero metricas mutex")
 	variables.MetricasMutex.Lock()
+	slog.Debug("tomo metricas mutex")
 	pcb := variables.PCBAsociados[pid]
 	ActualizarTiempoEstado(pcb)
 	pcb.ME.TimesExit++
 	variables.MetricasMutex.Unlock()
+	slog.Debug("libero metricas mutex")
 
 	if !FinalizarEnMemoria(pid) {
 		return
@@ -49,14 +52,20 @@ func FinalizarProceso(pid uint) {
 
 	LoggearMetricasDeEstado(pid)
 
+	slog.Debug("quiero pcb mutex")
 	variables.PCBmutex.Lock()
+	slog.Debug("tomo pcb mutex")
 	if _, exists := variables.PCBAsociados[pid]; exists {
 		delete(variables.PCBAsociados, pid)
+		slog.Debug("quiero el procAsociados mutex")
 		variables.ProcAsociadosMutex.Lock()
+		slog.Debug("tomo el procAsociados mutex")
 		delete(variables.ProcesoAsociados, pid)
 		variables.ProcAsociadosMutex.Unlock()
+		slog.Debug("libero el procAsociados mutex")
 	}
 	variables.PCBmutex.Unlock()
+	slog.Debug("libero pcb mutex")
 
 	go PlanificadorLargoPlazo()
 }
@@ -75,9 +84,12 @@ func IntentarInicializarDesdeColaNew() bool {
 		return true
 	}
 	InsertarPorAlgoritmoLP(proceso, ColaNew)
+	slog.Debug("quiero metricas mutex")
 	variables.MetricasMutex.Lock()
+	slog.Debug("tomo metricas mutex")
 	proceso.PCB.ME.TimesNew++
 	variables.MetricasMutex.Unlock()
+	slog.Debug("libero metricas mutex")
 	return false
 }
 

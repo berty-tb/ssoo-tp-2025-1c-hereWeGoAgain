@@ -12,18 +12,24 @@ import (
 )
 
 func EnviarInterfazProceso(cpuID string, pid uint) {
+	slog.Debug("quiero el cpu mutex para el cpu %s", cpuID)
 	variables.CPUmutexes[cpuID].Lock()
+	slog.Debug("tomo el cpu mutex para el cpu %s", cpuID)
 	cpu, ok := variables.InstanciasCPU[cpuID]
 	variables.CPUmutexes[cpuID].Unlock()
+	slog.Debug("libero el cpu mutex para el cpu %s", cpuID)
 	if !ok {
 		log.Fatalf("No se encontró la instancia de CPU con ID %s", cpuID)
 	}
 
 	url := fmt.Sprintf("http://%s:%d/procesos", cpu.IP, cpu.Puerto)
 
+	slog.Debug("quiero el pcb mutex")
 	variables.PCBmutex.Lock()
+	slog.Debug("tomo el pcb mutex")
 	proceso := variables.PCBAsociados[pid]
 	variables.PCBmutex.Unlock()
+	slog.Debug("libero el pcb mutex")
 
 	interfazProceso := globals.InterfazProceso{
 		PID: proceso.PID,
@@ -53,9 +59,12 @@ func EnviarInterfazProceso(cpuID string, pid uint) {
 }
 
 func EnviarInterrupcion(cpuID string) {
+	slog.Debug("quiero el cpu mutex para el cpu %s", cpuID)
 	variables.CPUmutexes[cpuID].Lock()
+	slog.Debug("tomo el cpu mutex para el cpu %s", cpuID)
 	cpu := variables.InstanciasCPU[cpuID]
 	variables.CPUmutexes[cpuID].Unlock()
+	slog.Debug("libero el cpu mutex para el cpu %s", cpuID)
 	url := fmt.Sprintf("http://%s:%d/interrupcion", cpu.IP, cpu.Puerto)
 
 	resp, err := http.Post(url, "", nil)

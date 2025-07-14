@@ -168,26 +168,35 @@ func ActualizarTiempoEstado(pcb *structs.PCB) {
 }
 
 func SetNew(proceso structs.Proceso) {
+	slog.Debug("quiero pcb mutex")
 	variables.PCBmutex.Lock()
+	slog.Debug("tomo pcb mutex")
 	pcb := proceso.PCB
 	variables.PCBmutex.Unlock()
+	slog.Debug("libero pcb mutex")
+	slog.Debug("quiero metricas mutex")
 	variables.MetricasMutex.Lock()
+	slog.Debug("tomo metricas mutex")
 	ActualizarTiempoEstado(pcb)
 	pcb.EstadoActual = "NEW"
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
+	slog.Debug("libero metricas mutex")
 	proceso.PCB.ME.TimesNew++
 	slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID))
 }
 
 func SetReady(pcb *structs.PCB) {
 	estadoAnterior := pcb.EstadoActual
+	slog.Debug("quiero metricas mutex")
 	variables.MetricasMutex.Lock()
+	slog.Debug("tomo metricas mutex")
 	ActualizarTiempoEstado(pcb)
 	pcb.EstadoActual = "READY"
 	pcb.ME.TimesReady++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
+	slog.Debug("libero metricas mutex")
 
 	ColaReady.Enqueue(pcb)
 
@@ -204,7 +213,9 @@ func SetReady(pcb *structs.PCB) {
 
 func SetBlocked(pcb *structs.PCB) {
 	estadoAnterior := pcb.EstadoActual
+	slog.Debug("quiero procEjec mutex")
 	variables.ProcEjecMutex.Lock()
+	slog.Debug("tomo procEjec mutex")
 	for cpuID, p := range variables.ProcesosEnEjecucion {
 		if p != nil && p.PID == pcb.PID {
 			delete(variables.ProcesosEnEjecucion, cpuID)
@@ -213,42 +224,59 @@ func SetBlocked(pcb *structs.PCB) {
 		}
 	}
 	variables.ProcEjecMutex.Unlock()
+	slog.Debug("libero procEjec mutex")
+	slog.Debug("quiero cola blocked mutex")
 	ColaBlocked.mu.Lock()
+	slog.Debug("tomo cola blocked mutex")
 	ColaBlocked.Items = append(ColaBlocked.Items, pcb)
 	ColaBlocked.mu.Unlock()
+	slog.Debug("libero cola blocked mutex")
+
+	slog.Debug("quiero metricas mutex")
 	variables.MetricasMutex.Lock()
+	slog.Debug("tomo metricas mutex")
 	ActualizarTiempoEstado(pcb)
 	pcb.EstadoActual = "BLOCKED"
 	pcb.ME.TimesBlocked++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
+	slog.Debug("libero metricas mutex")
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
 }
 
 func SetSuspBlocked(pcb *structs.PCB) {
 	estadoAnterior := pcb.EstadoActual
 	ColaSuspBlocked.Items = append(ColaSuspBlocked.Items, pcb)
+	slog.Debug("quiero metricas mutex")
 	variables.MetricasMutex.Lock()
+	slog.Debug("tomo metricas mutex")
 	ActualizarTiempoEstado(pcb)
 	pcb.EstadoActual = "SUSP_BLOCKED"
 	pcb.ME.TimesSuspBlocked++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
+	slog.Debug("libero metricas mutex")
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
 }
 
 func SetSuspReady(pcb *structs.PCB) {
 	estadoAnterior := pcb.EstadoActual
+	slog.Debug("quiero el procAsociados mutex")
 	variables.ProcAsociadosMutex.Lock()
+	slog.Debug("tomo el procAsociados mutex")
 	proc := variables.ProcesoAsociados[pcb.PID]
 	variables.ProcAsociadosMutex.Unlock()
+	slog.Debug("libero el procAsociados mutex")
 	InsertarPorAlgoritmoLP(&proc, ColaSuspReady)
+	slog.Debug("quiero metricas mutex")
 	variables.MetricasMutex.Lock()
+	slog.Debug("tomo metricas mutex")
 	ActualizarTiempoEstado(pcb)
 	pcb.EstadoActual = "SUSP_READY"
 	pcb.ME.TimesSuspReady++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	variables.MetricasMutex.Unlock()
+	slog.Debug("libero metricas mutex")
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
 }
 

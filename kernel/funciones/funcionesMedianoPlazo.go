@@ -27,24 +27,33 @@ func IniciarTimerSuspension(pcb *structs.PCB) {
 	}
 
 	SacarDeBlocked(pid)
+	slog.Debug("quiero pcb mutex")
 	variables.PCBmutex.Lock()
+	slog.Debug("tomo pcb mutex")
 	pcbActual := variables.PCBAsociados[pid]
 	variables.PCBmutex.Unlock()
+	slog.Debug("libero pcb mutex")
 
 	if pcbActual == nil {
 		slog.Error(fmt.Sprintf("PCB %d no encontrado al suspender", pid))
 		return
 	}
 
+	slog.Debug("quiero bloqueoPCB mutex")
 	variables.BloqueoPCB.Lock()
+	slog.Debug("tomo bloqueoPCB mutex")
 	SetSuspBlocked(pcbActual)
 	defer variables.BloqueoPCB.Unlock()
+	slog.Debug("libero bloqueoPCB mutex")
 
 	PlanificadorLargoPlazo()
 }
 
 func procesoSigueEnBlocked(pcb *structs.PCB) bool {
+	slog.Debug("quiero cola blocked mutex")
 	ColaBlocked.mu.Lock()
+	slog.Debug("tomo cola blocked mutex")
+	defer slog.Debug("libero cola blocked mutex")
 	defer ColaBlocked.mu.Unlock()
 	for _, p := range ColaBlocked.Items {
 		if p.PID == pcb.PID {
@@ -78,7 +87,9 @@ func SolicitarSuspension(pid uint) bool {
 }
 
 func SacarDeBlocked(pid uint) {
+	slog.Debug("quiero cola blocked mutex")
 	ColaBlocked.mu.Lock()
+	slog.Debug("tomo cola blocked mutex")
 	for i, p := range ColaBlocked.Items {
 		if p.PID == pid {
 			ColaBlocked.Items = append(ColaBlocked.Items[:i], ColaBlocked.Items[i+1:]...)
@@ -86,4 +97,5 @@ func SacarDeBlocked(pid uint) {
 		}
 	}
 	ColaBlocked.mu.Unlock()
+	slog.Debug("libero cola blocked mutex")
 }

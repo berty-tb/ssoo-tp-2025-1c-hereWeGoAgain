@@ -64,7 +64,10 @@ func FinalizarEnMemoria(pid uint) (error bool) {
 }
 
 func LoggearMetricasDeEstado(pid uint) {
+	slog.Debug("quiero pcb mutex")
 	variables.PCBmutex.Lock()
+	slog.Debug("tomo pcb mutex")
+	defer slog.Debug("libero pcb mutex")
 	defer variables.PCBmutex.Unlock()
 	pcb, ok := variables.PCBAsociados[pid]
 	if !ok {
@@ -91,7 +94,10 @@ func AlgoritmoColaReady() func(a, b *structs.PCB) bool {
 }
 
 func ObtenerIDCPU(procesoBuscado *structs.PCB) (string, bool) {
+	slog.Debug("quiero procEjec mutex")
 	variables.ProcEjecMutex.Lock()
+	slog.Debug("tomo procEjec mutex")
+	defer slog.Debug("libero procEjec mutex")
 	defer variables.ProcEjecMutex.Unlock()
 	for idCPU, proceso := range variables.ProcesosEnEjecucion {
 		if proceso == procesoBuscado {

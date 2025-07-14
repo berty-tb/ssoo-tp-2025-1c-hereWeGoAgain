@@ -36,9 +36,12 @@ func HandlerIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	slog.Debug("quiero pcb mutex")
 	variables.PCBmutex.Lock()
+	slog.Debug("tomo pcb mutex")
 	proceso, ok := variables.PCBAsociados[uint(pid)]
 	variables.PCBmutex.Unlock()
+	slog.Debug("libero pcb mutex")
 	if !ok {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "El proceso no existe")
 		slog.Error(fmt.Sprintf("Error: solicitud IO para un proceso inexistente con PID %d", pid))
