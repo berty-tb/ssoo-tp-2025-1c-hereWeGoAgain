@@ -17,9 +17,9 @@ func main() {
 	funciones.VerificarEIniciar()
 	variables.IdCpu = os.Args[1]
 
-	logs.ConfigurarLogger(fmt.Sprintf("%s.log", variables.IdCpu), variables.CPUConfig.LogLevel)
-
 	globals.IniciarConfig(fmt.Sprintf("config/%s.json", variables.IdCpu), &variables.CPUConfig)
+
+	logs.ConfigurarLogger(fmt.Sprintf("%s.log", variables.IdCpu), variables.CPUConfig.LogLevel)
 
 	funciones.InitTLB()
 

@@ -14,9 +14,8 @@ import (
 
 func main() {
 
-	logs.ConfigurarLogger("io.log", variables.IOConfig.LogLevel)
-
 	globals.IniciarConfig("config/ioConfig.json", &variables.IOConfig)
+	logs.ConfigurarLogger("io.log", variables.IOConfig.LogLevel)
 
 	name := os.Args[1]
 	nameOK := funciones.AsignarNombreInterfaz(name)
