@@ -72,14 +72,6 @@ func (q *PCBQueue) Dequeue() (*structs.PCB, bool) {
 	return item, true
 }
 
-// ---------------------------- PRUEBA -----------------------------
-
-func (q *PCBQueue) Len() int {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	return len(q.Items)
-}
-
 func (q *ProcesoQueue) Enqueue(proc *structs.Proceso) {
 	q.Mu.Lock()
 	defer q.Mu.Unlock()
@@ -87,14 +79,22 @@ func (q *ProcesoQueue) Enqueue(proc *structs.Proceso) {
 }
 
 func (q *ProcesoQueue) Dequeue() (*structs.Proceso, bool) {
-	if q.Len() == 0 {
+	q.Mu.Lock()
+	defer q.Mu.Unlock()
+
+	if len(q.Items) == 0 {
 		return nil, false
 	}
-	q.Mu.Lock()
+
 	item := q.Items[0]
 	q.Items = q.Items[1:]
-	q.Mu.Unlock()
 	return item, true
+}
+
+func (q *PCBQueue) Len() int {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return len(q.Items)
 }
 
 func (q *ProcesoQueue) Len() int {
@@ -127,18 +127,14 @@ func SacarDeColaProcesoPorPID(q *ProcesoQueue, pid uint) {
 	q.Items = nueva
 }
 
-func EliminarDeTodasLasColas(pid uint) {
-	SacarDeColaPorPID(ColaReady, pid)
-	SacarDeColaPorPID(ColaBlocked, pid)
-	SacarDeColaPorPID(ColaSuspBlocked, pid)
-	SacarDeColaProcesoPorPID(ColaSuspReady, pid)
-	SacarDeColaProcesoPorPID(ColaNew, pid)
-}
-
 func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
-	if q.Len() == 0 {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+
+	if len(q.Items) == 0 {
 		return nil, false
 	}
+
 	var menor *structs.PCB
 	var idxMenor int
 	for idx, pcb := range q.Items {
@@ -149,6 +145,14 @@ func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
 	}
 	q.Items = append(q.Items[:idxMenor], q.Items[idxMenor+1:]...)
 	return menor, true
+}
+
+func EliminarDeTodasLasColas(pid uint) {
+	SacarDeColaPorPID(ColaReady, pid)
+	SacarDeColaPorPID(ColaBlocked, pid)
+	SacarDeColaPorPID(ColaSuspBlocked, pid)
+	SacarDeColaProcesoPorPID(ColaSuspReady, pid)
+	SacarDeColaProcesoPorPID(ColaNew, pid)
 }
 
 func ActualizarTiempoEstado(pcb *structs.PCB) {
