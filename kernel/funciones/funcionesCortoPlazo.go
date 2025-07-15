@@ -2,10 +2,11 @@ package funciones
 
 import (
 	"fmt"
+	"log/slog"
+
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
-	"log/slog"
 )
 
 func EnviarAExec() {
@@ -16,7 +17,10 @@ func EnviarAExec() {
 		return
 	}
 
-	if ColaReady.Len() == 0 {
+	colaReadyLen := len(ColaReady.Items)
+	slog.Debug(fmt.Sprintf("Cola de Ready tiene %d procesos", colaReadyLen))
+
+	if colaReadyLen == 0 {
 		slog.Info("No hay nada en ready")
 		return
 	}
@@ -39,7 +43,9 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	variables.PCBmutex.Unlock()
 	slog.Debug("libero pcb mutex")
 
-	if !ok || pcb == nil {
+	// permitir entrar a EXIT aunque no se encuentre PCB ((prueba))
+	if (!ok || pcb == nil) && respuesta.Motivo != "EXIT" {
+		slog.Debug("PCB no encontrado saliendo ")
 		return
 	}
 

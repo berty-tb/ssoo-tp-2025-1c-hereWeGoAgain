@@ -2,10 +2,11 @@ package syscalls
 
 import (
 	"fmt"
+	"log/slog"
+
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
-	"log/slog"
 )
 
 func InitProc(path string, size uint) {

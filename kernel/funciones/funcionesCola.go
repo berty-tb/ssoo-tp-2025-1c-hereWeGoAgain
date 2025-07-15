@@ -44,12 +44,14 @@ var ColaSuspBlocked = &PCBQueue{}
 func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
+
 	if q.Compare == nil || len(q.Items) == 0 {
 		q.Items = append(q.Items, pcb)
 		return
 	}
+
 	idx := 0
-	for idx < q.Len() && q.Compare(q.Items[idx], pcb) {
+	for idx < len(q.Items) && q.Compare(q.Items[idx], pcb) {
 		idx++
 	}
 	q.Items = append(q.Items, nil)
@@ -58,13 +60,19 @@ func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
 }
 
 func (q *PCBQueue) Dequeue() (*structs.PCB, bool) {
-	if q.Len() == 0 {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+
+	if len(q.Items) == 0 {
 		return nil, false
 	}
+
 	item := q.Items[0]
 	q.Items = q.Items[1:]
 	return item, true
 }
+
+// ---------------------------- PRUEBA -----------------------------
 
 func (q *PCBQueue) Len() int {
 	q.mu.Lock()
