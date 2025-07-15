@@ -4,10 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/utils/structs"
 	"log"
 	"log/slog"
 	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 )
@@ -87,10 +88,14 @@ func LoggearMetricasDeEstado(pid uint) {
 }
 
 func AlgoritmoColaReady() func(a, b *structs.PCB) bool {
-	if variables.KernelConfig.SchedulerAlgorithm == "SJF" {
+	switch variables.KernelConfig.SchedulerAlgorithm {
+	case "FIFO":
+		return nil // cambié a nil para probar
+	case "SJF":
 		return SJFCompare
+	default:
+		return nil
 	}
-	return FIFOCompare
 }
 
 func ObtenerIDCPU(procesoBuscado *structs.PCB) (string, bool) {
