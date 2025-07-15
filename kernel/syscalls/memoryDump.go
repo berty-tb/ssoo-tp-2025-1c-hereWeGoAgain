@@ -2,9 +2,10 @@ package syscalls
 
 import (
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"log/slog"
 	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
@@ -17,6 +18,7 @@ func DumpMemory(pcb structs.PCB) {
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error al notificarle DUMP_MEMORY a memoria"))
 		funciones.FinalizarProceso(pcb.PID)
+		return // agrego para que no rompa
 	}
 	funciones.SacarDeColaPorPID(funciones.ColaBlocked, pcb.PID)
 	funciones.SetReady(&pcb)

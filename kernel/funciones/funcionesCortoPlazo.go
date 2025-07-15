@@ -193,7 +193,7 @@ func ActualizarEstimacionRafaga(pcb *structs.PCB, rafagaReal float64) {
 }
 
 func DesalojoSRT(pcbNuevo *structs.PCB) {
-	var maxEstimacion int64 = -1
+	var maxEstimacion float64 = -1
 	var cpuADesalojar string
 	var pcbADesalojar *structs.PCB
 
@@ -201,8 +201,8 @@ func DesalojoSRT(pcbNuevo *structs.PCB) {
 	variables.ProcEjecMutex.Lock()
 	slog.Debug("tomo procEjec mutex")
 	for cpuID, pcb := range variables.ProcesosEnEjecucion {
-		if pcb != nil && int64(pcb.EstimacionRafaga-pcb.RafagaEjecutadaActual) > maxEstimacion {
-			maxEstimacion = int64(pcb.EstimacionRafaga - pcb.RafagaEjecutadaActual)
+		if pcb != nil && (pcb.EstimacionRafaga-pcb.RafagaEjecutadaActual) > maxEstimacion {
+			maxEstimacion = (pcb.EstimacionRafaga - pcb.RafagaEjecutadaActual)
 			cpuADesalojar = cpuID
 			pcbADesalojar = pcb
 		}
@@ -210,7 +210,7 @@ func DesalojoSRT(pcbNuevo *structs.PCB) {
 	variables.ProcEjecMutex.Unlock()
 	slog.Debug("libero procEjec mutex")
 
-	if int64(pcbNuevo.EstimacionRafaga) < maxEstimacion && pcbADesalojar != nil {
+	if (pcbNuevo.EstimacionRafaga) < maxEstimacion && pcbADesalojar != nil {
 		slog.Info(fmt.Sprintf("## (%d) - Desalojado por algoritmo SJF/SRT", pcbADesalojar.PID))
 		SacarDeColaPorPID(ColaReady, pcbNuevo.PID)
 		slog.Debug("quiero metricas mutex")
