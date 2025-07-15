@@ -40,19 +40,28 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 	slog.Debug("libero pcb mutex")
 
 	if !ok || pcb == nil {
+		slog.Debug("no ok o pcb es nil")
 		return
 	}
 
 	switch respuesta.Motivo {
 	case "EXIT":
+		defer EnviarAExec()
 		EnviarInterrupcion(respuesta.CpuId)
-		slog.Debug("quiero procEjec mutex")
-		variables.ProcEjecMutex.Lock()
-		slog.Debug("tomo procEjec mutex")
-		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
-		variables.ProcEjecMutex.Unlock()
-		slog.Debug("libero procEjec mutex")
-		EnviarAExec()
+		slog.Debug("quiero pcb mutex")
+		variables.PCBmutex.Lock()
+		slog.Debug("tomo pcb mutex")
+		if _, exists := variables.PCBAsociados[respuesta.PID]; exists {
+			delete(variables.PCBAsociados, respuesta.PID)
+			slog.Debug("quiero el procAsociados mutex")
+			variables.ProcAsociadosMutex.Lock()
+			slog.Debug("tomo el procAsociados mutex")
+			delete(variables.ProcesoAsociados, respuesta.PID)
+			variables.ProcAsociadosMutex.Unlock()
+			slog.Debug("libero el procAsociados mutex")
+		}
+		variables.PCBmutex.Unlock()
+		slog.Debug("libero pcb mutex")
 	case "BLOCKED":
 		EnviarInterrupcion(respuesta.CpuId)
 		slog.Debug("quiero pcb mutex")

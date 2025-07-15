@@ -42,7 +42,10 @@ var ColaSuspReady = &ProcesoQueue{}
 var ColaSuspBlocked = &PCBQueue{}
 
 func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
+	slog.Debug("quiero colaPCB mutex para enqueue")
 	q.mu.Lock()
+	slog.Debug("tomo colaPCB mutex para enqueue")
+	defer slog.Debug("libero colaPCB mutex para enqueue")
 	defer q.mu.Unlock()
 	if q.Compare == nil || len(q.Items) == 0 {
 		q.Items = append(q.Items, pcb)
@@ -61,42 +64,62 @@ func (q *PCBQueue) Dequeue() (*structs.PCB, bool) {
 	if q.Len() == 0 {
 		return nil, false
 	}
+	slog.Debug("quiero colaPCB mutex para dequeue")
+	q.mu.Lock()
+	slog.Debug("tomo colaPCB mutex para dequeue")
 	item := q.Items[0]
 	q.Items = q.Items[1:]
+	q.mu.Unlock()
+	slog.Debug("libero colaPCB mutex para dequeue")
 	return item, true
 }
 
 func (q *PCBQueue) Len() int {
+	slog.Debug("quiero colaPCB mutex para len")
 	q.mu.Lock()
+	slog.Debug("tomo colaPCB mutex para len")
+	defer slog.Debug("libero colaPCB mutex para len")
 	defer q.mu.Unlock()
 	return len(q.Items)
 }
 
 func (q *ProcesoQueue) Enqueue(proc *structs.Proceso) {
+	slog.Debug("quiero colaProceso mutex para enqueue")
 	q.Mu.Lock()
+	slog.Debug("tomo colaProceso mutex para enqueue")
+	defer slog.Debug("libero colaProceso mutex para enqueue")
 	defer q.Mu.Unlock()
-	q.Items = append(q.Items, proc) // FIFO puro
+	q.Items = append(q.Items, proc)
 }
 
 func (q *ProcesoQueue) Dequeue() (*structs.Proceso, bool) {
 	if q.Len() == 0 {
 		return nil, false
 	}
+	slog.Debug("quiero colaProceso mutex para dequeue")
 	q.Mu.Lock()
+	slog.Debug("tomo colaProceso mutex para dequeue")
 	item := q.Items[0]
 	q.Items = q.Items[1:]
 	q.Mu.Unlock()
+	slog.Debug("libero colaProceso mutex para dequeue")
 	return item, true
 }
 
 func (q *ProcesoQueue) Len() int {
+	slog.Debug("quiero colaProceso mutex para len")
 	q.Mu.Lock()
+	slog.Debug("tomo colaProceso mutex para len")
+	defer slog.Debug("libero colaProceso mutex para len")
 	defer q.Mu.Unlock()
 	return len(q.Items)
 }
 
 func SacarDeColaPorPID(q *PCBQueue, pid uint) {
+	slog.Debug("quiero colaPCB mutex para sacar por PID")
 	q.mu.Lock()
+	slog.Debug("tomo colaPCB mutex para sacar por PID")
+	defer slog.Debug("libero colaPCB mutex para sacar por PID")
 	defer q.mu.Unlock()
 	nueva := q.Items[:0]
 	for _, pcb := range q.Items {
@@ -108,7 +131,10 @@ func SacarDeColaPorPID(q *PCBQueue, pid uint) {
 }
 
 func SacarDeColaProcesoPorPID(q *ProcesoQueue, pid uint) {
+	slog.Debug("quiero colaProceso mutex para sacar por PID")
 	q.Mu.Lock()
+	slog.Debug("tomo colaProceso mutex para sacar por PID")
+	defer slog.Debug("libero colaProceso mutex para sacar por PID")
 	defer q.Mu.Unlock()
 	nueva := q.Items[:0]
 	for _, proc := range q.Items {

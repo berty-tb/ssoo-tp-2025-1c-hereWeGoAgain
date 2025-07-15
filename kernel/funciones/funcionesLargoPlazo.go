@@ -52,7 +52,7 @@ func FinalizarProceso(pid uint) {
 
 	LoggearMetricasDeEstado(pid)
 
-	slog.Debug("quiero pcb mutex")
+	/*slog.Debug("quiero pcb mutex")
 	variables.PCBmutex.Lock()
 	slog.Debug("tomo pcb mutex")
 	if _, exists := variables.PCBAsociados[pid]; exists {
@@ -65,7 +65,7 @@ func FinalizarProceso(pid uint) {
 		slog.Debug("libero el procAsociados mutex")
 	}
 	variables.PCBmutex.Unlock()
-	slog.Debug("libero pcb mutex")
+	slog.Debug("libero pcb mutex")*/
 
 	go PlanificadorLargoPlazo()
 }
