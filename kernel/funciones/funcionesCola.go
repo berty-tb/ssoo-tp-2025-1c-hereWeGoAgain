@@ -120,9 +120,11 @@ func SacarDeColaProcesoPorPID(q *ProcesoQueue, pid uint) {
 	defer q.Mu.Unlock()
 	nueva := q.Items[:0]
 	for _, proc := range q.Items {
+		proc.PCB.Mutex.Lock()
 		if proc.PCB.PID != pid {
 			nueva = append(nueva, proc)
 		}
+		proc.PCB.Mutex.Unlock()
 	}
 	q.Items = nueva
 }
@@ -213,7 +215,9 @@ func SetReady(pcb *structs.PCB) {
 		}
 	}
 
+	pcb.Mutex.Lock()
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
+	pcb.Mutex.Unlock()
 
 	go EnviarAExec()
 }

@@ -9,7 +9,8 @@ import (
 )
 
 func LeerPseudocodigo(pid uint, path string, memoria map[uint][]string) error {
-	file, err := os.Open(path)
+	pullPath := fmt.Sprintf("%s/%s", variables.MemoryConfig.InstructionPath, path)
+	file, err := os.Open(pullPath)
 	if err != nil {
 		slog.Error(fmt.Sprintf("[ERROR] PID: %d - Error al abrir el archivo %s: %s", pid, path, err.Error()))
 		return err

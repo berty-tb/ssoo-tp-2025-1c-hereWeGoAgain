@@ -64,9 +64,6 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		pcb.Mutex.Unlock()
 		if variables.KernelConfig.SchedulerAlgorithm == "SRT" || variables.KernelConfig.SchedulerAlgorithm == "SJF" {
 			ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
-			slog.Info("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
-			slog.Info(fmt.Sprintf("## (%d) - Actualiza estimación de ráfaga a %f", pcb.PID, pcb.EstimacionRafaga))
-			slog.Info("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
 		}
 		variables.ProcEjecMutex.Lock()
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
@@ -163,11 +160,13 @@ func DesalojoSRT(pcbNuevo *structs.PCB) {
 
 	variables.ProcEjecMutex.Lock()
 	for cpuID, pcb := range variables.ProcesosEnEjecucion {
-		if pcb != nil && (pcb.EstimacionRafaga-pcb.RafagaEjecutadaActual) > maxEstimacion {
+		pcb.Mutex.Lock()
+		if (pcb.EstimacionRafaga - pcb.RafagaEjecutadaActual) > maxEstimacion {
 			maxEstimacion = pcb.EstimacionRafaga - pcb.RafagaEjecutadaActual
 			cpuADesalojar = cpuID
 			pcbADesalojar = pcb
 		}
+		pcb.Mutex.Unlock()
 	}
 	variables.ProcEjecMutex.Unlock()
 
