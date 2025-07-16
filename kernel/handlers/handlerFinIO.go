@@ -32,9 +32,7 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	var instancia *globals.InstanciaIO
 	var recurso *globals.RecursoIO
 
-	slog.Debug("quiero tomar iomutex por fin de io")
 	variables.IoMutex.Lock()
-	slog.Debug("tomé iomutex por fin de io")
 	for nombre, rec := range variables.IOs {
 		for _, inst := range rec.Instancias {
 			if inst.ProcesoEnIO != nil && inst.ProcesoEnIO.PID == uint(pid) {
@@ -49,7 +47,6 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	variables.IoMutex.Unlock()
-	slog.Debug("libero iomutex por fin de io")
 
 	if instancia == nil {
 		jsonR.RespondWithJSON(w, http.StatusNotFound, map[string]string{
@@ -66,11 +63,6 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 
 	go func() {
-		slog.Debug("quiero iomutex por fin de io para despachar proximo")
-		variables.IoMutex.Lock()
-		slog.Debug("tomo iomutex por fin de io para despachar proximo")
-		defer variables.IoMutex.Unlock()
-		defer slog.Debug("libero iomutex por fin de io para despachar proximo")
 		despacharProximoEnCola(ioName, recurso)
 	}()
 }
@@ -88,6 +80,7 @@ func manejarFinDeIO(instancia *globals.InstanciaIO) {
 	instancia.Libre = true
 }
 
+// todo: ver bien esto, verificar si falta un mutex dentro de recurso IO.
 func despacharProximoEnCola(ioName string, recurso *globals.RecursoIO) {
 	if len(recurso.Cola) == 0 {
 		return
@@ -100,7 +93,7 @@ func despacharProximoEnCola(ioName string, recurso *globals.RecursoIO) {
 	if instanciaAsignada != nil {
 		err := funciones.EnviarSolicitudIO(
 			globals.BasicInterfazIO{
-				Name:   recurso.Nombre,
+				Name:   ioName, // todo: checkear esto bien
 				IP:     instanciaAsignada.IP,
 				Puerto: instanciaAsignada.Puerto,
 			},

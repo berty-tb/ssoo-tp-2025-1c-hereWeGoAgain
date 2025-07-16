@@ -11,17 +11,20 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
-func DumpMemory(pcb structs.PCB) {
+func DumpMemory(pcb *structs.PCB) {
+	pcb.Mutex.Lock()
 	pid := pcb.PID
-	funciones.SetBlocked(&pcb)
+	pcb.Mutex.Unlock()
+
+	funciones.SetBlocked(pcb)
 	err := SolicitarDumpMemoryAMemoria(pid)
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error al notificarle DUMP_MEMORY a memoria"))
 		funciones.FinalizarProceso(pcb.PID)
-		return // agrego para que no rompa
+		return
 	}
 	funciones.SacarDeColaPorPID(funciones.ColaBlocked, pcb.PID)
-	funciones.SetReady(&pcb)
+	funciones.SetReady(pcb)
 }
 
 func SolicitarDumpMemoryAMemoria(pid uint) error {
@@ -39,5 +42,4 @@ func SolicitarDumpMemoryAMemoria(pid uint) error {
 	}
 
 	return nil
-
 }

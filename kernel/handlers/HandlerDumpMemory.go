@@ -21,17 +21,14 @@ func HandlerDumpMemory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Debug("quiero pcb mutex")
 	variables.PCBmutex.Lock()
-	slog.Debug("tomo pcb mutex")
 	pcb, ok := variables.PCBAsociados[uint(pid)]
 	variables.PCBmutex.Unlock()
-	slog.Debug("libero pcb mutex")
 	if !ok {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "El proceso no existe")
 		return
 	}
 
 	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: DUMP_MEMORY", pid))
-	syscalls.DumpMemory(*pcb)
+	syscalls.DumpMemory(pcb)
 }

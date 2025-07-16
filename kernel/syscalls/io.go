@@ -15,13 +15,10 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 	var recurso *globals.RecursoIO
 	var existe bool
 
-	slog.Debug("quiero iomutex por syscall io")
 	variables.IoMutex.Lock()
-	slog.Debug("tomo iomutex por syscall io")
 	recurso, existe = variables.IOs[ioName]
+	variables.IoMutex.Unlock()
 	if !existe {
-		variables.IoMutex.Unlock()
-		slog.Debug("libero iomutex por syscall io")
 		slog.Error(fmt.Sprintf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", ioName, proceso.PID))
 		funciones.FinalizarProceso(proceso.PID)
 		return
@@ -32,6 +29,7 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 		TiempoIO: int(useTime),
 	}
 
+	variables.IoMutex.Lock()
 	for _, inst := range recurso.Instancias {
 		if inst.Libre && inst.Conectada {
 			instanciaLibre = inst
@@ -43,7 +41,6 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 		instanciaLibre.ProcesoEnIO = proceso
 		instanciaLibre.Libre = false
 		variables.IoMutex.Unlock()
-		slog.Debug("libero iomutex por syscall io")
 
 		err := funciones.EnviarSolicitudIO(
 			globals.BasicInterfazIO{
@@ -66,11 +63,10 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 	} else {
 		recurso.Cola = append(recurso.Cola, entrada)
 		variables.IoMutex.Unlock()
-		slog.Debug("libero iomutex por syscall io")
 
 		funciones.SetBlocked(proceso)
 		go funciones.IniciarTimerSuspension(proceso)
-
+		
 		slog.Debug(fmt.Sprintf("=================================================="))
 		slog.Debug(fmt.Sprintf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, useTime))
 		slog.Debug(fmt.Sprintf("=================================================="))

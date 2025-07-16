@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"sync"
 )
 
 type Kernel struct {
@@ -92,6 +93,7 @@ type InterfazCPU struct {
 	IP     string `json:"Ip"`
 	Puerto int    `json:"Port"`
 	ID     string `json:"Id"`
+	Mutex  sync.Mutex
 }
 
 type InterfazProceso struct {

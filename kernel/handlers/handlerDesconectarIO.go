@@ -30,13 +30,10 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Debug("quiero iomutex por desconoxion de io")
 	variables.IoMutex.Lock()
-	slog.Debug("tomo iomutex por desconoxion de io")
 	recurso, existe := variables.IOs[data.Name]
 	if !existe {
 		variables.IoMutex.Unlock()
-		slog.Debug("libero iomutex por desconoxion de io")
 		jsonR.RespondWithError(w, http.StatusNotFound, "No existe ese recurso IO")
 		return
 	}
@@ -52,33 +49,24 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 	}
 	recurso.Instancias = nuevaLista
 	variables.IoMutex.Unlock()
-	slog.Debug("libero iomutex por desconoxion de io")
 
 	if instanciaDesconectada != nil && instanciaDesconectada.ProcesoEnIO != nil {
-		slog.Debug("quiero pcb mutex")
 		variables.PCBmutex.Lock()
-		slog.Debug("tomo pcb mutex")
 		pcb, existe := variables.PCBAsociados[instanciaDesconectada.ProcesoEnIO.PID]
 		variables.PCBmutex.Unlock()
-		slog.Debug("libero pcb mutex")
 		if existe {
 			cpuID, ok := funciones.ObtenerIDCPU(pcb)
 			if ok {
-				slog.Debug("quiero procEjec mutex")
 				variables.ProcEjecMutex.Lock()
-				slog.Debug("tomo procEjec mutex")
 				delete(variables.ProcesosEnEjecucion, cpuID)
 				variables.ProcEjecMutex.Unlock()
-				slog.Debug("libero procEjec mutex")
 			}
 			funciones.FinalizarProceso(pcb.PID)
 			slog.Debug(fmt.Sprintf("Proceso %d movido a EXIT por desconexión de instancia IO '%s'", pcb.PID, data.Name))
 		}
 	}
 
-	slog.Debug("quiero iomutex por desconoxion de io 2")
 	variables.IoMutex.RLock()
-	slog.Debug("tomo iomutex por desconoxion de io 2")
 	quedanInstanciasConectadas := false
 	for _, inst := range variables.IOs[data.Name].Instancias {
 		if inst.Conectada {
@@ -89,37 +77,27 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 
 	colados := recurso.Cola
 	variables.IoMutex.RUnlock()
-	slog.Debug("libero iomutex por desconoxion de io 2")
 
 	if !quedanInstanciasConectadas {
 		for _, entrada := range colados {
-			slog.Debug("quiero pcb mutex")
 			variables.PCBmutex.Lock()
-			slog.Debug("tomo pcb mutex")
 			pcb, existe := variables.PCBAsociados[entrada.Proceso.PID]
 			variables.PCBmutex.Unlock()
-			slog.Debug("libero pcb mutex")
 			if existe {
 				cpuID, ok := funciones.ObtenerIDCPU(pcb)
 				if ok {
-					slog.Debug("quiero procEjec mutex")
 					variables.ProcEjecMutex.Lock()
-					slog.Debug("tomo procEjec mutex")
 					delete(variables.ProcesosEnEjecucion, cpuID)
 					variables.ProcEjecMutex.Unlock()
-					slog.Debug("libero procEjec mutex")
 				}
 				funciones.FinalizarProceso(pcb.PID)
 				slog.Info(fmt.Sprintf("## (%d) Pasa del estado BLOCKED a EXIT", pcb.PID))
 			}
 		}
-		slog.Debug("quiero iomutex por desconoxion de io 3")
 		variables.IoMutex.Lock()
-		slog.Debug("tomo iomutex por desconoxion de io 3")
 		recurso.Cola = nil
 		delete(variables.IOs, data.Name)
 		variables.IoMutex.Unlock()
-		slog.Debug("libero iomutex por desconoxion de io 3")
 	}
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})

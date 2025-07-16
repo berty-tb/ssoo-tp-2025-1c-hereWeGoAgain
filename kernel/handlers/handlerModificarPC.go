@@ -3,7 +3,6 @@ package handlers
 import (
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
-	"log/slog"
 	"net/http"
 	"strconv"
 )
@@ -30,18 +29,17 @@ func HandlerModificarPC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Debug("quiero pcb mutex")
 	variables.PCBmutex.Lock()
-	slog.Debug("tomo pcb mutex")
 	PCBAsociado := variables.PCBAsociados[uint(pidUint)]
 	variables.PCBmutex.Unlock()
-	slog.Debug("libero pcb mutex")
 	if PCBAsociado == nil {
 		jsonR.RespondWithError(w, http.StatusNotFound, "PCB not found")
 		return
 	}
 
+	PCBAsociado.Mutex.Lock()
 	PCBAsociado.PC = uint(valorUint)
+	PCBAsociado.Mutex.Unlock()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"message": "PC modified successfully"})
 }

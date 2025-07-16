@@ -26,21 +26,15 @@ func HandlerExit(w http.ResponseWriter, r *http.Request) {
 	}
 	PID := uint(pidInt)
 
-	slog.Debug("quiero pcb mutex")
 	variables.PCBmutex.Lock()
-	slog.Debug("tomo pcb mutex")
 	procEjec := variables.PCBAsociados[PID]
 	variables.PCBmutex.Unlock()
-	slog.Debug("libero pcb mutex")
 
 	cpuID, ok := funciones.ObtenerIDCPU(procEjec)
 	if ok {
-		slog.Debug("quiero procEjec mutex")
 		variables.ProcEjecMutex.Lock()
-		slog.Debug("tomo procEjec mutex")
 		delete(variables.ProcesosEnEjecucion, cpuID)
 		variables.ProcEjecMutex.Unlock()
-		slog.Debug("libero procEjec mutex")
 	}
 
 	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: EXIT", PID))

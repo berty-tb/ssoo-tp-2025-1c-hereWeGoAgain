@@ -65,16 +65,15 @@ func FinalizarEnMemoria(pid uint) (error bool) {
 }
 
 func LoggearMetricasDeEstado(pid uint) {
-	slog.Debug("quiero pcb mutex")
 	variables.PCBmutex.Lock()
-	slog.Debug("tomo pcb mutex")
-	defer slog.Debug("libero pcb mutex")
-	defer variables.PCBmutex.Unlock()
 	pcb, ok := variables.PCBAsociados[pid]
+	variables.PCBmutex.Unlock()
 	if !ok {
 		slog.Error(fmt.Sprintf("No se encontró un proceso activo con PID: %d", pid))
 		return
 	}
+	pcb.Mutex.Lock()
+	defer pcb.Mutex.Unlock()
 	slog.Info(fmt.Sprintf("## (%d) - Métricas de estado: NEW (%d) (%.2f ms), READY (%d) (%.2f ms), EXEC (%d) (%.2f ms), BLOCKED (%d) (%.2f ms), SUSP. READY (%d) (%.2f ms), SUSP. BLOCKED (%d) (%.2f ms), EXIT (%d) (%.2f ms)",
 		pcb.PID,
 		pcb.ME.TimesNew, pcb.MT.TimeSpentNew,
@@ -99,15 +98,13 @@ func AlgoritmoColaReady() func(a, b *structs.PCB) bool {
 }
 
 func ObtenerIDCPU(procesoBuscado *structs.PCB) (string, bool) {
-	slog.Debug("quiero procEjec mutex")
 	variables.ProcEjecMutex.Lock()
-	slog.Debug("tomo procEjec mutex")
-	defer slog.Debug("libero procEjec mutex")
-	defer variables.ProcEjecMutex.Unlock()
 	for idCPU, proceso := range variables.ProcesosEnEjecucion {
 		if proceso == procesoBuscado {
+			variables.ProcEjecMutex.Unlock()
 			return idCPU, true
 		}
 	}
+	variables.ProcEjecMutex.Unlock()
 	return "", false
 }

@@ -24,7 +24,6 @@ func PlanificadorLargoPlazo() {
 			break
 		}
 	}
-
 }
 
 func AgregarAColaNew(proceso structs.Proceso) {
@@ -34,14 +33,14 @@ func AgregarAColaNew(proceso structs.Proceso) {
 }
 
 func FinalizarProceso(pid uint) {
-	slog.Debug("quiero metricas mutex")
-	variables.MetricasMutex.Lock()
-	slog.Debug("tomo metricas mutex")
+	variables.PCBmutex.Lock()
 	pcb := variables.PCBAsociados[pid]
+	variables.PCBmutex.Unlock()
+
 	ActualizarTiempoEstado(pcb)
+	pcb.Mutex.Lock()
 	pcb.ME.TimesExit++
-	variables.MetricasMutex.Unlock()
-	slog.Debug("libero metricas mutex")
+	pcb.Mutex.Unlock()
 
 	if !FinalizarEnMemoria(pid) {
 		return
@@ -50,29 +49,26 @@ func FinalizarProceso(pid uint) {
 	slog.Info(fmt.Sprintf("## (%d) - Finaliza el proceso", pid))
 
 	EliminarDeTodasLasColas(pid)
-
 	LoggearMetricasDeEstado(pid)
 
-	slog.Debug("quiero pcb mutex")
 	variables.PCBmutex.Lock()
-	slog.Debug("tomo pcb mutex")
-	if _, exists := variables.PCBAsociados[pid]; exists {
+	_, exists := variables.PCBAsociados[pid]
+	variables.PCBmutex.Unlock()
+
+	if exists {
+		variables.PCBmutex.Lock()
 		delete(variables.PCBAsociados, pid)
-		slog.Debug("quiero el procAsociados mutex")
+		variables.PCBmutex.Unlock()
 		variables.ProcAsociadosMutex.Lock()
-		slog.Debug("tomo el procAsociados mutex")
 		delete(variables.ProcesoAsociados, pid)
 		variables.ProcAsociadosMutex.Unlock()
-		slog.Debug("libero el procAsociados mutex")
 	}
-	variables.PCBmutex.Unlock()
-	slog.Debug("libero pcb mutex")
 
 	go PlanificadorLargoPlazo()
 }
 
 func IntentarInicializarDesdeColaNew() bool {
-	if len(ColaNew.Items) == 0 {
+	if ColaNew.Len() == 0 {
 		return false
 	}
 	proceso, ok := ColaNew.Dequeue()
@@ -85,12 +81,9 @@ func IntentarInicializarDesdeColaNew() bool {
 		return true
 	}
 	InsertarPorAlgoritmoLP(proceso, ColaNew)
-	slog.Debug("quiero metricas mutex")
-	variables.MetricasMutex.Lock()
-	slog.Debug("tomo metricas mutex")
+	proceso.PCB.Mutex.Lock()
 	proceso.PCB.ME.TimesNew++
-	variables.MetricasMutex.Unlock()
-	slog.Debug("libero metricas mutex")
+	proceso.PCB.Mutex.Unlock()
 	return false
 }
 

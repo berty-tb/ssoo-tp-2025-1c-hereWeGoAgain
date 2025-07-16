@@ -31,9 +31,7 @@ func HandleConexionIO(w http.ResponseWriter, r *http.Request) {
 		ProcesoEnIO: nil,
 	}
 
-	slog.Debug("quiero tomar iomutex por conexion de io")
 	variables.IoMutex.Lock()
-	slog.Debug("tomo iomutex por conexion de io")
 	recurso, existe := variables.IOs[nuevaInstancia.Name]
 	if existe {
 		recurso.Instancias = append(recurso.Instancias, instancia)
@@ -45,7 +43,6 @@ func HandleConexionIO(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	variables.IoMutex.Unlock()
-	slog.Debug("libero iomutex por conexion de io")
 
 	slog.Info("Conexión de IO recibida")
 
