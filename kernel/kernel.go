@@ -18,6 +18,7 @@ import (
 
 func main() {
 
+	globals.IniciarConfig("config/kernelConfig.json", &variables.KernelConfig)
 	logs.ConfigurarLogger("kernel.log", variables.KernelConfig.LogLevel)
 
 	funciones.VerificarEIniciar()
@@ -30,8 +31,6 @@ func main() {
 	sizeProcesoInicial := uint(sizeProcesoInicialTemp)
 	fmt.Printf("El archivo de pseudocódigo pasado por parámetro es: %s", pathProcesoInicial)
 	fmt.Printf("El tamaño del proceso pasado por parámetro es: %d", sizeProcesoInicial)
-
-	globals.IniciarConfig("config/kernelConfig.json", &variables.KernelConfig)
 
 	go func() {
 		<-variables.LargoPlazoIniciado
