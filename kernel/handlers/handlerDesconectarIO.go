@@ -3,9 +3,10 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log/slog"
 	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/funciones"
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
@@ -98,6 +99,12 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 		recurso.Cola = nil
 		delete(variables.IOs, data.Name)
 		variables.IoMutex.Unlock()
+	}
+
+	colaReady := funciones.ColaReady.Len()
+
+	if colaReady > 0 {
+		go funciones.EnviarAExec()
 	}
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})

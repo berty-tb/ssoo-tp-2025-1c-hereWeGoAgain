@@ -11,26 +11,19 @@ import (
 )
 
 func PlanificadorLargoPlazo() {
-	var inicializo bool
 
 	for ColaSuspReady.Len() > 0 {
 		if !IntentarInicializarDesdeColaSuspReady() {
-			inicializo = true
 			break
 		}
 	}
 	for {
 		if ColaNew.Len() == 0 {
-			inicializo = false
 			break
 		}
 		if !IntentarInicializarDesdeColaNew() {
-			inicializo = true
 			break
 		}
-	}
-	if !inicializo {
-		go EnviarAExec()
 	}
 }
 
