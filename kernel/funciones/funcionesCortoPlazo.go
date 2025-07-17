@@ -113,6 +113,9 @@ func ObtenerCPUsLibres() []string {
 }
 
 func SetExecEnCPU(cpuID string, pcb *structs.PCB) {
+	if pcb == nil {
+		return
+	}
 	variables.ProcEjecMutex.Lock()
 	variables.ProcesosEnEjecucion[cpuID] = pcb
 	variables.ProcEjecMutex.Unlock()
