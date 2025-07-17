@@ -10,9 +10,7 @@ import (
 
 var CPUConfig globals.CPU
 
-var CPUClient = http.Client{
-	Timeout: 2 * time.Second,
-}
+var CPUClient = http.Client{}
 
 var IdCpu string
 
