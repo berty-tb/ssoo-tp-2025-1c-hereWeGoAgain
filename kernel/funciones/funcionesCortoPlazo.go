@@ -124,8 +124,8 @@ func SetExecEnCPU(cpuID string, pcb *structs.PCB) {
 	pcb.EstadoActual = structs.EXEC
 	pcb.ME.TimesExec++
 	pcb.RafagaEjecutadaActual = 0
-	pcb.Mutex.Unlock()
 	slog.Info(fmt.Sprintf("## (%d) Pasa del estado READY al estado EXEC", pcb.PID))
+	pcb.Mutex.Unlock()
 	EnviarInterfazProceso(cpuID, pcb.PID)
 }
 
