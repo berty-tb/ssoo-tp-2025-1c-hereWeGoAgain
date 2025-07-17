@@ -30,5 +30,5 @@ func HandlerDumpMemory(w http.ResponseWriter, r *http.Request) {
 	}
 
 	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: DUMP_MEMORY", pid))
-	syscalls.DumpMemory(*pcb)
+	syscalls.DumpMemory(pcb)
 }

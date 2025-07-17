@@ -5,6 +5,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"math"
+	"time"
 )
 
 func CrearTablasParaProceso(pid uint) error {
@@ -82,6 +83,7 @@ func LiberarTablaPaginas(tabla *globals.TablaPagina) {
 }
 func ObtenerMarcosDesdeTabla(tabla *globals.TablaPagina) []int {
 	var marcos []int
+	time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
 	recorrerTablaRecursivamente(tabla, &marcos)
 	return marcos
 }
@@ -142,12 +144,18 @@ func SuspenderPagina(pid uint, nroPagina uint, entrada *globals.EntradaTablaPagi
 	inicio := marco * pageSize
 	fin := inicio + pageSize
 
-	if inicio >= len(variables.UserMemory.Memory) || fin > len(variables.UserMemory.Memory) {
+	variables.UserMemoryMutex.Lock()
+	lenMemory := len(variables.UserMemory.Memory)
+	variables.UserMemoryMutex.Unlock()
+
+	if inicio >= lenMemory || fin > lenMemory {
 		return fmt.Errorf("marco %d fuera de rango", marco)
 	}
 
 	contenido := make([]byte, pageSize)
+	variables.UserMemoryMutex.Lock()
 	copy(contenido, variables.UserMemory.Memory[inicio:fin])
+	variables.UserMemoryMutex.Unlock()
 	err := EscribirPaginaASwap(pid, nroPagina, contenido)
 	if err != nil {
 		return fmt.Errorf("error escribiendo página %d en SWAP: %v", nroPagina, err)

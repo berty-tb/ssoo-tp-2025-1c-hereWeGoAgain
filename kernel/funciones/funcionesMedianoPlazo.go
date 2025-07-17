@@ -11,7 +11,9 @@ import (
 )
 
 func IniciarTimerSuspension(pcb *structs.PCB) {
+	pcb.Mutex.Lock()
 	pid := pcb.PID
+	pcb.Mutex.Unlock()
 	tiempoSusp := variables.KernelConfig.SuspensionTime
 	time.Sleep(time.Duration(tiempoSusp) * time.Millisecond)
 
@@ -36,9 +38,7 @@ func IniciarTimerSuspension(pcb *structs.PCB) {
 		return
 	}
 
-	variables.BloqueoPCB.Lock()
 	SetSuspBlocked(pcbActual)
-	defer variables.BloqueoPCB.Unlock()
 
 	PlanificadorLargoPlazo()
 }
@@ -79,11 +79,11 @@ func SolicitarSuspension(pid uint) bool {
 
 func SacarDeBlocked(pid uint) {
 	ColaBlocked.mu.Lock()
+	defer ColaBlocked.mu.Unlock()
 	for i, p := range ColaBlocked.Items {
 		if p.PID == pid {
 			ColaBlocked.Items = append(ColaBlocked.Items[:i], ColaBlocked.Items[i+1:]...)
 			break
 		}
 	}
-	ColaBlocked.mu.Unlock()
 }

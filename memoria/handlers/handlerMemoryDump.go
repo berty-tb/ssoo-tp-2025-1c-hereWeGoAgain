@@ -30,7 +30,7 @@ func HandleMemoryDump(w http.ResponseWriter, r *http.Request) {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "No hay proceso asociado al PID")
 		return
 	}
-	
+
 	timeStamp := time.Now().Format("20060102-150405")
 	fileName := fmt.Sprintf("%d-%s.dmp", PID, timeStamp)
 	fullPath := filepath.Join(variables.MemoryConfig.DumpPath, fileName)
@@ -52,11 +52,18 @@ func HandleMemoryDump(w http.ResponseWriter, r *http.Request) {
 	for _, marco := range marcos {
 		inicio := marco * tamanioPagina
 		fin := inicio + tamanioPagina
-		if inicio < 0 || fin > len(variables.UserMemory.Memory) {
+
+		variables.UserMemoryMutex.Lock()
+		lenMemory := len(variables.UserMemory.Memory)
+		variables.UserMemoryMutex.Unlock()
+		if inicio < 0 || fin > lenMemory {
 			jsonR.RespondWithError(w, http.StatusBadRequest, "Error: acceso fuera de rango de memoria")
 			return
 		}
-		_, err := file.Write(variables.UserMemory.Memory[inicio:fin])
+		variables.UserMemoryMutex.Lock()
+		contenido := variables.UserMemory.Memory[inicio:fin]
+		variables.UserMemoryMutex.Unlock()
+		_, err := file.Write(contenido)
 		if err != nil {
 			jsonR.RespondWithError(w, http.StatusInternalServerError, "Error escribiendo archivo dump: "+err.Error())
 			return

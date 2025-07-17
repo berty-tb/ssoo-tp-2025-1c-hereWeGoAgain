@@ -30,6 +30,6 @@ func ConfigurarLogger(path string, nivel string) {
 	handler := slog.NewTextHandler(mw, &slog.HandlerOptions{
 		Level: lvl,
 	})
-	
+
 	slog.SetDefault(slog.New(handler))
 }

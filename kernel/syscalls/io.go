@@ -17,8 +17,8 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 
 	variables.IoMutex.Lock()
 	recurso, existe = variables.IOs[ioName]
+	variables.IoMutex.Unlock()
 	if !existe {
-		variables.IoMutex.Unlock()
 		slog.Error(fmt.Sprintf("El módulo de IO %s no existe. Enviando proceso %d a EXIT", ioName, proceso.PID))
 		funciones.FinalizarProceso(proceso.PID)
 		return
@@ -29,6 +29,7 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 		TiempoIO: int(useTime),
 	}
 
+	variables.IoMutex.Lock()
 	for _, inst := range recurso.Instancias {
 		if inst.Libre && inst.Conectada {
 			instanciaLibre = inst
@@ -65,7 +66,7 @@ func IO(ioName string, useTime uint, proceso *structs.PCB) {
 
 		funciones.SetBlocked(proceso)
 		go funciones.IniciarTimerSuspension(proceso)
-
+		
 		slog.Debug(fmt.Sprintf("=================================================="))
 		slog.Debug(fmt.Sprintf("Proceso %d encolado en IO '%s' (tiempo: %d ms)", proceso.PID, ioName, useTime))
 		slog.Debug(fmt.Sprintf("=================================================="))

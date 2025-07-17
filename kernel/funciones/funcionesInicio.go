@@ -3,9 +3,10 @@ package funciones
 import (
 	"bufio"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 	"log"
 	"os"
+
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
 )
 
 func VerificarEIniciar() {

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"sync"
 )
 
 type Kernel struct {
@@ -48,16 +49,17 @@ type CPU struct {
 }
 
 type Memory struct {
-	PortMemory     int    `json:"port_memory"`
-	MemorySize     int    `json:"memory_size"`
-	PageSize       int    `json:"page_size"`
-	EntriesPerPage int    `json:"entries_per_page"`
-	NumberOfLevels int    `json:"number_of_levels"`
-	MemoryDelay    int    `json:"memory_delay"`
-	SwapfilePath   string `json:"swapfile_path"`
-	SwapDelay      int    `json:"swap_delay"`
-	LogLevel       string `json:"log_level"`
-	DumpPath       string `json:"dump_path"`
+	PortMemory      int    `json:"port_memory"`
+	MemorySize      int    `json:"memory_size"`
+	PageSize        int    `json:"page_size"`
+	EntriesPerPage  int    `json:"entries_per_page"`
+	NumberOfLevels  int    `json:"number_of_levels"`
+	MemoryDelay     int    `json:"memory_delay"`
+	SwapfilePath    string `json:"swapfile_path"`
+	SwapDelay       int    `json:"swap_delay"`
+	LogLevel        string `json:"log_level"`
+	DumpPath        string `json:"dump_path"`
+	InstructionPath string `json:"instruction_path"`
 }
 
 type Message struct {
@@ -92,6 +94,7 @@ type InterfazCPU struct {
 	IP     string `json:"Ip"`
 	Puerto int    `json:"Port"`
 	ID     string `json:"Id"`
+	Mutex  sync.Mutex
 }
 
 type InterfazProceso struct {
@@ -180,11 +183,11 @@ type Frame struct {
 }
 
 type RespuestaCPU struct {
-	PID        uint   `json:"pid"`
-	PC         uint   `json:"pc"`
-	Motivo     string `json:"motivo"`
-	CpuId      string `json:"cpu_id"`
-	RafagaReal int64  `json:"rafaga_real"`
+	PID        uint    `json:"pid"`
+	PC         uint    `json:"pc"`
+	Motivo     string  `json:"motivo"`
+	CpuId      string  `json:"cpu_id"`
+	RafagaReal float64 `json:"rafaga_real"`
 }
 
 type RespuestaTamanoPagina struct {

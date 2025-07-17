@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
@@ -39,6 +40,8 @@ func HandleInstructionRequest(memoria map[uint][]string) func(w http.ResponseWri
 			jsonR.RespondWithError(w, http.StatusBadRequest, fmt.Sprintf("error: PC %d fuera de rango", pc))
 			return
 		}
+
+		time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
 
 		variables.ProcesosMutex.Lock()
 		proceso, ok := variables.Procesos[uint(pid)]

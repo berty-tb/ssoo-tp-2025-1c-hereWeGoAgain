@@ -1,5 +1,7 @@
 package structs
 
+import "sync"
+
 type Proceso struct {
 	PCB  *PCB
 	Path string
@@ -15,6 +17,7 @@ type PCB struct {
 	RafagaEjecutadaActual float64
 	UltimoCambioEstado    int64
 	EstadoActual          Estado
+	Mutex                 sync.Mutex
 }
 
 type Tiempo float32

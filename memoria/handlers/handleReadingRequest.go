@@ -37,7 +37,10 @@ func HandlerLecturaMemoria(w http.ResponseWriter, r *http.Request) {
 
 	time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
 
+	variables.UserMemoryMutex.Lock()
 	memoria := variables.UserMemory.Memory
+	variables.UserMemoryMutex.Unlock()
+	
 	inicio := uint(direccionFisica)
 	final := inicio + uint(tamanio)
 

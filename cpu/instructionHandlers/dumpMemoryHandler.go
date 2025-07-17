@@ -10,12 +10,16 @@ import (
 )
 
 func DumpMemoryHandler(Cpu *globals.CPU, interfazProceso *globals.InterfazProceso, Argumentos []string) error {
-	err := realizarSyscallDumpMemory(*interfazProceso)
-	if err != nil {
-		return fmt.Errorf("error al realizar la syscall dump_memory")
-	}
 
-	(*interfazProceso).PC += 1
+	procesoCopia := *interfazProceso
+	go func(p globals.InterfazProceso) {
+		err := realizarSyscallDumpMemory(p)
+		if err != nil {
+			slog.Error(fmt.Sprintf("Error al realizar syscall DUMP MEMORY: %v", err))
+		}
+	}(procesoCopia)
+
+	interfazProceso.PC += 1
 
 	return nil
 }

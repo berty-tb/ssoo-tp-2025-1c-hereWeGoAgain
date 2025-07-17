@@ -63,8 +63,6 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 
 	go func() {
-		variables.IoMutex.Lock()
-		defer variables.IoMutex.Unlock()
 		despacharProximoEnCola(ioName, recurso)
 	}()
 }
@@ -76,25 +74,36 @@ func manejarFinDeIO(instancia *globals.InstanciaIO) {
 		go funciones.PlanificadorLargoPlazo()
 	} else {
 		funciones.SacarDeColaPorPID(funciones.ColaBlocked, instancia.ProcesoEnIO.PID)
-		funciones.SetReady(instancia.ProcesoEnIO)
+		variables.IoMutex.Lock()
+		procesosEnIO := instancia.ProcesoEnIO
+		variables.IoMutex.Unlock()
+		funciones.SetReady(procesosEnIO)
 	}
+	variables.IoMutex.Lock()
 	instancia.ProcesoEnIO = nil
 	instancia.Libre = true
+	variables.IoMutex.Unlock()
 }
 
+// todo: ver bien esto, verificar si falta un mutex dentro de recurso IO.
 func despacharProximoEnCola(ioName string, recurso *globals.RecursoIO) {
-	if len(recurso.Cola) == 0 {
+	variables.IoMutex.Lock()
+	lenCola := len(recurso.Cola)
+	variables.IoMutex.Unlock()
+	if lenCola == 0 {
 		return
 	}
 
+	variables.IoMutex.Lock()
 	proxProceso, nuevaCola := recurso.Cola[0], recurso.Cola[1:]
 	recurso.Cola = nuevaCola
+	variables.IoMutex.Unlock()
 
 	instanciaAsignada := buscarInstanciaLibre(recurso)
 	if instanciaAsignada != nil {
 		err := funciones.EnviarSolicitudIO(
 			globals.BasicInterfazIO{
-				Name:   recurso.Nombre,
+				Name:   ioName, // todo: checkear esto bien
 				IP:     instanciaAsignada.IP,
 				Puerto: instanciaAsignada.Puerto,
 			},
@@ -104,19 +113,26 @@ func despacharProximoEnCola(ioName string, recurso *globals.RecursoIO) {
 		if err != nil {
 			slog.Error(fmt.Sprintf("Error enviando solicitud IO al proceso %d: %v", proxProceso.Proceso.PID, err))
 		} else {
+			variables.IoMutex.Lock()
 			instanciaAsignada.ProcesoEnIO = proxProceso.Proceso
 			instanciaAsignada.Libre = false
+			variables.IoMutex.Unlock()
 		}
 	} else {
+		variables.IoMutex.Lock()
 		recurso.Cola = append([]*globals.EntradaColaIO{proxProceso}, recurso.Cola...)
+		variables.IoMutex.Unlock()
 	}
 }
 
 func buscarInstanciaLibre(recurso *globals.RecursoIO) *globals.InstanciaIO {
+	variables.IoMutex.Lock()
+	defer variables.IoMutex.Unlock()
 	for _, inst := range recurso.Instancias {
 		if inst.Libre && inst.Conectada {
 			return inst
 		}
 	}
+
 	return nil
 }

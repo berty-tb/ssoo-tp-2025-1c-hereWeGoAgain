@@ -16,8 +16,8 @@ import (
 )
 
 func main() {
-	logs.ConfigurarLogger("memoria.log", variables.MemoryConfig.LogLevel)
 	globals.IniciarConfig("config/memoriaConfig.json", &variables.MemoryConfig)
+	logs.ConfigurarLogger("memoria.log", variables.MemoryConfig.LogLevel)
 
 	mux := http.NewServeMux()
 	slog.Info(fmt.Sprintf("Memoria iniciada en el puerto: %d", variables.MemoryConfig.PortMemory))

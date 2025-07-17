@@ -56,7 +56,9 @@ func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.UserMemoryMutex.Lock()
 	mem := variables.UserMemory.Memory
+	variables.UserMemoryMutex.Unlock()
 
 	if dirFisica+tamPagina > len(mem) {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Lectura fuera del rango de memoria")
@@ -71,7 +73,10 @@ func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
 	proceso.Metricas.MemoryReads++
 	variables.ProcesosMutex.Unlock()
 
+	copiedPage := make([]byte, len(pagina))
+	copy(copiedPage, pagina)
+
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.WriteHeader(http.StatusOK)
-	w.Write(pagina)
+	w.Write(copiedPage)
 }

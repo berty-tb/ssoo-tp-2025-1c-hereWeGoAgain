@@ -4,17 +4,18 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/kernel/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 	"log/slog"
 	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
 func EnviarInterfazProceso(cpuID string, pid uint) {
-	variables.CPUmutexes[cpuID].Lock()
+	variables.CPUPoolMutex.Lock()
 	cpu, ok := variables.InstanciasCPU[cpuID]
-	variables.CPUmutexes[cpuID].Unlock()
+	variables.CPUPoolMutex.Unlock()
 	if !ok {
 		log.Fatalf("No se encontró la instancia de CPU con ID %s", cpuID)
 	}
@@ -53,11 +54,10 @@ func EnviarInterfazProceso(cpuID string, pid uint) {
 }
 
 func EnviarInterrupcion(cpuID string) {
-	variables.CPUmutexes[cpuID].Lock()
+	variables.CPUPoolMutex.RLock()
 	cpu := variables.InstanciasCPU[cpuID]
-	variables.CPUmutexes[cpuID].Unlock()
+	variables.CPUPoolMutex.RUnlock()
 	url := fmt.Sprintf("http://%s:%d/interrupcion", cpu.IP, cpu.Puerto)
-
 	resp, err := http.Post(url, "", nil)
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error al enviar interrupción a la CPU %s: %v", cpuID, err))

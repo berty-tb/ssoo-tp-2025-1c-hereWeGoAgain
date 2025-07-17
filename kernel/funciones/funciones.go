@@ -4,12 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/utils/structs"
 	"log"
 	"log/slog"
 	"net/http"
 
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
 func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (ok bool) {
@@ -65,12 +65,14 @@ func FinalizarEnMemoria(pid uint) (error bool) {
 
 func LoggearMetricasDeEstado(pid uint) {
 	variables.PCBmutex.Lock()
-	defer variables.PCBmutex.Unlock()
 	pcb, ok := variables.PCBAsociados[pid]
+	variables.PCBmutex.Unlock()
 	if !ok {
 		slog.Error(fmt.Sprintf("No se encontró un proceso activo con PID: %d", pid))
 		return
 	}
+	pcb.Mutex.Lock()
+	defer pcb.Mutex.Unlock()
 	slog.Info(fmt.Sprintf("## (%d) - Métricas de estado: NEW (%d) (%.2f ms), READY (%d) (%.2f ms), EXEC (%d) (%.2f ms), BLOCKED (%d) (%.2f ms), SUSP. READY (%d) (%.2f ms), SUSP. BLOCKED (%d) (%.2f ms), EXIT (%d) (%.2f ms)",
 		pcb.PID,
 		pcb.ME.TimesNew, pcb.MT.TimeSpentNew,
@@ -84,19 +86,24 @@ func LoggearMetricasDeEstado(pid uint) {
 }
 
 func AlgoritmoColaReady() func(a, b *structs.PCB) bool {
-	if variables.KernelConfig.SchedulerAlgorithm == "SJF" {
+	switch variables.KernelConfig.SchedulerAlgorithm {
+	case "FIFO":
+		return nil // cambié a nil para probar
+	case "SJF":
 		return SJFCompare
+	default:
+		return nil
 	}
-	return FIFOCompare
 }
 
 func ObtenerIDCPU(procesoBuscado *structs.PCB) (string, bool) {
 	variables.ProcEjecMutex.Lock()
-	defer variables.ProcEjecMutex.Unlock()
 	for idCPU, proceso := range variables.ProcesosEnEjecucion {
 		if proceso == procesoBuscado {
+			variables.ProcEjecMutex.Unlock()
 			return idCPU, true
 		}
 	}
+	variables.ProcEjecMutex.Unlock()
 	return "", false
 }

@@ -8,5 +8,6 @@
     "swapfile_path": "/home/utnso/swapfile.bin",
     "swap_delay": 2500,
     "log_level": "INFO",
-    "dump_path": "/home/utnso/dump_files/"
+    "dump_path": "/home/utnso/dump_files/",
+    "instruction_path": "/home/utnso/revenge-of-the-cth-pruebas/"
 }

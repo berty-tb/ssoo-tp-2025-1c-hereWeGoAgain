@@ -37,7 +37,9 @@ func HandlerModificarPC(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	PCBAsociado.Mutex.Lock()
 	PCBAsociado.PC = uint(valorUint)
+	PCBAsociado.Mutex.Unlock()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"message": "PC modified successfully"})
 }

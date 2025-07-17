@@ -2,11 +2,12 @@ package funciones
 
 import (
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/kernel/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/structs"
 	"log"
 	"log/slog"
 	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
 func PlanificadorLargoPlazo() {
@@ -28,15 +29,18 @@ func PlanificadorLargoPlazo() {
 func AgregarAColaNew(proceso structs.Proceso) {
 	SetNew(proceso)
 	InsertarPorAlgoritmoLP(&proceso, ColaNew)
-	PlanificadorLargoPlazo()
+	go PlanificadorLargoPlazo()
 }
 
 func FinalizarProceso(pid uint) {
-	variables.MetricasMutex.Lock()
+	variables.PCBmutex.Lock()
 	pcb := variables.PCBAsociados[pid]
+	variables.PCBmutex.Unlock()
+
 	ActualizarTiempoEstado(pcb)
+	pcb.Mutex.Lock()
 	pcb.ME.TimesExit++
-	variables.MetricasMutex.Unlock()
+	pcb.Mutex.Unlock()
 
 	if !FinalizarEnMemoria(pid) {
 		return
@@ -45,23 +49,26 @@ func FinalizarProceso(pid uint) {
 	slog.Info(fmt.Sprintf("## (%d) - Finaliza el proceso", pid))
 
 	EliminarDeTodasLasColas(pid)
-
 	LoggearMetricasDeEstado(pid)
 
 	variables.PCBmutex.Lock()
-	if _, exists := variables.PCBAsociados[pid]; exists {
+	_, exists := variables.PCBAsociados[pid]
+	variables.PCBmutex.Unlock()
+
+	if exists {
+		variables.PCBmutex.Lock()
 		delete(variables.PCBAsociados, pid)
+		variables.PCBmutex.Unlock()
 		variables.ProcAsociadosMutex.Lock()
 		delete(variables.ProcesoAsociados, pid)
 		variables.ProcAsociadosMutex.Unlock()
 	}
-	variables.PCBmutex.Unlock()
 
 	go PlanificadorLargoPlazo()
 }
 
 func IntentarInicializarDesdeColaNew() bool {
-	if len(ColaNew.Items) == 0 {
+	if ColaNew.Len() == 0 {
 		return false
 	}
 	proceso, ok := ColaNew.Dequeue()
@@ -74,9 +81,9 @@ func IntentarInicializarDesdeColaNew() bool {
 		return true
 	}
 	InsertarPorAlgoritmoLP(proceso, ColaNew)
-	variables.MetricasMutex.Lock()
+	proceso.PCB.Mutex.Lock()
 	proceso.PCB.ME.TimesNew++
-	variables.MetricasMutex.Unlock()
+	proceso.PCB.Mutex.Unlock()
 	return false
 }
 

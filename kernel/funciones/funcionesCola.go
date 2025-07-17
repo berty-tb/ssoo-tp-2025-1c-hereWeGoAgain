@@ -44,10 +44,12 @@ var ColaSuspBlocked = &PCBQueue{}
 func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
+
 	if q.Compare == nil || len(q.Items) == 0 {
 		q.Items = append(q.Items, pcb)
 		return
 	}
+
 	idx := 0
 	for idx < len(q.Items) && q.Compare(q.Items[idx], pcb) {
 		idx++
@@ -58,9 +60,32 @@ func (q *PCBQueue) Enqueue(pcb *structs.PCB) {
 }
 
 func (q *PCBQueue) Dequeue() (*structs.PCB, bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+
 	if len(q.Items) == 0 {
 		return nil, false
 	}
+
+	item := q.Items[0]
+	q.Items = q.Items[1:]
+	return item, true
+}
+
+func (q *ProcesoQueue) Enqueue(proc *structs.Proceso) {
+	q.Mu.Lock()
+	defer q.Mu.Unlock()
+	q.Items = append(q.Items, proc) // FIFO puro
+}
+
+func (q *ProcesoQueue) Dequeue() (*structs.Proceso, bool) {
+	q.Mu.Lock()
+	defer q.Mu.Unlock()
+
+	if len(q.Items) == 0 {
+		return nil, false
+	}
+
 	item := q.Items[0]
 	q.Items = q.Items[1:]
 	return item, true
@@ -70,19 +95,6 @@ func (q *PCBQueue) Len() int {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	return len(q.Items)
-}
-
-func (q *ProcesoQueue) Enqueue(proc *structs.Proceso) {
-	q.Items = append(q.Items, proc) // FIFO puro
-}
-
-func (q *ProcesoQueue) Dequeue() (*structs.Proceso, bool) {
-	if len(q.Items) == 0 {
-		return nil, false
-	}
-	item := q.Items[0]
-	q.Items = q.Items[1:]
-	return item, true
 }
 
 func (q *ProcesoQueue) Len() int {
@@ -108,11 +120,33 @@ func SacarDeColaProcesoPorPID(q *ProcesoQueue, pid uint) {
 	defer q.Mu.Unlock()
 	nueva := q.Items[:0]
 	for _, proc := range q.Items {
+		proc.PCB.Mutex.Lock()
 		if proc.PCB.PID != pid {
 			nueva = append(nueva, proc)
 		}
+		proc.PCB.Mutex.Unlock()
 	}
 	q.Items = nueva
+}
+
+func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+
+	if len(q.Items) == 0 {
+		return nil, false
+	}
+
+	var menor *structs.PCB
+	var idxMenor int
+	for idx, pcb := range q.Items {
+		if menor == nil || pcb.EstimacionRafaga < menor.EstimacionRafaga {
+			menor = pcb
+			idxMenor = idx
+		}
+	}
+	q.Items = append(q.Items[:idxMenor], q.Items[idxMenor+1:]...)
+	return menor, true
 }
 
 func EliminarDeTodasLasColas(pid uint) {
@@ -123,28 +157,10 @@ func EliminarDeTodasLasColas(pid uint) {
 	SacarDeColaProcesoPorPID(ColaNew, pid)
 }
 
-func DequeueSJF(q *PCBQueue) (*structs.PCB, bool) {
-	if len(q.Items) == 0 {
-		return nil, false
-	}
-	var menor *structs.PCB
-	var idxMenor int
-	variables.SJFmutex.Lock()
-	for idx, pcb := range q.Items {
-		if menor == nil || pcb.EstimacionRafaga < menor.EstimacionRafaga {
-			menor = pcb
-			idxMenor = idx
-		}
-	}
-	variables.SJFmutex.Unlock()
-	q.Items = append(q.Items[:idxMenor], q.Items[idxMenor+1:]...)
-	return menor, true
-}
-
 func ActualizarTiempoEstado(pcb *structs.PCB) {
-	now := time.Now().UnixNano() // timestamp actual
-	variables.PCBmutex.Lock()
-	defer variables.PCBmutex.Unlock()
+	pcb.Mutex.Lock()
+	defer pcb.Mutex.Unlock()
+	now := time.Now().UnixNano()
 	if pcb.UltimoCambioEstado != 0 {
 		result := float32(now-pcb.UltimoCambioEstado) / 1e6 // nanosegundos a milisegundos
 		switch pcb.EstadoActual {
@@ -168,24 +184,27 @@ func ActualizarTiempoEstado(pcb *structs.PCB) {
 }
 
 func SetNew(proceso structs.Proceso) {
-	variables.MetricasMutex.Lock()
 	pcb := proceso.PCB
 	ActualizarTiempoEstado(pcb)
+	pcb.Mutex.Lock()
 	pcb.EstadoActual = "NEW"
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
-	variables.MetricasMutex.Unlock()
-	proceso.PCB.ME.TimesNew++
+	pcb.ME.TimesNew++
 	slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID))
+	pcb.Mutex.Unlock()
 }
 
 func SetReady(pcb *structs.PCB) {
+	pcb.Mutex.Lock()
 	estadoAnterior := pcb.EstadoActual
-	variables.MetricasMutex.Lock()
+	pcb.Mutex.Unlock()
 	ActualizarTiempoEstado(pcb)
+
+	pcb.Mutex.Lock()
 	pcb.EstadoActual = "READY"
 	pcb.ME.TimesReady++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
-	variables.MetricasMutex.Unlock()
+	pcb.Mutex.Unlock()
 
 	ColaReady.Enqueue(pcb)
 
@@ -195,12 +214,17 @@ func SetReady(pcb *structs.PCB) {
 		}
 	}
 
-	go EnviarAExec()
+	pcb.Mutex.Lock()
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
+	pcb.Mutex.Unlock()
+
+	go EnviarAExec()
 }
 
 func SetBlocked(pcb *structs.PCB) {
+	pcb.Mutex.Lock()
 	estadoAnterior := pcb.EstadoActual
+	pcb.Mutex.Unlock()
 	variables.ProcEjecMutex.Lock()
 	for cpuID, p := range variables.ProcesosEnEjecucion {
 		if p != nil && p.PID == pcb.PID {
@@ -213,40 +237,47 @@ func SetBlocked(pcb *structs.PCB) {
 	ColaBlocked.mu.Lock()
 	ColaBlocked.Items = append(ColaBlocked.Items, pcb)
 	ColaBlocked.mu.Unlock()
-	variables.MetricasMutex.Lock()
 	ActualizarTiempoEstado(pcb)
+	pcb.Mutex.Lock()
 	pcb.EstadoActual = "BLOCKED"
 	pcb.ME.TimesBlocked++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
-	variables.MetricasMutex.Unlock()
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
+	pcb.Mutex.Unlock()
 }
 
 func SetSuspBlocked(pcb *structs.PCB) {
+	pcb.Mutex.Lock()
 	estadoAnterior := pcb.EstadoActual
+	pcb.Mutex.Unlock()
+	ColaSuspBlocked.mu.Lock()
 	ColaSuspBlocked.Items = append(ColaSuspBlocked.Items, pcb)
-	variables.MetricasMutex.Lock()
+	ColaSuspBlocked.mu.Unlock()
+
 	ActualizarTiempoEstado(pcb)
+	pcb.Mutex.Lock()
 	pcb.EstadoActual = "SUSP_BLOCKED"
 	pcb.ME.TimesSuspBlocked++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
-	variables.MetricasMutex.Unlock()
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
+	pcb.Mutex.Unlock()
 }
 
 func SetSuspReady(pcb *structs.PCB) {
+	pcb.Mutex.Lock()
 	estadoAnterior := pcb.EstadoActual
+	pcb.Mutex.Unlock()
 	variables.ProcAsociadosMutex.Lock()
 	proc := variables.ProcesoAsociados[pcb.PID]
 	variables.ProcAsociadosMutex.Unlock()
 	InsertarPorAlgoritmoLP(&proc, ColaSuspReady)
-	variables.MetricasMutex.Lock()
 	ActualizarTiempoEstado(pcb)
+	pcb.Mutex.Lock()
 	pcb.EstadoActual = "SUSP_READY"
 	pcb.ME.TimesSuspReady++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
-	variables.MetricasMutex.Unlock()
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
+	pcb.Mutex.Unlock()
 }
 
 func EstaSuspendido(pcb *structs.PCB) bool {
@@ -257,19 +288,25 @@ func EstaSuspendido(pcb *structs.PCB) bool {
 }
 
 func estaEnCola(q *PCBQueue, pcb *structs.PCB) bool {
+	q.mu.Lock()
 	for _, p := range q.Items {
 		if p.PID == pcb.PID {
+			q.mu.Unlock()
 			return true
 		}
 	}
+	q.mu.Unlock()
 	return false
 }
 
 func estaEnColaProc(q *ProcesoQueue, pcb *structs.PCB) bool {
+	q.Mu.Lock()
 	for _, p := range q.Items {
 		if p.PCB.PID == pcb.PID {
+			q.Mu.Unlock()
 			return true
 		}
 	}
+	q.Mu.Unlock()
 	return false
 }

@@ -58,14 +58,20 @@ func HandlerActualizarPagina(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if direccionFisica+uint(tamanioPagina) > uint(len(variables.UserMemory.Memory)) {
+	variables.UserMemoryMutex.Lock()
+	lenMemoria := len(variables.UserMemory.Memory)
+	variables.UserMemoryMutex.Unlock()
+
+	if direccionFisica+uint(tamanioPagina) > uint(lenMemoria) {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "La escritura excede el tamaño de la memoria")
 		return
 	}
 
 	time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
 
+	variables.UserMemoryMutex.Lock()
 	copy(variables.UserMemory.Memory[direccionFisica:], body)
+	variables.UserMemoryMutex.Unlock()
 
 	variables.ProcesosMutex.Lock()
 	proceso.Metricas.MemoryWrites++
