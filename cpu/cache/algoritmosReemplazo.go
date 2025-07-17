@@ -2,19 +2,27 @@ package cache
 
 // Clock Implementación del algoritmo CLOCK
 func (c *Cache) Clock() (*EntradaCache, uint) {
+	c.Mutex.Lock()
 	cantidadEntradas := len(c.Entradas)
+	c.Mutex.Unlock()
 	for {
+		c.Mutex.Lock()
 		entrada := &c.Entradas[c.Puntero]
+		c.Mutex.Unlock()
 
 		if !entrada.R {
+			c.Mutex.Lock()
 			entradaEliminada := c.Entradas[c.Puntero]
 
 			indice := c.Puntero
 			c.Puntero = (c.Puntero + 1) % cantidadEntradas
+			c.Mutex.Unlock()
 			return &entradaEliminada, uint(indice)
 		}
 		entrada.R = false
+		c.Mutex.Lock()
 		c.Puntero = (c.Puntero + 1) % cantidadEntradas
+		c.Mutex.Unlock()
 	}
 }
 

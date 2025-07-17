@@ -82,8 +82,11 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 			motivo = "PROXIMA_INSTRUCCION"
 		}
 
-		variables.RafagaMutex.Lock()
+		variables.InicioMutex.Lock()
 		duracion := time.Since(variables.InicioRafaga)
+		variables.InicioMutex.Unlock()
+
+		variables.RafagaMutex.Lock()
 		variables.RafagaReal = float64(duracion.Nanoseconds()) / 1e6
 		rafagaReal := variables.RafagaReal
 		variables.RafagaMutex.Unlock()
