@@ -21,4 +21,5 @@ var (
 	FramesOcupadosMutex sync.RWMutex
 	SwapMutex           sync.RWMutex
 	MemoriaMutex        sync.RWMutex
+	UserMemoryMutex     sync.RWMutex
 )

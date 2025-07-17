@@ -52,7 +52,11 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if direccionFisica+len(valores) > len(variables.UserMemory.Memory) {
+	variables.UserMemoryMutex.Lock()
+	lenMemoria := len(variables.UserMemory.Memory)
+	variables.UserMemoryMutex.Unlock()
+
+	if direccionFisica+len(valores) > lenMemoria {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, "La escritura excede los límites de memoria")
 		return
 	}
@@ -60,7 +64,9 @@ func HandlerEscrituraMemoria(w http.ResponseWriter, r *http.Request) {
 	time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
 
 	for i, b := range valores {
+		variables.UserMemoryMutex.Lock()
 		variables.UserMemory.Memory[direccionFisica+i] = b
+		variables.UserMemoryMutex.Unlock()
 	}
 
 	inicioFrame := direccionFisica / variables.MemoryConfig.PageSize

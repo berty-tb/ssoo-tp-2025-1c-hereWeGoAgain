@@ -23,9 +23,20 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	cache.CacheCPU.Mutex.Lock()
 	cache.CacheCPU.PID = datos.PID
+	cache.CacheCPU.Mutex.Unlock()
+
+	tlb.TLBCpu.Mutex.Lock()
+	tlb.TLBCpu.PID = datos.PID
+	tlb.TLBCpu.Mutex.Unlock()
+
+	variables.InicioMutex.Lock()
 	variables.InicioRafaga = time.Now()
+	variables.InicioMutex.Unlock()
+
 	tlb.TLBCpu.LimpiarTLB()
+
 	cache.CacheCPU.LimpiarCache()
 
 	interrupcion.Set(false)
@@ -74,15 +85,17 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		variables.RafagaMutex.Lock()
 		duracion := time.Since(variables.InicioRafaga)
 		variables.RafagaReal = float64(duracion.Nanoseconds()) / 1e6
+		rafagaReal := variables.RafagaReal
+		variables.RafagaMutex.Unlock()
 
 		respuesta := globals.RespuestaCPU{
 			PID:        interfaz.PID,
 			PC:         interfaz.PC,
 			Motivo:     motivo,
 			CpuId:      variables.IdCpu,
-			RafagaReal: variables.RafagaReal,
+			RafagaReal: rafagaReal,
 		}
-		variables.RafagaMutex.Unlock()
+
 		err = funciones.EnviarRespuestaAKernel(respuesta)
 		if err != nil {
 			return fmt.Errorf("error al enviar la respuesta a Kernel: %v", http.StatusInternalServerError)

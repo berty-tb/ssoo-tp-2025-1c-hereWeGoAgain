@@ -13,7 +13,7 @@ func EnviarAExec() {
 	cpusLibres := ObtenerCPUsLibres()
 
 	if len(cpusLibres) == 0 {
-		slog.Info("No hay CPUs libres para ejecutar procesos")
+		slog.Debug("No hay CPUs libres para ejecutar procesos")
 		return
 	}
 
@@ -24,7 +24,7 @@ func EnviarAExec() {
 	slog.Debug(fmt.Sprintf("Cola de Ready tiene %d procesos", colaReadyLen))
 
 	if colaReadyLen == 0 {
-		slog.Info("No hay nada en ready")
+		slog.Debug("No hay nada en ready")
 		return
 	}
 

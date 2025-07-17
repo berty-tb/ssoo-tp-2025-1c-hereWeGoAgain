@@ -8,9 +8,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/sisoputnfrba/tp-golang/utils/structs"
-
 	"github.com/sisoputnfrba/tp-golang/kernel/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/structs"
 )
 
 func SolicitarMemoria(pathProceso string, tamanioProceso uint, pid uint) (ok bool) {

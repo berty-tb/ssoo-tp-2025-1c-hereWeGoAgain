@@ -4,11 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/sisoputnfrba/tp-golang/kernel/variables"
-	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"log"
 	"log/slog"
 	"net/http"
+
+	"github.com/sisoputnfrba/tp-golang/kernel/variables"
+	"github.com/sisoputnfrba/tp-golang/utils/globals"
 )
 
 func EnviarInterfazProceso(cpuID string, pid uint) {

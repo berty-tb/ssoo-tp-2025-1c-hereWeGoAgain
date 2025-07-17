@@ -56,7 +56,9 @@ func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.UserMemoryMutex.Lock()
 	mem := variables.UserMemory.Memory
+	variables.UserMemoryMutex.Unlock()
 
 	if dirFisica+tamPagina > len(mem) {
 		jsonR.RespondWithError(w, http.StatusBadRequest, "Lectura fuera del rango de memoria")

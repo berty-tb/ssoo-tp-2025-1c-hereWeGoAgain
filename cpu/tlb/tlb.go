@@ -1,6 +1,10 @@
 package tlb
 
 import (
+	"fmt"
+	"github.com/sisoputnfrba/tp-golang/cpu/variables"
+	"log/slog"
+	"sync"
 	"time"
 )
 
@@ -17,6 +21,8 @@ type TLB struct {
 	Entradas  []EntradaTLB
 	Capacidad int
 	Reemplazo string
+	PID       uint
+	Mutex     sync.Mutex
 }
 
 type RespuestaTLB bool
@@ -27,7 +33,34 @@ const (
 )
 
 func (t *TLB) EstaHabilitada() bool {
+	t.Mutex.Lock()
+	defer t.Mutex.Unlock()
 	return t.Capacidad > 0
+}
+
+func (t *TLB) logTLB() {
+	var contenido []string
+	t.Mutex.Lock()
+	capacidad := t.Capacidad
+	t.Mutex.Unlock()
+
+	for i := 0; i < capacidad; i++ {
+		t.Mutex.Lock()
+		lenEntradas := len(t.Entradas)
+		t.Mutex.Unlock()
+
+		if i < lenEntradas {
+			t.Mutex.Lock()
+			pagina := t.Entradas[i].Pagina
+			t.Mutex.Unlock()
+			contenido = append(contenido, fmt.Sprintf("Pag %d", pagina))
+		} else {
+			contenido = append(contenido, "-")
+		}
+	}
+	t.Mutex.Lock()
+	slog.Debug(fmt.Sprintf("PID: %v - TLB Estado: %v", t.PID, contenido))
+	t.Mutex.Unlock()
 }
 
 func (t *TLB) AgregarEntrada(pagina, frame uint) {
@@ -35,9 +68,14 @@ func (t *TLB) AgregarEntrada(pagina, frame uint) {
 		return
 	}
 
-	for i, entrada := range t.Entradas {
+	t.Mutex.Lock()
+	entradas := t.Entradas
+	t.Mutex.Unlock()
+	for i, entrada := range entradas {
 		if entrada.Pagina == pagina {
+			t.Mutex.Lock()
 			t.Entradas[i].UltimoAcceso = time.Now()
+			t.Mutex.Unlock()
 			return
 		}
 	}
@@ -49,22 +87,39 @@ func (t *TLB) AgregarEntrada(pagina, frame uint) {
 		TiempoCreacion: time.Now(),
 	}
 
-	if len(t.Entradas) < t.Capacidad {
+	t.Mutex.Lock()
+	lenEntrada := len(t.Entradas)
+	capacidad := t.Capacidad
+	t.Mutex.Unlock()
+
+	if lenEntrada < capacidad {
+		t.Mutex.Lock()
 		t.Entradas = append(t.Entradas, nuevaEntrada)
+		t.Mutex.Unlock()
 	} else {
 		indice := t.eliminarEntrada()
+		t.Mutex.Lock()
 		t.Entradas[indice] = nuevaEntrada
+		t.Mutex.Unlock()
 	}
+	t.logTLB()
 }
 
 func (t *TLB) eliminarEntrada() int {
 	var indiceEliminado int
 
-	switch t.Reemplazo {
+	t.Mutex.Lock()
+	reemplazo := t.Reemplazo
+	t.Mutex.Unlock()
+
+	switch reemplazo {
 	case "FIFO":
 		indiceMasAntiguo := 0
+		t.Mutex.Lock()
 		masAntiguo := t.Entradas[0].TiempoCreacion
-		for i, e := range t.Entradas {
+		entradas := t.Entradas
+		t.Mutex.Unlock()
+		for i, e := range entradas {
 			if e.TiempoCreacion.Before(masAntiguo) {
 				indiceMasAntiguo = i
 				masAntiguo = e.TiempoCreacion
@@ -74,8 +129,11 @@ func (t *TLB) eliminarEntrada() int {
 
 	case "LRU":
 		indiceMasViejo := 0
+		t.Mutex.Lock()
 		masViejo := t.Entradas[0].UltimoAcceso
-		for i, e := range t.Entradas {
+		entradas := t.Entradas
+		t.Mutex.Unlock()
+		for i, e := range entradas {
 			if e.UltimoAcceso.Before(masViejo) {
 				indiceMasViejo = i
 				masViejo = e.UltimoAcceso
@@ -83,6 +141,11 @@ func (t *TLB) eliminarEntrada() int {
 		}
 		indiceEliminado = indiceMasViejo
 	}
+
+	t.Mutex.Lock()
+	slog.Debug(fmt.Sprintf("PID: %v - TLB Reemplazo - Entrada %v eliminada con el algoritmo %v", t.PID, t.Entradas[indiceEliminado].Pagina, variables.CPUConfig.TlbReplacement))
+	t.Mutex.Unlock()
+
 	return indiceEliminado
 }
 
@@ -90,13 +153,16 @@ func (t *TLB) BuscarEntrada(pagina uint) (uint, RespuestaTLB) {
 	if !t.EstaHabilitada() {
 		return 0, TLBMiss // TLB está deshabilitada
 	}
-
+	t.Mutex.Lock()
 	for i := range t.Entradas {
 		if t.Entradas[i].Pagina == pagina {
 			t.Entradas[i].UltimoAcceso = time.Now()
-			return t.Entradas[i].Frame, TLBHit
+			frame := t.Entradas[i].Frame
+			t.Mutex.Unlock()
+			return frame, TLBHit
 		}
 	}
+	t.Mutex.Unlock()
 	return 0, TLBMiss
 }
 
@@ -104,5 +170,7 @@ func (t *TLB) LimpiarTLB() {
 	if !t.EstaHabilitada() {
 		return // TLB deshabilitada, no hay nada que limpiar
 	}
+	t.Mutex.Lock()
 	t.Entradas = make([]EntradaTLB, 0, t.Capacidad)
+	t.Mutex.Unlock()
 }

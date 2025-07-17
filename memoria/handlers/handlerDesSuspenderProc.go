@@ -40,7 +40,10 @@ func HandlerDesSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		start := marco * variables.MemoryConfig.PageSize
+
+		variables.UserMemoryMutex.Lock()
 		copy(variables.UserMemory.Memory[start:start+variables.MemoryConfig.PageSize], contenido)
+		variables.UserMemoryMutex.Unlock()
 
 		direccionLogica := int(nroPagina) * variables.MemoryConfig.PageSize
 		indices, _ := funciones.TraducirDireccionLogica(uint(direccionLogica))
@@ -61,6 +64,6 @@ func HandlerDesSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	variables.ProcesosMutex.Lock()
 	variables.Procesos[uint(pid)].Metricas.UserMemoryUploads++
 	variables.ProcesosMutex.Unlock()
-	
+
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"mensaje": "Proceso des-suspendido correctamente"})
 }

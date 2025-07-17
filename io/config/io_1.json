@@ -4,5 +4,5 @@
     "port_kernel": 8001,
     "ip_io": "127.0.0.1",
     "port_io": 8093,
-    "log_level": "DEBUG"
+    "log_level": "INFO"
 }

@@ -20,5 +20,5 @@ var PageSize int
 
 var InicioRafaga time.Time
 var RafagaReal float64
-var ContadorMutex = sync.Mutex{}
 var RafagaMutex = sync.Mutex{}
+var InicioMutex sync.Mutex

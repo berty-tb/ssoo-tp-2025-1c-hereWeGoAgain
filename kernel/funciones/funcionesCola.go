@@ -160,7 +160,7 @@ func EliminarDeTodasLasColas(pid uint) {
 func ActualizarTiempoEstado(pcb *structs.PCB) {
 	pcb.Mutex.Lock()
 	defer pcb.Mutex.Unlock()
-	now := time.Now().UnixNano() // timestamp actual
+	now := time.Now().UnixNano()
 	if pcb.UltimoCambioEstado != 0 {
 		result := float32(now-pcb.UltimoCambioEstado) / 1e6 // nanosegundos a milisegundos
 		switch pcb.EstadoActual {
@@ -190,9 +190,8 @@ func SetNew(proceso structs.Proceso) {
 	pcb.EstadoActual = "NEW"
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
 	pcb.ME.TimesNew++
-	pcb.Mutex.Unlock()
-
 	slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", proceso.PCB.PID))
+	pcb.Mutex.Unlock()
 }
 
 func SetReady(pcb *structs.PCB) {
@@ -243,8 +242,8 @@ func SetBlocked(pcb *structs.PCB) {
 	pcb.EstadoActual = "BLOCKED"
 	pcb.ME.TimesBlocked++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
-	pcb.Mutex.Unlock()
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
+	pcb.Mutex.Unlock()
 }
 
 func SetSuspBlocked(pcb *structs.PCB) {
@@ -260,8 +259,8 @@ func SetSuspBlocked(pcb *structs.PCB) {
 	pcb.EstadoActual = "SUSP_BLOCKED"
 	pcb.ME.TimesSuspBlocked++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
-	pcb.Mutex.Unlock()
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
+	pcb.Mutex.Unlock()
 }
 
 func SetSuspReady(pcb *structs.PCB) {
@@ -277,8 +276,8 @@ func SetSuspReady(pcb *structs.PCB) {
 	pcb.EstadoActual = "SUSP_READY"
 	pcb.ME.TimesSuspReady++
 	pcb.UltimoCambioEstado = time.Now().UnixNano()
-	pcb.Mutex.Unlock()
 	slog.Info(fmt.Sprintf("## (%v) Pasa del estado %v al estado %v", pcb.PID, estadoAnterior, pcb.EstadoActual))
+	pcb.Mutex.Unlock()
 }
 
 func EstaSuspendido(pcb *structs.PCB) bool {

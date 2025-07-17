@@ -65,9 +65,7 @@ func HandleKernelRequests(w http.ResponseWriter, r *http.Request) {
 	slog.Info(fmt.Sprintf("## PID: <%d> - Inicio de IO - Tiempo: <%d>", peticionIO.PID, peticionIO.Time))
 
 	go func() {
-		slog.Debug("arranco el timer")
 		time.Sleep(time.Duration(peticionIO.Time) * time.Millisecond)
-		slog.Debug("terminó el timer e informo al kernel")
 		InformarFinIO(peticionIO.PID)
 		slog.Info(fmt.Sprintf("## PID: <%d> - Fin de IO", peticionIO.PID))
 	}()

@@ -74,7 +74,10 @@ func manejarFinDeIO(instancia *globals.InstanciaIO) {
 		go funciones.PlanificadorLargoPlazo()
 	} else {
 		funciones.SacarDeColaPorPID(funciones.ColaBlocked, instancia.ProcesoEnIO.PID)
-		funciones.SetReady(instancia.ProcesoEnIO)
+		variables.IoMutex.Lock()
+		procesosEnIO := instancia.ProcesoEnIO
+		variables.IoMutex.Unlock()
+		funciones.SetReady(procesosEnIO)
 	}
 	variables.IoMutex.Lock()
 	instancia.ProcesoEnIO = nil
