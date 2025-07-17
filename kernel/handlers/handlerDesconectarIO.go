@@ -101,11 +101,7 @@ func HandleDesconectarIO(w http.ResponseWriter, r *http.Request) {
 		variables.IoMutex.Unlock()
 	}
 
-	colaReady := funciones.ColaReady.Len()
-
-	if colaReady > 0 {
-		go funciones.EnviarAExec()
-	}
+	go funciones.EnviarAExec()
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
