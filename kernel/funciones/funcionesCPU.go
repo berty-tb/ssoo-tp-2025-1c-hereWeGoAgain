@@ -23,8 +23,12 @@ func EnviarInterfazProceso(cpuID string, pid uint) {
 	url := fmt.Sprintf("http://%s:%d/procesos", cpu.IP, cpu.Puerto)
 
 	variables.PCBmutex.Lock()
-	proceso := variables.PCBAsociados[pid]
+	proceso, ok := variables.PCBAsociados[pid]
 	variables.PCBmutex.Unlock()
+
+	if !ok {
+		return
+	}
 
 	interfazProceso := globals.InterfazProceso{
 		PID: proceso.PID,
