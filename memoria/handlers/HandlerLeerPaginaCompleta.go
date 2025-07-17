@@ -65,17 +65,20 @@ func HandlerLeerPaginaCompleta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	variables.UserMemoryMutex.Lock()
 	pagina := mem[dirFisica : dirFisica+tamPagina]
-
 	slog.Info(fmt.Sprintf("##PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", PID, dirFisica, len(pagina)))
+	variables.UserMemoryMutex.Unlock()
 
 	variables.ProcesosMutex.Lock()
 	proceso.Metricas.MemoryReads++
 	variables.ProcesosMutex.Unlock()
 
+	variables.UserMemoryMutex.Lock()
 	copiedPage := make([]byte, len(pagina))
 	copy(copiedPage, pagina)
-
+	variables.UserMemoryMutex.Unlock()
+	
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.WriteHeader(http.StatusOK)
 	w.Write(copiedPage)
