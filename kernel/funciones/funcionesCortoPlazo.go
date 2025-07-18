@@ -65,6 +65,7 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		if variables.KernelConfig.SchedulerAlgorithm == "SRT" || variables.KernelConfig.SchedulerAlgorithm == "SJF" {
 			ActualizarEstimacionRafaga(pcb, respuesta.RafagaReal)
 		}
+
 		variables.ProcEjecMutex.Lock()
 		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
 		variables.ProcEjecMutex.Unlock()
@@ -114,6 +115,7 @@ func ObtenerCPUsLibres() []string {
 
 func SetExecEnCPU(cpuID string, pcb *structs.PCB) {
 	if pcb == nil {
+		slog.Info("sfjdsdlksjlfksdjfsjkdfsldkjfsjkdlsjkfsjlkfljskdfjlksdflksdfsdfjsdfjlksdfjksfjksdfjlsdfljsdfkjlsdfjksdjfsdjfsdlkfsdjfksdjkfsdjklfsdjfksdjkfsdjfsjdkfsjdkfsjdfsjdflksdf\n\n\n\n")
 		return
 	}
 	variables.ProcEjecMutex.Lock()
