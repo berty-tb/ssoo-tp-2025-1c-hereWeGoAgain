@@ -46,7 +46,6 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 
 	if !ok || pcb == nil {
 		if respuesta.Motivo == "EXIT" {
-			EnviarInterrupcion(respuesta.CpuId)
 			variables.ProcEjecMutex.Lock()
 			delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
 			variables.ProcEjecMutex.Unlock()
@@ -58,7 +57,6 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 
 	switch respuesta.Motivo {
 	case "BLOCKED":
-		EnviarInterrupcion(respuesta.CpuId)
 		pcb.Mutex.Lock()
 		pcb.PC = respuesta.PC
 		pcb.Mutex.Unlock()
