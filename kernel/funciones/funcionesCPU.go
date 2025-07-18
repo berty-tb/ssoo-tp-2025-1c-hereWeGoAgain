@@ -27,6 +27,7 @@ func EnviarInterfazProceso(cpuID string, pid uint) {
 	variables.PCBmutex.Unlock()
 
 	if !ok {
+		slog.Info("sfjdsdlksjlfksdjfsjkdfsldkjfsjkdlsjkfsjlkfljskdfjlksdflksdfsdfjsdfjlksdfjksfjksdfjlsdfljsdfkjlsdfjksdjfsdjfsdlkfsdjfksdjkfsdjklfsdjfksdjkfsdjfsjdkfsjdkfsjdfsjdflksdf\n\n\n\n")
 		return
 	}
 

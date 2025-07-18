@@ -114,7 +114,6 @@ func ObtenerCPUsLibres() []string {
 
 func SetExecEnCPU(cpuID string, pcb *structs.PCB) {
 	if pcb == nil {
-		slog.Info("&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&dRGDGFDFDGFDGFDGDFGFDGFDG&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&")
 		return
 	}
 	variables.ProcEjecMutex.Lock()
