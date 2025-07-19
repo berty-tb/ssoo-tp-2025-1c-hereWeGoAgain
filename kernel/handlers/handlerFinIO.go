@@ -59,7 +59,13 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 
 	manejarFinDeIO(instancia)
 
-	slog.Info(fmt.Sprintf("## (%d) Finalizo IO y pasa a READY", pid))
+	variables.PCBmutex.Lock()
+	_, ok := variables.PCBAsociados[uint(pid)]
+	variables.PCBmutex.Unlock()
+
+	if ok {
+		slog.Info(fmt.Sprintf("## (%d) Finalizo IO y pasa a READY", pid))
+	}
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 
