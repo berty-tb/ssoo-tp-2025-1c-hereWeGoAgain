@@ -44,8 +44,6 @@ func ObtenerMarco(pid uint, direccionLogica uint) (uint, error) {
 		}
 	}
 
-	os.Exit(1)
-
 	return 0, fmt.Errorf("falló la resolución de dirección")
 }
 
