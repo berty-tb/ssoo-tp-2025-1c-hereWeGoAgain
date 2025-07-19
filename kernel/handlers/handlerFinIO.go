@@ -36,6 +36,7 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	for nombre, rec := range variables.IOs {
 		for _, inst := range rec.Instancias {
 			if inst.ProcesoEnIO != nil && inst.ProcesoEnIO.PID == uint(pid) {
+				slog.Info(fmt.Sprintf("## (%d) Finalizando IO en %s", pid, nombre))
 				ioName = nombre
 				instancia = inst
 				recurso = rec
