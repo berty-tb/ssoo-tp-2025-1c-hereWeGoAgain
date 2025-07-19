@@ -5,7 +5,6 @@ import (
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"log/slog"
 	"math"
-	"os"
 )
 
 func ObtenerMarco(pid uint, direccionLogica uint) (uint, error) {

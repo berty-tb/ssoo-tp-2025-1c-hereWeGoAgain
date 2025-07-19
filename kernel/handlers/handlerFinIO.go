@@ -69,7 +69,7 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 
 func manejarFinDeIO(instancia *globals.InstanciaIO) {
 	variables.PCBmutex.Lock()
-	proc, ok := variables.PCBAsociados[instancia.ProcesoEnIO.PID]
+	_, ok := variables.PCBAsociados[instancia.ProcesoEnIO.PID]
 	variables.PCBmutex.Unlock()
 	if !ok {
 		return
@@ -80,7 +80,7 @@ func manejarFinDeIO(instancia *globals.InstanciaIO) {
 		go funciones.PlanificadorLargoPlazo()
 	} else {
 		variables.PCBmutex.Lock()
-		proc, ok := variables.PCBAsociados[instancia.ProcesoEnIO.PID]
+		_, ok = variables.PCBAsociados[instancia.ProcesoEnIO.PID]
 		variables.PCBmutex.Unlock()
 		if !ok {
 			return
