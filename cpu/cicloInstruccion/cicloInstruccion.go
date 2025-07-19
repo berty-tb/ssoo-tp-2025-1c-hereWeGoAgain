@@ -101,6 +101,7 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 
 		err = funciones.EnviarRespuestaAKernel(respuesta)
 		if err != nil {
+			//probar sacar este return
 			return fmt.Errorf("error al enviar la respuesta a Kernel: %v", err.Error())
 		}
 

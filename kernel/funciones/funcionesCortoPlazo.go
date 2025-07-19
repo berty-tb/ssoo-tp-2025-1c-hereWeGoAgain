@@ -114,13 +114,20 @@ func ObtenerCPUsLibres() []string {
 
 func SetExecEnCPU(cpuID string, pcb *structs.PCB) {
 	if pcb == nil {
-		slog.Info("sfjdsdlksjlfksdjfsjkdfsldkjfsjkdlsjkfsjlkfljskdfjlksdflksdfsdfjsdfjlksdfjksfjksdfjlsdfljsdfkjlsdfjksdjfsdjfsdlkfsdjfksdjkfsdjklfsdjfksdjkfsdjfsjdkfsjdkfsjdfsjdflksdf\n\n\n\n")
+		slog.Debug("sfjdsdlksjlfksdjfsjkdfsldkjfsjkdlsjkfsjlkfljskdfjlksdflksdfsdfjsdfjlksdfjksfjksdfjlsdfljsdfkjlsdfjksdjfsdjfsdlkfsdjfksdjkfsdjklfsdjfksdjkfsdjfsjdkfsjdkfsjdfsjdflksdf\n\n\n\n")
 		return
 	}
 	variables.ProcEjecMutex.Lock()
 	variables.ProcesosEnEjecucion[cpuID] = pcb
 	variables.ProcEjecMutex.Unlock()
+	if pcb == nil {
+		return
+	}
 	ActualizarTiempoEstado(pcb)
+	if pcb == nil {
+		return
+	}
+
 	pcb.Mutex.Lock()
 	pcb.EstadoActual = structs.EXEC
 	pcb.ME.TimesExec++
