@@ -12,14 +12,14 @@ func CrearTablasYAsignarFrames(pid uint, size uint) error {
 	tablaRaiz := CrearTabla()
 	entriesPerPage := variables.MemoryConfig.EntriesPerPage
 	numberOfLevels := variables.MemoryConfig.NumberOfLevels
-	pageSize := variables.MemoryConfig.PageSize
-	numPaginas := int(math.Ceil(float64(size) / float64(pageSize)))
+	frameSize := uint(variables.MemoryConfig.PageSize)
+	numPaginas := (size + frameSize - 1) / frameSize
 
-	if !HayMarcosLibres(numPaginas) {
+	if !HayMemoriaParaProceso(size) {
 		return fmt.Errorf("no hay suficientes marcos libres para asignar %d páginas al proceso %d", numPaginas, pid)
 	}
 
-	for pagina := 0; pagina < numPaginas; pagina++ {
+	for pagina := 0; pagina < int(numPaginas); pagina++ {
 		indices := calcularIndicesJerarquicos(pagina, entriesPerPage, numberOfLevels)
 
 		entrada := ObtenerOCrearEntradaTabla(tablaRaiz, indices, entriesPerPage)
@@ -33,7 +33,6 @@ func CrearTablasYAsignarFrames(pid uint, size uint) error {
 		entrada.Presente = true
 		entrada.NumeroMarco = marco
 		entrada.Modificado = false
-
 	}
 
 	variables.ProcesosMutex.Lock()
@@ -47,15 +46,13 @@ func CrearTablasYAsignarFrames(pid uint, size uint) error {
 	return nil
 }
 
-func calcularIndicesJerarquicos(pagina int, entriesPerPage int, numberOfLevels int) []int {
+func calcularIndicesJerarquicos(nroPagina int, entriesPerPage int, numberOfLevels int) []int {
 	indices := make([]int, numberOfLevels)
-	resto := pagina
-
-	for nivel := numberOfLevels - 1; nivel >= 0; nivel-- {
-		indices[nivel] = resto % entriesPerPage
-		resto = resto / entriesPerPage
+	for nivel := 0; nivel < numberOfLevels; nivel++ {
+		exp := numberOfLevels - (nivel + 1)
+		divisor := int(math.Pow(float64(entriesPerPage), float64(exp)))
+		indices[nivel] = (nroPagina / divisor) % entriesPerPage
 	}
-
 	return indices
 }
 
@@ -77,6 +74,8 @@ func CrearTabla() *globals.TablaPagina {
 }
 
 func ObtenerOCrearEntradaTabla(tablaRaiz *globals.TablaPagina, indices []int, entradasPorNivel int) *globals.EntradaTablaPagina {
+	tablaRaiz.Mutex.Lock()
+	defer tablaRaiz.Mutex.Unlock()
 	tabla := tablaRaiz
 	for i := 0; i < len(indices)-1; i++ {
 		idx := indices[i]
@@ -108,7 +107,6 @@ func ObtenerOCrearEntradaTabla(tablaRaiz *globals.TablaPagina, indices []int, en
 func LiberarTablaPaginas(tabla *globals.TablaPagina) {
 	tabla.Mutex.Lock()
 	defer tabla.Mutex.Unlock()
-
 	for _, entrada := range tabla.Entradas {
 		if entrada == nil {
 			continue
@@ -231,6 +229,8 @@ func CalcularNroPagina(indices []int, entradasPorNivel int) int {
 }
 
 func RecorrerYSuspenderPaginas(pid uint, tabla *globals.TablaPagina, nivel int, indices []int) error {
+	tabla.Mutex.Lock()
+	defer tabla.Mutex.Unlock()
 	for i, entrada := range tabla.Entradas {
 		if entrada == nil {
 			continue

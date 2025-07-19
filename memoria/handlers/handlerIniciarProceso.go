@@ -8,7 +8,6 @@ import (
 	"github.com/sisoputnfrba/tp-golang/utils/globals"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
 	"log/slog"
-	"math"
 	"net/http"
 )
 
@@ -22,7 +21,7 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 			jsonR.RespondWithError(w, 400, "Error al decodificar el mensaje")
 			return
 		}
-		
+
 		variables.ProcesosMutex.RLock()
 		_, existe := variables.Procesos[params.PID]
 		variables.ProcesosMutex.RUnlock()
@@ -31,7 +30,7 @@ func HandlerIniciarProceso(instrucciones map[uint][]string) func(w http.Response
 			return
 		}
 
-		if !funciones.HayMarcosLibres(int(math.Ceil(float64(params.Size) / float64(variables.MemoryConfig.PageSize)))) {
+		if !funciones.HayMemoriaParaProceso(params.Size) {
 			jsonR.RespondWithError(w, http.StatusBadRequest, fmt.Sprintf("No hay memoria suficiente para el proceso %d", params.PID))
 			return
 		}

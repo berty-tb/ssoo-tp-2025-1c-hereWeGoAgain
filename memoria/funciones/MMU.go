@@ -3,7 +3,9 @@ package funciones
 import (
 	"fmt"
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
+	"log/slog"
 	"math"
+	"os"
 )
 
 func ObtenerMarco(pid uint, direccionLogica uint) (uint, error) {
@@ -14,8 +16,8 @@ func ObtenerMarco(pid uint, direccionLogica uint) (uint, error) {
 		return 0, fmt.Errorf("proceso %d no encontrado", pid)
 	}
 
-	variables.TablaMutex.Lock()
-	defer variables.TablaMutex.Unlock()
+	proceso.TablaRaiz.Mutex.Lock()
+	defer proceso.TablaRaiz.Mutex.Unlock()
 
 	tablaActual := proceso.TablaRaiz
 	indices, _ := TraducirDireccionLogica(direccionLogica)
@@ -37,9 +39,12 @@ func ObtenerMarco(pid uint, direccionLogica uint) (uint, error) {
 		if nivel < variables.MemoryConfig.NumberOfLevels-1 {
 			tablaActual = entrada.SiguienteNivel
 		} else {
+			slog.Info(fmt.Sprintf("(%d) FRAME: %d", pid, entrada.NumeroMarco))
 			return uint(entrada.NumeroMarco), nil
 		}
 	}
+
+	os.Exit(1)
 
 	return 0, fmt.Errorf("falló la resolución de dirección")
 }

@@ -44,7 +44,7 @@ func RecibirInstruccionDeKernel(w http.ResponseWriter, r *http.Request) {
 	err = CicloDeInstruccion(datos)
 
 	if err != nil {
-		jsonR.RespondWithError(w, http.StatusInternalServerError, "Error enviando respuesta a Kernel")
+		jsonR.RespondWithError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
@@ -101,7 +101,7 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 
 		err = funciones.EnviarRespuestaAKernel(respuesta)
 		if err != nil {
-			return fmt.Errorf("error al enviar la respuesta a Kernel: %v", http.StatusInternalServerError)
+			return fmt.Errorf("error al enviar la respuesta a Kernel: %v", err.Error())
 		}
 
 		if motivo == "BLOCKED" || motivo == "EXIT" {
