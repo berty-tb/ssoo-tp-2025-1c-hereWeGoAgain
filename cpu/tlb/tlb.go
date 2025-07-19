@@ -143,7 +143,7 @@ func (t *TLB) eliminarEntrada() int {
 	}
 
 	t.Mutex.Lock()
-	slog.Debug(fmt.Sprintf("PID: %v - TLB Reemplazo - Entrada %v eliminada con el algoritmo %v", t.PID, t.Entradas[indiceEliminado].Pagina, variables.CPUConfig.TlbReplacement))
+	slog.Debug(fmt.Sprintf("PID: %v - TLB Reemplazo - Página %v eliminada de la TLB con el algoritmo %v", t.PID, t.Entradas[indiceEliminado].Pagina, variables.CPUConfig.TlbReplacement))
 	t.Mutex.Unlock()
 
 	return indiceEliminado
