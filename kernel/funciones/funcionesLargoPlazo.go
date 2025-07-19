@@ -36,8 +36,12 @@ func AgregarAColaNew(proceso structs.Proceso) {
 
 func FinalizarProceso(pid uint) {
 	variables.PCBmutex.Lock()
-	pcb := variables.PCBAsociados[pid]
+	pcb, ok := variables.PCBAsociados[pid]
 	variables.PCBmutex.Unlock()
+
+	if !ok {
+		return
+	}
 
 	ActualizarTiempoEstado(pcb)
 	pcb.Mutex.Lock()

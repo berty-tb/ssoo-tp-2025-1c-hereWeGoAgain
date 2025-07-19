@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 )
 
 func HandlerSuspenderProceso(w http.ResponseWriter, r *http.Request) {
@@ -20,6 +21,7 @@ func HandlerSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	time.Sleep(time.Duration(variables.MemoryConfig.SwapDelay) * time.Millisecond)
 	err = SuspenderProceso(uint(pid))
 
 	slog.Info(fmt.Sprintf("Se suspendio el proceso con PID: %d", pid))

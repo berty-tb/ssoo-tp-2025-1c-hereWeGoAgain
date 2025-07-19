@@ -158,6 +158,9 @@ func EliminarDeTodasLasColas(pid uint) {
 }
 
 func ActualizarTiempoEstado(pcb *structs.PCB) {
+	if pcb == nil {
+		return
+	}
 	pcb.Mutex.Lock()
 	defer pcb.Mutex.Unlock()
 	now := time.Now().UnixNano()
