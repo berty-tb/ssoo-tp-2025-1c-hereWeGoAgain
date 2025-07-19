@@ -59,13 +59,7 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 
 	manejarFinDeIO(instancia)
 
-	variables.PCBmutex.Lock()
-	_, ok := variables.PCBAsociados[uint(pid)]
-	variables.PCBmutex.Unlock()
-
-	if ok {
-		slog.Info(fmt.Sprintf("## (%d) Finalizo IO y pasa a READY", pid))
-	}
+	slog.Info(fmt.Sprintf("## (%d) Finalizo IO y pasa a READY", pid))
 
 	jsonR.RespondWithJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 
@@ -74,17 +68,15 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	}()
 }
 
-func manejarFinDeIO(instanciaLiberar *globals.InstanciaIO) {
-	variables.IoMutex.Lock()
-	instancia := instanciaLiberar
-	instanciaLiberar.ProcesoEnIO = nil
-	instanciaLiberar.Libre = true
-	variables.IoMutex.Unlock()
-
+func manejarFinDeIO(instancia *globals.InstanciaIO) {
 	variables.PCBmutex.Lock()
 	_, ok := variables.PCBAsociados[instancia.ProcesoEnIO.PID]
 	variables.PCBmutex.Unlock()
 	if !ok {
+		variables.IoMutex.Lock()
+		instancia.ProcesoEnIO = nil
+		instancia.Libre = true
+		variables.IoMutex.Unlock()
 		return
 	}
 	if funciones.EstaSuspendido(instancia.ProcesoEnIO) {
@@ -104,6 +96,10 @@ func manejarFinDeIO(instanciaLiberar *globals.InstanciaIO) {
 		variables.IoMutex.Unlock()
 		funciones.SetReady(procesosEnIO)
 	}
+	variables.IoMutex.Lock()
+	instancia.ProcesoEnIO = nil
+	instancia.Libre = true
+	variables.IoMutex.Unlock()
 }
 
 // todo: ver bien esto, verificar si falta un mutex dentro de recurso IO.
