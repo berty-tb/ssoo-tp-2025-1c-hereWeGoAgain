@@ -68,11 +68,23 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 }
 
 func manejarFinDeIO(instancia *globals.InstanciaIO) {
+	variables.PCBmutex.Lock()
+	proc, ok := variables.PCBAsociados[instancia.ProcesoEnIO.PID]
+	variables.PCBmutex.Unlock()
+	if !ok {
+		return
+	}
 	if funciones.EstaSuspendido(instancia.ProcesoEnIO) {
 		funciones.SacarDeColaPorPID(funciones.ColaSuspBlocked, instancia.ProcesoEnIO.PID)
 		funciones.SetSuspReady(instancia.ProcesoEnIO)
 		go funciones.PlanificadorLargoPlazo()
 	} else {
+		variables.PCBmutex.Lock()
+		proc, ok := variables.PCBAsociados[instancia.ProcesoEnIO.PID]
+		variables.PCBmutex.Unlock()
+		if !ok {
+			return
+		}
 		funciones.SacarDeColaPorPID(funciones.ColaBlocked, instancia.ProcesoEnIO.PID)
 		variables.IoMutex.Lock()
 		procesosEnIO := instancia.ProcesoEnIO

@@ -74,12 +74,16 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 		switch instruccionDecodificada.Codigo {
 		case "EXIT":
 			motivo = "EXIT"
+			break 
 		case "IO":
 			motivo = "BLOCKED"
+			break
 		case "DUMP_MEMORY":
 			motivo = "BLOCKED"
+			break
 		default:
 			motivo = "PROXIMA_INSTRUCCION"
+			break
 		}
 
 		variables.InicioMutex.Lock()
@@ -101,13 +105,14 @@ func CicloDeInstruccion(interfaz globals.InterfazProceso) error {
 
 		err = funciones.EnviarRespuestaAKernel(respuesta)
 		if err != nil {
-			//probar sacar este return
 			return fmt.Errorf("error al enviar la respuesta a Kernel: %v", err.Error())
 		}
 
 		if motivo == "BLOCKED" || motivo == "EXIT" {
 			break
 		}
+
+		time.Sleep(time.Duration(300) * time.Millisecond)
 
 		err = CheckInterrupt(interfaz)
 		if err != nil {

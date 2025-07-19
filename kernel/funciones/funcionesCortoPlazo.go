@@ -78,6 +78,9 @@ func ProcesarMotivoDevolucion(respuesta globals.RespuestaCPU) {
 		variables.SRTMutex.Lock()
 		proximo, ok := variables.SRTPendientes[respuesta.CpuId]
 		variables.SRTMutex.Unlock()
+		variables.ProcEjecMutex.Lock()
+		delete(variables.ProcesosEnEjecucion, respuesta.CpuId)
+		variables.ProcEjecMutex.Unlock()
 		if ok {
 			variables.SRTMutex.Lock()
 			delete(variables.SRTPendientes, respuesta.CpuId)
