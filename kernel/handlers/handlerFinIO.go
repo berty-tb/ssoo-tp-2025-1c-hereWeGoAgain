@@ -60,7 +60,7 @@ func HandleFinIO(w http.ResponseWriter, r *http.Request) {
 	manejarFinDeIO(instancia)
 
 	variables.PCBmutex.Lock()
-	pcb, ok := variables.PCBAsociados[uint(pid)]
+	_, ok := variables.PCBAsociados[uint(pid)]
 	variables.PCBmutex.Unlock()
 
 	if ok {
