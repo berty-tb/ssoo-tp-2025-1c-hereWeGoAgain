@@ -8,8 +8,33 @@ import (
 	"time"
 )
 
-func CrearTablasParaProceso(pid uint) error {
+func CrearTablasYAsignarFrames(pid uint, size uint) error {
 	tablaRaiz := CrearTabla()
+	entriesPerPage := variables.MemoryConfig.EntriesPerPage
+	numberOfLevels := variables.MemoryConfig.NumberOfLevels
+	pageSize := variables.MemoryConfig.PageSize
+	numPaginas := int(math.Ceil(float64(size) / float64(pageSize)))
+
+	if !HayMarcosLibres(numPaginas) {
+		return fmt.Errorf("no hay suficientes marcos libres para asignar %d páginas al proceso %d", numPaginas, pid)
+	}
+
+	for pagina := 0; pagina < numPaginas; pagina++ {
+		indices := calcularIndicesJerarquicos(pagina, entriesPerPage, numberOfLevels)
+
+		entrada := ObtenerOCrearEntradaTabla(tablaRaiz, indices, entriesPerPage)
+
+		marco, err := AsignarMarco()
+		if err != nil {
+			LiberarTablaPaginas(tablaRaiz)
+			return fmt.Errorf("fallo la asignacion de marco para pagina %d: %v", pagina, err)
+		}
+
+		entrada.Presente = true
+		entrada.NumeroMarco = marco
+		entrada.Modificado = false
+
+	}
 
 	variables.ProcesosMutex.Lock()
 	variables.Procesos[pid] = &globals.Proceso{
@@ -18,7 +43,20 @@ func CrearTablasParaProceso(pid uint) error {
 		Metricas:  globals.ProcessMetrics{},
 	}
 	variables.ProcesosMutex.Unlock()
+
 	return nil
+}
+
+func calcularIndicesJerarquicos(pagina int, entriesPerPage int, numberOfLevels int) []int {
+	indices := make([]int, numberOfLevels)
+	resto := pagina
+
+	for nivel := numberOfLevels - 1; nivel >= 0; nivel-- {
+		indices[nivel] = resto % entriesPerPage
+		resto = resto / entriesPerPage
+	}
+
+	return indices
 }
 
 func CrearTabla() *globals.TablaPagina {
@@ -44,6 +82,9 @@ func ObtenerOCrearEntradaTabla(tablaRaiz *globals.TablaPagina, indices []int, en
 		idx := indices[i]
 		if tabla.Entradas[idx] == nil {
 			tabla.Entradas[idx] = &globals.EntradaTablaPagina{
+				Presente:    true,
+				NumeroMarco: -1,
+				Modificado:  false,
 				SiguienteNivel: &globals.TablaPagina{
 					Entradas: make([]*globals.EntradaTablaPagina, entradasPorNivel),
 				},
@@ -54,6 +95,7 @@ func ObtenerOCrearEntradaTabla(tablaRaiz *globals.TablaPagina, indices []int, en
 				Entradas: make([]*globals.EntradaTablaPagina, entradasPorNivel),
 			}
 		}
+		tabla.Entradas[idx].Presente = true
 		tabla = tabla.Entradas[idx].SiguienteNivel
 	}
 	hojaIdx := indices[len(indices)-1]
@@ -64,6 +106,9 @@ func ObtenerOCrearEntradaTabla(tablaRaiz *globals.TablaPagina, indices []int, en
 }
 
 func LiberarTablaPaginas(tabla *globals.TablaPagina) {
+	tabla.Mutex.Lock()
+	defer tabla.Mutex.Unlock()
+
 	for _, entrada := range tabla.Entradas {
 		if entrada == nil {
 			continue
@@ -71,6 +116,7 @@ func LiberarTablaPaginas(tabla *globals.TablaPagina) {
 		if entrada.Presente {
 			if entrada.SiguienteNivel != nil {
 				LiberarTablaPaginas(entrada.SiguienteNivel)
+				entrada.SiguienteNivel = nil
 			} else {
 				if entrada.NumeroMarco >= 0 {
 					LiberarMarco(entrada.NumeroMarco)
@@ -81,6 +127,7 @@ func LiberarTablaPaginas(tabla *globals.TablaPagina) {
 		}
 	}
 }
+
 func ObtenerMarcosDesdeTabla(tabla *globals.TablaPagina) []int {
 	var marcos []int
 	time.Sleep(time.Duration(variables.MemoryConfig.MemoryDelay) * time.Millisecond)
@@ -90,6 +137,9 @@ func ObtenerMarcosDesdeTabla(tabla *globals.TablaPagina) []int {
 
 func recorrerTablaRecursivamente(tabla *globals.TablaPagina, marcos *[]int) {
 	for _, entrada := range tabla.Entradas {
+		if entrada == nil {
+			continue
+		}
 		if entrada.Presente {
 			if entrada.SiguienteNivel != nil {
 				recorrerTablaRecursivamente(entrada.SiguienteNivel, marcos)

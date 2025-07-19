@@ -264,7 +264,7 @@ func (c *Cache) eliminarEntrada() uint {
 	c.Entradas = slices.Delete(c.Entradas, int(indiceEliminado), int(indiceEliminado)+1)
 	c.Mutex.Unlock()
 
-	slog.Debug(fmt.Sprintf("PID: %v - Cache Reemplazo - Entrada %v eliminada con el algoritmo %v", pid, entradaEliminada.Pagina, variables.CPUConfig.CacheReplacement))
+	slog.Debug(fmt.Sprintf("PID: %v - Cache Reemplazo - Página %v eliminada de caché con el algoritmo %v", pid, entradaEliminada.Pagina, variables.CPUConfig.CacheReplacement))
 
 	return indiceEliminado
 }

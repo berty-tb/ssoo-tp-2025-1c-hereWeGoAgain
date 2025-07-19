@@ -19,6 +19,7 @@ func PlanificadorLargoPlazo() {
 	}
 	for {
 		if ColaNew.Len() == 0 {
+			slog.Debug("## Cola New vacía, esperando nuevos procesos...")
 			break
 		}
 		if !IntentarInicializarDesdeColaNew() {
@@ -81,10 +82,10 @@ func IntentarInicializarDesdeColaNew() bool {
 		SetReady(proceso.PCB)
 		return true
 	}
-	InsertarPorAlgoritmoLP(proceso, ColaNew)
-	proceso.PCB.Mutex.Lock()
-	proceso.PCB.ME.TimesNew++
-	proceso.PCB.Mutex.Unlock()
+	ColaNew.Mu.Lock()
+	ColaNew.Items = append([]*structs.Proceso{proceso}, ColaNew.Items...)
+	ColaNew.Mu.Unlock()
+	slog.Debug(fmt.Sprintf("Memoria no disponible para inicializar el proceso con PID: %d desde NEW", proceso.PCB.PID))
 	return false
 }
 
@@ -96,7 +97,10 @@ func IntentarInicializarDesdeColaSuspReady() bool {
 		}
 		confirmacion := SolicitarDesSuspension(proceso.PCB.PID)
 		if !confirmacion {
-			slog.Error(fmt.Sprintf("Error: Memoria no confirmó la dessuspención del proceso con PID: %d", proceso.PCB.PID))
+			slog.Debug(fmt.Sprintf("Error: Memoria no confirmó la dessuspención del proceso con PID: %d", proceso.PCB.PID))
+			ColaSuspReady.Mu.Lock()
+			ColaSuspReady.Items = append([]*structs.Proceso{proceso}, ColaSuspReady.Items...)
+			ColaSuspReady.Mu.Unlock()
 			return false
 		}
 		SetReady(proceso.PCB)

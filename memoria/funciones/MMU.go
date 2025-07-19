@@ -14,6 +14,9 @@ func ObtenerMarco(pid uint, direccionLogica uint) (uint, error) {
 		return 0, fmt.Errorf("proceso %d no encontrado", pid)
 	}
 
+	variables.TablaMutex.Lock()
+	defer variables.TablaMutex.Unlock()
+
 	tablaActual := proceso.TablaRaiz
 	indices, _ := TraducirDireccionLogica(direccionLogica)
 
@@ -23,28 +26,18 @@ func ObtenerMarco(pid uint, direccionLogica uint) (uint, error) {
 		}
 
 		entrada := tablaActual.Entradas[indice]
+		if entrada == nil {
+			return 0, fmt.Errorf("entrada de tabla no inicializada en nivel %d", nivel)
+		}
 
 		if !entrada.Presente {
-			if nivel < variables.MemoryConfig.NumberOfLevels-1 {
-				nuevaTabla := CrearTabla()
-				entrada.SiguienteNivel = nuevaTabla
-				entrada.Presente = true
-			} else {
-				marco, err := AsignarMarco()
-				if err != nil {
-					return 0, fmt.Errorf("no se pudo asignar marco: %v", err)
-				}
-				entrada.NumeroMarco = marco
-				entrada.Presente = true
-			}
+			return 0, fmt.Errorf("página no presente en memoria en nivel %d", nivel)
 		}
 
 		if nivel < variables.MemoryConfig.NumberOfLevels-1 {
 			tablaActual = entrada.SiguienteNivel
 		} else {
-			frame := uint(entrada.NumeroMarco)
-			return frame, nil
-
+			return uint(entrada.NumeroMarco), nil
 		}
 	}
 

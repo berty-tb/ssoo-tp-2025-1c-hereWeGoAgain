@@ -159,6 +159,7 @@ type EntradaTablaPagina struct {
 
 type TablaPagina struct {
 	Entradas []*EntradaTablaPagina
+	Mutex    sync.RWMutex
 }
 
 type Page struct {

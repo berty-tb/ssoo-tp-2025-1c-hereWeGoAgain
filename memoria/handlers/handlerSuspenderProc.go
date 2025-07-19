@@ -5,6 +5,7 @@ import (
 	"github.com/sisoputnfrba/tp-golang/memoria/funciones"
 	"github.com/sisoputnfrba/tp-golang/memoria/variables"
 	"github.com/sisoputnfrba/tp-golang/utils/jsonR"
+	"log/slog"
 	"net/http"
 	"strconv"
 )
@@ -20,6 +21,9 @@ func HandlerSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err = SuspenderProceso(uint(pid))
+
+	slog.Info(fmt.Sprintf("Se suspendio el proceso con PID: %d", pid))
+
 	if err != nil {
 		jsonR.RespondWithError(w, http.StatusInternalServerError, err.Error())
 		return

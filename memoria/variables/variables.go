@@ -22,4 +22,5 @@ var (
 	SwapMutex           sync.RWMutex
 	MemoriaMutex        sync.RWMutex
 	UserMemoryMutex     sync.RWMutex
+	TablaMutex          sync.RWMutex
 )

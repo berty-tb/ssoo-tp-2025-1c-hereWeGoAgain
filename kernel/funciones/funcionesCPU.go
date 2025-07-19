@@ -24,16 +24,16 @@ func EnviarInterfazProceso(cpuID string, pid uint) {
 
 	variables.PCBmutex.Lock()
 	proceso, ok := variables.PCBAsociados[pid]
+	pc := proceso.PC
 	variables.PCBmutex.Unlock()
 
 	if !ok {
-		slog.Info("sfjdsdlksjlfksdjfsjkdfsldkjfsjkdlsjkfsjlkfljskdfjlksdflksdfsdfjsdfjlksdfjksfjksdfjlsdfljsdfkjlsdfjksdjfsdjfsdlkfsdjfksdjkfsdjklfsdjfksdjkfsdjfsjdkfsjdkfsjdfsjdflksdf\n\n\n\n")
 		return
 	}
 
 	interfazProceso := globals.InterfazProceso{
 		PID: proceso.PID,
-		PC:  proceso.PC,
+		PC:  pc,
 	}
 
 	bodyBytes, err := json.Marshal(interfazProceso)

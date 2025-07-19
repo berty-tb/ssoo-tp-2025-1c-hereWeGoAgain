@@ -23,7 +23,7 @@ func HandlerDesSuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	}
 	marcosNecesarios := len(paginas)
 	if !funciones.HayMarcosLibres(marcosNecesarios) {
-		jsonR.RespondWithError(w, http.StatusInternalServerError, "no hay marcos suficientes")
+		jsonR.RespondWithJSON(w, http.StatusInternalServerError, "no hay marcos suficientes")
 		return
 	}
 	for nroPagina, entry := range paginas {
